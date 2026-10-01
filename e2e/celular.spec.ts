@@ -4,7 +4,14 @@ test.describe('celular', () => {
   test.skip(({ isMobile }) => !isMobile, 'só no aparelho celular');
 
   for (const largura of [320, 360]) {
-    for (const rota of ['/', '/linha/profissional', '/linha/pet']) {
+    for (const rota of [
+      '/',
+      '/linha/profissional',
+      '/linha/pet',
+      '/p/coleira-dupla-de-polipropileno?ref=1596',
+      '/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno',
+      '/p/cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
+    ]) {
       test(`${rota} não rola na horizontal com ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 740 });
         await page.goto(rota);
@@ -36,5 +43,32 @@ test.describe('celular', () => {
       const caixa = await link.boundingBox();
       expect(caixa?.height ?? 0, await link.innerText()).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  test('na página de produto, trilha, pontos, busca e WhatsApp têm alvo de pelo menos 44 px', async ({ page }) => {
+    await page.goto('/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno');
+    const trilha = page.getByRole('navigation', { name: 'Trilha' });
+    const alvos = [
+      trilha.getByRole('link', { name: 'Linha Profissional' }),
+      trilha.getByRole('link', { name: 'Cintos para Carpinteiro' }),
+      page.getByRole('button', { name: /^Ponto A:/ }),
+      page.getByRole('button', { name: 'Buscar produto ou REF' }),
+      page.getByRole('link', { name: 'Falar no WhatsApp →' }),
+    ];
+    for (const alvo of alvos) {
+      const caixa = await alvo.boundingBox();
+      const nome = (await alvo.getAttribute('aria-label')) ?? (await alvo.innerText());
+      expect(caixa?.height ?? 0, nome).toBeGreaterThanOrEqual(44);
+      expect(caixa?.width ?? 0, nome).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('o painel da busca cabe em 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Buscar produto ou REF' }).click();
+    await page.getByRole('searchbox', { name: 'Buscar produto ou referência' }).fill('cinto para eletricista');
+    const largura = await page.locator('dialog[open]').evaluate((d) => d.scrollWidth);
+    expect(largura).toBeLessThanOrEqual(320);
   });
 });

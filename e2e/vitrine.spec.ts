@@ -60,6 +60,13 @@ test.describe('linha', () => {
     await semViolacoesGraves(page);
   });
 
+  test('na página de linha, os nomes dos produtos são h2 logo abaixo do h1', async ({ page }) => {
+    await page.goto('/linha/pet');
+    const principal = page.getByRole('main');
+    await expect(principal.getByRole('heading', { level: 2 })).toHaveCount(6);
+    await expect(principal.getByRole('heading', { level: 3 })).toHaveCount(0);
+  });
+
   test('linha "em breve" não tem página', async ({ page }) => {
     const resposta = await page.goto('/linha/pecuaria');
     expect(resposta?.status()).toBe(404);
