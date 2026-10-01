@@ -56,3 +56,24 @@ export function resumoTexto(p: Produto, limite = 180): string {
   const base = ultimoEspaco > 0 ? corte.slice(0, ultimoEspaco) : corte;
   return `${base.replace(/[\s,.;:]+$/, '')}…`;
 }
+
+/** Todos os produtos ativos na ordem do catálogo (linha → categoria → produto). */
+export function produtosAtivos(c: Conteudo): Produto[] {
+  return linhasVisiveis(c).flatMap(({ linha }) => produtosDaLinha(c, linha.id));
+}
+
+/** Seção "Mesma categoria" da página de produto (spec §8.4). */
+export function produtosDaMesmaCategoria(c: Conteudo, produto: Produto, limite = 4): Produto[] {
+  return produtosDaLinha(c, produto.linha)
+    .filter((p) => p.categoria === produto.categoria && p.id !== produto.id)
+    .slice(0, limite);
+}
+
+/** Foto que representa a linha (spec §6.1): a de abertura ou a capa do primeiro produto. */
+export function fotoDaLinha(c: Conteudo, linhaId: string): { arquivo: string; alt: string } | null {
+  const linha = obterLinha(c, linhaId);
+  if (!linha) return null;
+  if (linha.fotoAbertura) return { arquivo: linha.fotoAbertura, alt: linha.nome };
+  const capa = produtosDaLinha(c, linhaId)[0]?.fotos[0];
+  return capa ? { arquivo: capa.arquivo, alt: capa.alt } : null;
+}

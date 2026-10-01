@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { categoriasDaLinha, linhasVisiveis, obterProduto, produtosDaLinha, resumoTexto } from './consultas';
+import {
+  categoriasDaLinha,
+  fotoDaLinha,
+  linhasVisiveis,
+  obterProduto,
+  produtosAtivos,
+  produtosDaLinha,
+  produtosDaMesmaCategoria,
+  resumoTexto,
+} from './consultas';
 import { conteudoExemplo, produtoExemplo } from './exemplo';
 
 describe('linhasVisiveis', () => {
@@ -70,5 +79,45 @@ describe('resumoTexto', () => {
     const resumo = resumoTexto(p, 30);
     expect(resumo).toBe('palavra palavra palavra…');
     expect(resumo.length).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('produtosAtivos', () => {
+  it('lista os ativos na ordem do catálogo: linha, categoria e produto', () => {
+    const c = conteudoExemplo();
+    c.produtos.push(produtoExemplo({ id: 'coleira-inativa', ativo: false }));
+    expect(produtosAtivos(c).map((p) => p.id)).toEqual(['cinto-teste', 'bainha-teste', 'coleira-teste']);
+  });
+});
+
+describe('produtosDaMesmaCategoria', () => {
+  it('traz até 4 outros produtos ativos da mesma categoria, na ordem da linha', () => {
+    const c = conteudoExemplo();
+    for (let i = 1; i <= 5; i += 1) c.produtos.push(produtoExemplo({ id: `coleira-${i}`, nome: `Coleira ${i}`, ordem: i }));
+    c.produtos.push(produtoExemplo({ id: 'coleira-inativa', ordem: 0, ativo: false }));
+    const coleira = obterProduto(c, 'coleira-teste')!;
+    expect(produtosDaMesmaCategoria(c, coleira).map((p) => p.id)).toEqual(['coleira-1', 'coleira-2', 'coleira-3', 'coleira-4']);
+  });
+
+  it('devolve lista vazia quando o produto está sozinho na categoria', () => {
+    const c = conteudoExemplo();
+    expect(produtosDaMesmaCategoria(c, obterProduto(c, 'bainha-teste')!)).toEqual([]);
+  });
+});
+
+describe('fotoDaLinha', () => {
+  it('usa a capa do primeiro produto quando a linha não tem foto de abertura', () => {
+    expect(fotoDaLinha(conteudoExemplo(), 'profissional')).toEqual({ arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste' });
+  });
+
+  it('prefere a foto de abertura, com o nome da linha como texto alternativo', () => {
+    const c = conteudoExemplo();
+    c.linhas[1] = { ...c.linhas[1], fotoAbertura: 'abertura-pet-12345678.jpg' };
+    expect(fotoDaLinha(c, 'pet')).toEqual({ arquivo: 'abertura-pet-12345678.jpg', alt: 'Linha Pet' });
+  });
+
+  it('devolve null para linha sem produtos e sem foto, ou inexistente', () => {
+    expect(fotoDaLinha(conteudoExemplo(), 'pecuaria')).toBeNull();
+    expect(fotoDaLinha(conteudoExemplo(), 'nao-existe')).toBeNull();
   });
 });
