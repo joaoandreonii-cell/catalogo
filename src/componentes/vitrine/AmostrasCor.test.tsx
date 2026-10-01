@@ -1,0 +1,23 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { AmostrasCor } from './AmostrasCor';
+
+describe('AmostrasCor', () => {
+  it('mostra uma amostra por cor, com nome acessível', () => {
+    render(
+      <AmostrasCor
+        cores={[
+          { id: 'preto', nome: 'Preto', hex: '#1B1B1B' },
+          { id: 'azul', nome: 'Azul', hex: '#1447C4' },
+        ]}
+      />,
+    );
+    const lista = screen.getByRole('list', { name: 'Cores: Preto, Azul' });
+    const itens = screen.getAllByRole('listitem');
+    expect(lista).toBeInTheDocument();
+    expect(itens).toHaveLength(2);
+    expect(itens[1]).toHaveAttribute('title', 'Azul');
+    expect(itens[1]).toHaveStyle({ backgroundColor: '#1447C4' });
+  });
+});
