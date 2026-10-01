@@ -1,0 +1,12 @@
+import path from 'node:path';
+import { obterConteudo } from '../src/lib/conteudo/carregar';
+import { urlDoSite } from '../src/lib/site/url';
+import { gravarIndices } from './indices/gravar';
+
+// Falha aqui, antes do next build, se o build da Cloudflare estiver sem SITE_URL.
+const site = urlDoSite();
+if (!process.env.SITE_URL) console.warn(`SITE_URL não definida: usando ${site} (só serve para uso local).`);
+
+const conteudo = obterConteudo(path.resolve('content'));
+const { catalogo } = gravarIndices(path.resolve('public'), conteudo, process.env, new Date().toISOString());
+console.log(`Índices prontos: catalogo.json com ${catalogo.produtos.length} produtos e versao.json.`);
