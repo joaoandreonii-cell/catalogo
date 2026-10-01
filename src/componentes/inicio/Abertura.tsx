@@ -1,17 +1,20 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Config } from '@/lib/conteudo/esquemas';
+import { plural } from '@/lib/texto/plural';
 
 type Props = { config: Config; totalLinhas: number; totalProdutos: number; hrefPedido: string; destaque: ReactNode };
 
 export function Abertura({ config, totalLinhas, totalProdutos, hrefPedido, destaque }: Props) {
   const palavras = config.catalogo.titulo.trim().split(/\s+/);
   const ultima = palavras.pop() ?? '';
-  const meta = ['Catálogo atacado', `Ed. ${config.catalogo.edicao}`, `${totalProdutos} produtos`, `${totalLinhas} linhas`].join(' — ');
+  const nomeProdutos = plural(totalProdutos, 'produto', 'produtos');
+  const nomeLinhas = plural(totalLinhas, 'linha', 'linhas');
+  const meta = ['Catálogo atacado', `Ed. ${config.catalogo.edicao}`, `${totalProdutos} ${nomeProdutos}`, `${totalLinhas} ${nomeLinhas}`].join(' — ');
   const numeros: [string, string][] = [
     [String(config.loja.fundacao), 'fundação'],
-    [String(totalLinhas).padStart(2, '0'), 'linhas'],
-    [String(totalProdutos).padStart(2, '0'), 'produtos'],
+    [String(totalLinhas).padStart(2, '0'), nomeLinhas],
+    [String(totalProdutos).padStart(2, '0'), nomeProdutos],
   ];
   return (
     <section className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:py-14">

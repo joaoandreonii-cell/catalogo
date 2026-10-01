@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { LinhaVisivel } from '@/lib/conteudo/consultas';
 import type { Categoria, Cor, Produto } from '@/lib/conteudo/esquemas';
+import { contagem } from '@/lib/texto/plural';
 import { CartaoProduto } from './CartaoProduto';
 import { CLASSE_CELULA_CARTAO, CLASSE_GRADE_CARTOES } from './classes';
 
@@ -16,7 +17,7 @@ export function SecaoLinha({ linhaVisivel, produtos, categorias, cores }: Props)
           <span className="mr-2 font-mono text-sm font-normal text-cinza">{numero}</span> {linha.nome}
         </h2>
         <Link href={`/linha/${linha.id}`} className="inline-flex min-h-11 items-center font-mono text-xs uppercase text-marinho hover:underline">
-          {String(quantidade).padStart(2, '0')} produtos — ver todos →
+          {contagem(quantidade, 'produto', 'produtos')} — ver todos →
         </Link>
       </div>
       <ul className={`mt-4 ${CLASSE_GRADE_CARTOES}`}>

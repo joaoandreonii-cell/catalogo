@@ -48,4 +48,9 @@ describe('CartaoProduto', () => {
     expect(container.querySelector('dl')).toBeNull();
     expect(screen.getByRole('link', { name: '+ Adicionar' })).toBeInTheDocument();
   });
+
+  it('usa h2 no nome quando a página não tem título de seção entre o h1 e os cartões', () => {
+    render(<CartaoProduto produto={cinto} categoriaNome="Cintos para Carpinteiro" cores={cores} nivelTitulo={2} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Cinto Teste' })).toBeInTheDocument();
+  });
 });

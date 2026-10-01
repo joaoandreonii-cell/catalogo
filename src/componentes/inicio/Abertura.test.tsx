@@ -24,4 +24,13 @@ describe('Abertura', () => {
     expect(screen.getByText('16')).toBeInTheDocument();
     expect(screen.getByText('destaque')).toBeInTheDocument();
   });
+
+  it('concorda no singular com 1 produto e 1 linha', () => {
+    render(
+      <Abertura config={conteudoExemplo().config} totalLinhas={1} totalProdutos={1} hrefPedido="/linha/pet" destaque={null} />,
+    );
+    expect(screen.getByText('Catálogo atacado — Ed. 2026 — 1 produto — 1 linha')).toBeInTheDocument();
+    expect(screen.getByText('linha')).toBeInTheDocument();
+    expect(screen.getByText('produto')).toBeInTheDocument();
+  });
 });

@@ -22,4 +22,11 @@ describe('SecaoLinha', () => {
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(screen.getByText('Bainhas para Facão')).toBeInTheDocument();
   });
+
+  it('concorda "produto" no singular quando a linha tem 1 produto', () => {
+    const c = conteudoExemplo();
+    const pet = linhasVisiveis(c).find((l) => l.linha.id === 'pet')!;
+    render(<SecaoLinha linhaVisivel={pet} produtos={produtosDaLinha(c, 'pet')} categorias={c.categorias} cores={c.cores} />);
+    expect(screen.getByRole('link', { name: '01 produto — ver todos →' })).toHaveAttribute('href', '/linha/pet');
+  });
 });

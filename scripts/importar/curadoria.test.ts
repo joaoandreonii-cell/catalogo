@@ -1,4 +1,6 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { lerConteudo } from '../../src/lib/conteudo/carregar';
 import { esquemaProduto, type Conteudo, type Produto } from '../../src/lib/conteudo/esquemas';
 import { validarConteudo } from '../../src/lib/conteudo/validar';
 import { curadoria, IDS_ESPERADOS } from './curadoria';
@@ -72,5 +74,46 @@ describe('curadoria', () => {
   it('mantém fichas com até 6 itens e põe 3 pontos de anatomia no produto em destaque', () => {
     for (const [id, c] of Object.entries(curadoria.produtos)) expect(c.ficha.length, id).toBeLessThanOrEqual(6);
     expect(curadoria.produtos[curadoria.config.catalogo.destaqueInicio].pontos).toHaveLength(3);
+  });
+});
+
+describe('content/ commitado', () => {
+  // Vale enquanto content/ só muda pela importação. Quando o painel (fase 5) passar a editar content/, este teste sai.
+  it('bate com a curadoria: textos, fichas, grades, pontos e marcadores', () => {
+    const { conteudo, problemas } = lerConteudo(path.resolve('content'));
+    expect(problemas.filter((p) => p.nivel === 'erro')).toEqual([]);
+    const { config, linhas, categorias, cores, produtos } = conteudo!;
+    expect({ config, linhas, categorias, cores }).toEqual({
+      config: curadoria.config,
+      linhas: curadoria.linhas,
+      categorias: curadoria.categorias,
+      cores: curadoria.cores,
+    });
+    expect(produtos.map((p) => p.id).sort()).toEqual([...IDS_ESPERADOS].sort());
+    for (const [id, cur] of Object.entries(curadoria.produtos)) {
+      const p = produtos.find((x) => x.id === id)!;
+      expect(
+        {
+          nome: p.nome,
+          categoria: p.categoria,
+          ordem: p.ordem,
+          resumo: p.resumo,
+          ficha: p.ficha,
+          grade: p.grade,
+          revisar: p.revisar,
+          pontos: p.fotos[0].pontos,
+        },
+        id,
+      ).toEqual({
+        nome: cur.nome,
+        categoria: cur.categoria,
+        ordem: cur.ordem,
+        resumo: cur.resumo,
+        ficha: cur.ficha,
+        grade: cur.grade ?? { principal: null, secundario: null, indisponiveis: [] },
+        revisar: cur.revisar,
+        pontos: cur.pontos ?? [],
+      });
+    }
   });
 });

@@ -5,7 +5,7 @@ import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
 import { AmostrasCor } from './AmostrasCor';
 import { Foto } from './Foto';
 
-type Props = { produto: Produto; categoriaNome: string; cores: Cor[] };
+type Props = { produto: Produto; categoriaNome: string; cores: Cor[]; nivelTitulo?: 2 | 3 };
 type Informacao = { rotulo: string; valor: ReactNode };
 
 function informacoes(produto: Produto, cores: Cor[]): Informacao[] {
@@ -20,7 +20,8 @@ function informacoes(produto: Produto, cores: Cor[]): Informacao[] {
   return lista;
 }
 
-export function CartaoProduto({ produto, categoriaNome, cores }: Props) {
+export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }: Props) {
+  const Titulo = nivelTitulo === 2 ? 'h2' : 'h3';
   const foto = produto.fotos[0];
   const lista = informacoes(produto, cores);
   const temGrade = produto.grade.principal !== null;
@@ -31,7 +32,7 @@ export function CartaoProduto({ produto, categoriaNome, cores }: Props) {
         <span className="text-right text-cinza">{categoriaNome}</span>
       </div>
       <Foto arquivo={foto.arquivo} alt={foto.alt} sizes="(min-width: 1024px) 22vw, 46vw" />
-      <h3 className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">{produto.nome}</h3>
+      <Titulo className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">{produto.nome}</Titulo>
       {lista.length > 0 && (
         <dl className="mt-2 grid grid-cols-1 gap-y-0.5 font-mono text-[11px] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-3 sm:gap-y-1">
           {lista.map((info, i) => (
