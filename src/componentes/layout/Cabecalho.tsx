@@ -1,11 +1,15 @@
 import Link from 'next/link';
 import { Logo } from '@/componentes/marca/Logo';
 import type { LinhaVisivel } from '@/lib/conteudo/consultas';
+import { Busca } from './Busca';
+import { LinkLinha } from './LinkLinha';
 import { MenuCelular } from './MenuCelular';
 
 export function nomeCurto(nome: string): string {
   return nome.replace(/^Linha\s+/i, '');
 }
+
+const ATUAL = 'border-b-2 border-transparent aria-[current=page]:border-caramelo-luz aria-[current=page]:text-white';
 
 function ItensLinhas({ linhas, vertical = false }: { linhas: LinhaVisivel[]; vertical?: boolean }) {
   const item = `flex items-center gap-2 text-sm font-bold uppercase [font-stretch:75%] ${vertical ? 'min-h-11 px-4' : ''}`;
@@ -19,9 +23,9 @@ function ItensLinhas({ linhas, vertical = false }: { linhas: LinhaVisivel[]; ver
               <span className="border border-current px-1 font-mono text-[9px] font-normal">em breve</span>
             </span>
           ) : (
-            <Link href={`/linha/${linha.id}`} className={`${item} hover:text-white`}>
+            <LinkLinha href={`/linha/${linha.id}`} className={`${item} ${ATUAL} hover:text-white`}>
               <span className="font-mono text-[10px] font-normal opacity-70">{numero}</span> {nomeCurto(linha.nome)}
-            </Link>
+            </LinkLinha>
           )}
         </li>
       ))}
@@ -32,18 +36,21 @@ function ItensLinhas({ linhas, vertical = false }: { linhas: LinhaVisivel[]; ver
 export function Cabecalho({ linhas }: { linhas: LinhaVisivel[] }) {
   return (
     <header className="sticky top-0 z-40 bg-marinho text-papel">
-      <div className="mx-auto flex max-w-7xl items-center gap-8 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 md:gap-8">
         <Link href="/" aria-label="Real Acessórios, página inicial" className="shrink-0">
           <Logo variante="clara" className="h-11 w-auto sm:h-12" />
         </Link>
         <nav aria-label="Linhas de produtos" className="hidden md:block">
           <ItensLinhas linhas={linhas} />
         </nav>
-        <MenuCelular>
-          <nav aria-label="Linhas de produtos (menu)" className="absolute right-0 z-50 mt-2 w-60 bg-marinho py-2 shadow-xl">
-            <ItensLinhas linhas={linhas} vertical />
-          </nav>
-        </MenuCelular>
+        <div className="ml-auto flex items-center gap-2">
+          <Busca />
+          <MenuCelular>
+            <nav aria-label="Linhas de produtos (menu)" className="absolute right-0 z-50 mt-2 w-60 bg-marinho py-2 shadow-xl">
+              <ItensLinhas linhas={linhas} vertical />
+            </nav>
+          </MenuCelular>
+        </div>
       </div>
     </header>
   );

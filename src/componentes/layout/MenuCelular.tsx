@@ -15,7 +15,7 @@ export function MenuCelular({ children }: { children: ReactNode }) {
   return (
     <details
       ref={ref}
-      className="relative ml-auto md:hidden"
+      className="relative md:hidden"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && ref.current) ref.current.open = false;
       }}
