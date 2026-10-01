@@ -1,0 +1,21 @@
+# Cabeçalhos do Cloudflare Pages (spec §13). O next build copia este arquivo para out/.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/admin
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex
+
+/admin/*
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex
+
+/versao.json
+  Cache-Control: no-store
+
+/catalogo.json
+  Cache-Control: public, max-age=60
+
+/pdf/*
+  Cache-Control: public, max-age=300

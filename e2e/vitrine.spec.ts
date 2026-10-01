@@ -63,6 +63,6 @@ test.describe('linha', () => {
   test('linha "em breve" não tem página', async ({ page }) => {
     const resposta = await page.goto('/linha/pecuaria');
     expect(resposta?.status()).toBe(404);
-    await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Produto não encontrado' })).toBeVisible();
   });
 });

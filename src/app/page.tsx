@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Abertura } from '@/componentes/inicio/Abertura';
 import { Destaque } from '@/componentes/inicio/Destaque';
 import { SecaoLinha } from '@/componentes/vitrine/SecaoLinha';
@@ -5,6 +6,17 @@ import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis, obterProduto, produtosDaLinha } from '@/lib/conteudo/consultas';
 import { faixaReferencias } from '@/lib/grade/resumo';
 import { dimensoesDe } from '@/lib/imagens/dimensoes';
+import { DESCRICAO_PADRAO, imagemOg, metadadosDaPagina } from '@/lib/site/metadados';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const conteudo = obterConteudo();
+  const capa = obterProduto(conteudo, conteudo.config.catalogo.destaqueInicio)?.fotos[0];
+  return metadadosDaPagina({
+    descricao: DESCRICAO_PADRAO,
+    caminho: '/',
+    imagem: capa ? imagemOg(capa, dimensoesDe(capa.arquivo)) : null,
+  });
+}
 
 export default function Inicio() {
   const conteudo = obterConteudo();

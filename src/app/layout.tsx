@@ -5,15 +5,17 @@ import { Cabecalho } from '@/componentes/layout/Cabecalho';
 import { Rodape } from '@/componentes/layout/Rodape';
 import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis } from '@/lib/conteudo/consultas';
+import { DESCRICAO_PADRAO, TITULO_PADRAO } from '@/lib/site/metadados';
+import { urlDoSite } from '@/lib/site/url';
 import './globals.css';
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
 const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Real Acessórios | Catálogo de atacado', template: '%s | Real Acessórios' },
-  description:
-    'Catálogo de atacado da Real Acessórios: cintos profissionais, bainhas e coleiras em couro, fabricados em Capinzal/SC desde 1988.',
+  metadataBase: new URL(urlDoSite()),
+  title: { default: TITULO_PADRAO, template: '%s | Real Acessórios' },
+  description: DESCRICAO_PADRAO,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

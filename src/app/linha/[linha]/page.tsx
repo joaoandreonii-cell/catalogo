@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { CartaoProduto } from '@/componentes/vitrine/CartaoProduto';
 import { GradeFiltravel } from '@/componentes/vitrine/GradeFiltravel';
 import { obterConteudo } from '@/lib/conteudo/carregar';
-import { categoriasDaLinha, linhasVisiveis, obterLinha, produtosDaLinha } from '@/lib/conteudo/consultas';
+import { categoriasDaLinha, fotoDaLinha, linhasVisiveis, obterLinha, produtosDaLinha } from '@/lib/conteudo/consultas';
+import { dimensoesDe } from '@/lib/imagens/dimensoes';
+import { DESCRICAO_PADRAO, imagemOg, metadadosDaPagina } from '@/lib/site/metadados';
 import { contagem } from '@/lib/texto/plural';
 
 type Props = { params: Promise<{ linha: string }> };
@@ -17,9 +19,17 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { linha } = await params;
-  const encontrada = obterLinha(obterConteudo(), linha);
-  return encontrada ? { title: encontrada.nome, description: encontrada.abertura } : {};
+  const { linha: id } = await params;
+  const conteudo = obterConteudo();
+  const linha = obterLinha(conteudo, id);
+  if (!linha) return {};
+  const foto = fotoDaLinha(conteudo, id);
+  return metadadosDaPagina({
+    titulo: linha.nome,
+    descricao: linha.abertura || DESCRICAO_PADRAO,
+    caminho: `/linha/${id}`,
+    imagem: foto ? imagemOg(foto, dimensoesDe(foto.arquivo)) : null,
+  });
 }
 
 export default async function PaginaLinha({ params }: Props) {
