@@ -1,0 +1,23 @@
+# Brainstorming local (mockups e estado do companion visual)
+.superpowers/
+.playwright-mcp/
+
+# Dependências e builds
+node_modules/
+.next/
+out/
+.wrangler/
+
+# Artefatos gerados no build (ver spec, seção 5.4)
+public/img/
+public/pdf/
+public/catalogo.json
+public/versao.json
+
+# Segredos locais
+.env*
+.dev.vars
+
+# Sistema
+.DS_Store
+Thumbs.db
