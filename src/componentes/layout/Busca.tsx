@@ -50,7 +50,8 @@ export function Busca() {
     function aoTeclar(e: globalThis.KeyboardEvent) {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || editavel(e.target)) return;
       e.preventDefault();
-      setAberto(true);
+      if (dialogo.current?.open) campo.current?.focus();
+      else setAberto(true);
     }
     document.addEventListener('keydown', aoTeclar);
     return () => document.removeEventListener('keydown', aoTeclar);
@@ -62,13 +63,15 @@ export function Busca() {
     if (aberto && !d.open) {
       d.showModal();
       campo.current?.focus();
+      campo.current?.select();
     }
     if (!aberto && d.open) d.close();
   }, [aberto]);
 
   useEffect(() => {
-    if (aberto && estado.tipo === 'ocioso') carregar();
-  }, [aberto, estado.tipo]);
+    // Só ao abrir: carrega na primeira vez e tenta de novo se a última tentativa falhou.
+    if (aberto && (estado.tipo === 'ocioso' || estado.tipo === 'erro')) carregar();
+  }, [aberto]);
 
   const resultados = estado.tipo === 'pronto' ? buscar(estado.produtos, consulta) : [];
 
@@ -166,7 +169,10 @@ export function Busca() {
           {estado.tipo === 'erro' && (
             <button
               type="button"
-              onClick={carregar}
+              onClick={() => {
+                carregar();
+                campo.current?.focus();
+              }}
               className="mt-2 min-h-11 self-start border border-marinho px-4 font-mono text-xs uppercase text-marinho hover:bg-white"
             >
               Tentar de novo
@@ -174,7 +180,7 @@ export function Busca() {
           )}
           <ul ref={lista} className="mt-2 min-h-0 flex-1 overflow-y-auto">
             {resultados.map((r) => (
-              <li key={r.href} className="border-b border-borda">
+              <li key={`${r.href}|${r.variacao?.rotulo ?? ''}`} className="border-b border-borda">
                 <Link
                   href={r.href}
                   onClick={() => setAberto(false)}

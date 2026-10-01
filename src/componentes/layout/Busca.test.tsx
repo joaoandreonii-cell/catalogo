@@ -107,6 +107,68 @@ describe('Busca', () => {
     expect(dialogo).not.toHaveAttribute('open');
   });
 
+  it('duas variações com a mesma ref aparecem as duas, sem chave repetida', async () => {
+    const repetido = structuredClone(catalogo);
+    const coleira = repetido.produtos.find((p) => p.id === 'coleira-teste')!;
+    coleira.principal!.valores[1].ref = coleira.principal!.valores[0].ref;
+    buscarArquivo.mockReset().mockResolvedValue({ ok: true, status: 200, json: async () => repetido } as Response);
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Busca />);
+    abrir();
+    digitar('1593');
+    const links = await screen.findAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual([
+      expect.stringContaining('Nº 02 · Ref. 1593'),
+      expect.stringContaining('Nº 03 · Ref. 1593'),
+    ]);
+    expect(erro).not.toHaveBeenCalled();
+    erro.mockRestore();
+  });
+
+  it('depois de um erro, reabrir o painel tenta baixar o catálogo de novo', async () => {
+    buscarArquivo.mockReset().mockResolvedValueOnce(falha()).mockResolvedValueOnce(ok());
+    render(<Busca />);
+    abrir();
+    expect(await screen.findByText('Não foi possível carregar a busca.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    abrir();
+    digitar('cinto');
+    expect(await screen.findByRole('link', { name: /Cinto Teste/ })).toBeInTheDocument();
+    expect(buscarArquivo).toHaveBeenCalledTimes(2);
+  });
+
+  it('"Tentar de novo" devolve o foco ao campo, para quem usa teclado ou leitor de tela', async () => {
+    buscarArquivo.mockReset().mockResolvedValueOnce(falha()).mockResolvedValueOnce(ok());
+    render(<Busca />);
+    abrir();
+    const tentar = await screen.findByRole('button', { name: 'Tentar de novo' });
+    tentar.focus();
+    fireEvent.click(tentar);
+    expect(campo()).toHaveFocus();
+  });
+
+  it('"/" com o painel já aberto leva o foco de volta ao campo', () => {
+    render(<Busca />);
+    abrir();
+    const fechar = screen.getByRole('button', { name: 'Fechar' });
+    fechar.focus();
+    expect(fechar).toHaveFocus();
+    fireEvent.keyDown(fechar, { key: '/' });
+    expect(campo()).toHaveFocus();
+  });
+
+  it('ao reabrir, a consulta anterior continua e vem selecionada, pronta para ser trocada', async () => {
+    render(<Busca />);
+    abrir();
+    digitar('cinto');
+    await screen.findByRole('link', { name: /Cinto Teste/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    abrir();
+    const entrada = campo() as HTMLInputElement;
+    expect(entrada.value).toBe('cinto');
+    expect([entrada.selectionStart, entrada.selectionEnd]).toEqual([0, 5]);
+  });
+
   it('o atalho "/" abre o painel, mas não quando se digita num campo', () => {
     render(
       <>
