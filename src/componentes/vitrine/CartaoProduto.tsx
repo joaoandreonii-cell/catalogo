@@ -26,13 +26,18 @@ export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }
   const lista = informacoes(produto, cores);
   const temGrade = produto.grade.principal !== null;
   return (
-    <article className="flex h-full flex-col bg-cartao p-3 sm:p-4">
+    <article className="relative flex h-full flex-col bg-cartao p-3 sm:p-4">
       <div className="mb-3 flex min-h-4 items-start justify-between gap-2 font-mono text-[10px] uppercase leading-tight">
         <span className="font-semibold text-marinho">{faixaReferencias(produto)}</span>
         <span className="text-right text-cinza">{categoriaNome}</span>
       </div>
       <Foto arquivo={foto.arquivo} alt={foto.alt} sizes="(min-width: 1024px) 22vw, 46vw" />
-      <Titulo className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">{produto.nome}</Titulo>
+      <Titulo className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">
+        {/* Link esticado: o cartão todo, foto incluída, abre a página do produto. */}
+        <Link href={`/p/${produto.id}`} className="after:absolute after:inset-0 hover:underline">
+          {produto.nome}
+        </Link>
+      </Titulo>
       {lista.length > 0 && (
         <dl className="mt-2 grid grid-cols-1 gap-y-0.5 font-mono text-[11px] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-3 sm:gap-y-1">
           {lista.map((info, i) => (
@@ -46,7 +51,7 @@ export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }
       <div className="mt-auto pt-4">
         <Link
           href={`/p/${produto.id}#grade`}
-          className="block min-h-11 border-[1.5px] border-marinho px-3 py-3 text-center text-xs font-bold uppercase tracking-wide text-marinho [font-stretch:80%] hover:bg-marinho hover:text-white"
+          className="relative z-10 block min-h-11 border-[1.5px] border-marinho px-3 py-3 text-center text-xs font-bold uppercase tracking-wide text-marinho [font-stretch:80%] hover:bg-marinho hover:text-white"
         >
           {temGrade ? '+ Montar grade' : '+ Adicionar'}
         </Link>

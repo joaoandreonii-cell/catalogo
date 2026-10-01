@@ -49,6 +49,13 @@ describe('CartaoProduto', () => {
     expect(screen.getByRole('link', { name: '+ Adicionar' })).toBeInTheDocument();
   });
 
+  it('o nome do produto é um link para a página do produto, sem a âncora da grade', () => {
+    render(<CartaoProduto produto={cinto} categoriaNome="Cintos para Carpinteiro" cores={cores} />);
+    const link = screen.getByRole('link', { name: 'Cinto Teste' });
+    expect(link).toHaveAttribute('href', '/p/cinto-teste');
+    expect(screen.getByRole('heading', { level: 3, name: 'Cinto Teste' })).toContainElement(link);
+  });
+
   it('usa h2 no nome quando a página não tem título de seção entre o h1 e os cartões', () => {
     render(<CartaoProduto produto={cinto} categoriaNome="Cintos para Carpinteiro" cores={cores} nivelTitulo={2} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Cinto Teste' })).toBeInTheDocument();

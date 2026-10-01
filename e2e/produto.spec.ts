@@ -62,6 +62,16 @@ test.describe('produto', () => {
     await expect(page.getByRole('region', { name: 'Grade de pedido' })).toBeInViewport();
   });
 
+  test('tocar na foto do cartão abre a página do produto, no topo e sem a âncora da grade', async ({ page }) => {
+    await page.goto('/linha/pet');
+    const foto = page.getByRole('article').filter({ hasText: 'Coleira Dupla de Polipropileno' }).locator('img').first();
+    await foto.scrollIntoViewIfNeeded();
+    const caixa = (await foto.boundingBox())!;
+    await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+    await expect(page).toHaveURL(/\/p\/coleira-dupla-de-polipropileno$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Coleira Dupla de Polipropileno');
+  });
+
   test('"Mesma categoria" mostra até 4 outras coleiras', async ({ page }) => {
     await page.goto(COLEIRA);
     const secao = page.getByRole('region', { name: 'Mesma categoria' });
