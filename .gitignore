@@ -21,3 +21,11 @@ public/versao.json
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Next e TypeScript
+next-env.d.ts
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
