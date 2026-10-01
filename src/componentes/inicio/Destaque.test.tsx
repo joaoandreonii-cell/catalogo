@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { conteudoExemplo } from '@/lib/conteudo/exemplo';
-import { Destaque, letraPonto } from './Destaque';
+import { Destaque } from './Destaque';
 
 const { produtos } = conteudoExemplo();
 const cinto = produtos.find((p) => p.id === 'cinto-teste')!;
@@ -28,10 +28,13 @@ describe('Destaque', () => {
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.queryByTestId('ponto-0')).toBeNull();
   });
-});
 
-describe('letraPonto', () => {
-  it('converte índice em letra', () => {
-    expect([0, 1, 2].map(letraPonto)).toEqual(['A', 'B', 'C']);
+  it('não repete chaves quando dois pontos têm as mesmas coordenadas', () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const foto = { ...cinto.fotos[0], pontos: [{ x: 50, y: 50, texto: 'Um' }, { x: 50, y: 50, texto: 'Outro' }] };
+    render(<Destaque produto={{ ...cinto, fotos: [foto] }} dimensoes={{ largura: 1000, altura: 1000 }} rotuloRef={null} />);
+    expect(screen.getByTestId('ponto-1')).toHaveTextContent('B');
+    expect(erro).not.toHaveBeenCalled();
+    erro.mockRestore();
   });
 });
