@@ -1,0 +1,55 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import type { Cor, Produto } from '@/lib/conteudo/esquemas';
+import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
+import { AmostrasCor } from './AmostrasCor';
+import { Foto } from './Foto';
+
+type Props = { produto: Produto; categoriaNome: string; cores: Cor[] };
+type Informacao = { rotulo: string; valor: ReactNode };
+
+function informacoes(produto: Produto, cores: Cor[]): Informacao[] {
+  if (!produto.grade.principal) {
+    return produto.ficha.slice(0, 2).map((item) => ({ rotulo: item.rotulo, valor: item.valor }));
+  }
+  const resumo = resumoGrade(produto.grade, cores);
+  const lista: Informacao[] = [];
+  if (resumo.principal) lista.push({ rotulo: resumo.nomePrincipal ?? '', valor: resumo.principal });
+  if (resumo.secundarioTexto) lista.push({ rotulo: produto.grade.secundario?.nome ?? '', valor: resumo.secundarioTexto });
+  if (resumo.cores.length > 0) lista.push({ rotulo: 'Cores', valor: <AmostrasCor cores={resumo.cores} /> });
+  return lista;
+}
+
+export function CartaoProduto({ produto, categoriaNome, cores }: Props) {
+  const foto = produto.fotos[0];
+  const lista = informacoes(produto, cores);
+  const temGrade = produto.grade.principal !== null;
+  return (
+    <article className="flex h-full flex-col bg-cartao p-3 sm:p-4">
+      <div className="mb-3 flex min-h-4 items-start justify-between gap-2 font-mono text-[10px] uppercase leading-tight">
+        <span className="font-semibold text-marinho">{faixaReferencias(produto)}</span>
+        <span className="text-right text-cinza">{categoriaNome}</span>
+      </div>
+      <Foto arquivo={foto.arquivo} alt={foto.alt} sizes="(min-width: 1024px) 22vw, 46vw" />
+      <h3 className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">{produto.nome}</h3>
+      {lista.length > 0 && (
+        <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+          {lista.map((info, i) => (
+            <div key={`${info.rotulo}-${i}`} className="contents">
+              <dt className="uppercase text-cinza">{info.rotulo}</dt>
+              <dd>{info.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mt-auto pt-4">
+        <Link
+          href={`/p/${produto.id}#grade`}
+          className="block min-h-11 border-[1.5px] border-marinho px-3 py-3 text-center text-xs font-bold uppercase tracking-wide text-marinho [font-stretch:80%] hover:bg-marinho hover:text-white"
+        >
+          {temGrade ? '+ Montar grade' : '+ Adicionar'}
+        </Link>
+      </div>
+    </article>
+  );
+}
