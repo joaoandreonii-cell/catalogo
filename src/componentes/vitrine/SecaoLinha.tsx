@@ -15,7 +15,7 @@ export function SecaoLinha({ linhaVisivel, produtos, categorias, cores }: Props)
         <h2 id={`linha-${linha.id}`} className="texto-secao text-3xl text-marinho">
           <span className="mr-2 font-mono text-sm font-normal text-cinza">{numero}</span> {linha.nome}
         </h2>
-        <Link href={`/linha/${linha.id}`} className="font-mono text-xs uppercase text-marinho hover:underline">
+        <Link href={`/linha/${linha.id}`} className="inline-flex min-h-11 items-center font-mono text-xs uppercase text-marinho hover:underline">
           {String(quantidade).padStart(2, '0')} produtos — ver todos →
         </Link>
       </div>

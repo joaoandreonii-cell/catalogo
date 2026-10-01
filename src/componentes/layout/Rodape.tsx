@@ -30,12 +30,12 @@ export function Rodape({ config }: { config: Config }) {
           </h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              <a className="hover:underline" href={`https://wa.me/${loja.whatsapp}`}>
+              <a className="inline-flex min-h-11 items-center hover:underline" href={`https://wa.me/${loja.whatsapp}`}>
                 WhatsApp {loja.telefone}
               </a>
             </li>
             <li>
-              <a className="hover:underline" href={`mailto:${loja.email}`}>
+              <a className="inline-flex min-h-11 items-center hover:underline" href={`mailto:${loja.email}`}>
                 {loja.email}
               </a>
             </li>
@@ -49,12 +49,12 @@ export function Rodape({ config }: { config: Config }) {
           <p className="mt-3 text-sm text-papel/80">Fabricação própria em couro desde {loja.fundacao}.</p>
           <ul className="mt-3 flex gap-4 text-sm">
             <li>
-              <a className="hover:underline" href={loja.instagram}>
+              <a className="inline-flex min-h-11 items-center hover:underline" href={loja.instagram}>
                 Instagram
               </a>
             </li>
             <li>
-              <a className="hover:underline" href={loja.facebook}>
+              <a className="inline-flex min-h-11 items-center hover:underline" href={loja.facebook}>
                 Facebook
               </a>
             </li>

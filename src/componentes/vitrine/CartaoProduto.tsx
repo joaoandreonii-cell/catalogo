@@ -33,11 +33,11 @@ export function CartaoProduto({ produto, categoriaNome, cores }: Props) {
       <Foto arquivo={foto.arquivo} alt={foto.alt} sizes="(min-width: 1024px) 22vw, 46vw" />
       <h3 className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">{produto.nome}</h3>
       {lista.length > 0 && (
-        <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+        <dl className="mt-2 grid grid-cols-1 gap-y-0.5 font-mono text-[11px] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-3 sm:gap-y-1">
           {lista.map((info, i) => (
             <div key={`${info.rotulo}-${i}`} className="contents">
               <dt className="uppercase text-cinza">{info.rotulo}</dt>
-              <dd>{info.valor}</dd>
+              <dd className="mb-1 [overflow-wrap:anywhere] sm:mb-0">{info.valor}</dd>
             </div>
           ))}
         </dl>

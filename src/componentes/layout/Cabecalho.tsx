@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Logo } from '@/componentes/marca/Logo';
 import type { LinhaVisivel } from '@/lib/conteudo/consultas';
+import { MenuCelular } from './MenuCelular';
 
 export function nomeCurto(nome: string): string {
   return nome.replace(/^Linha\s+/i, '');
@@ -38,14 +39,11 @@ export function Cabecalho({ linhas }: { linhas: LinhaVisivel[] }) {
         <nav aria-label="Linhas de produtos" className="hidden md:block">
           <ItensLinhas linhas={linhas} />
         </nav>
-        <details className="relative ml-auto md:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center border border-papel/40 px-4 font-mono text-xs uppercase">
-            Linhas
-          </summary>
+        <MenuCelular>
           <nav aria-label="Linhas de produtos (menu)" className="absolute right-0 z-50 mt-2 w-60 bg-marinho py-2 shadow-xl">
             <ItensLinhas linhas={linhas} vertical />
           </nav>
-        </details>
+        </MenuCelular>
       </div>
     </header>
   );
