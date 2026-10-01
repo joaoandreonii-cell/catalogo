@@ -292,11 +292,18 @@ Script `scripts/importar-prototipo.ts`, executado uma vez, com o resultado commi
 - **Categorias:**
   - `cintos-carpinteiro`, `cintos-eletricista` e `bainhas` (Profissional);
   - `coleiras` (Pet).
-- **15 produtos importados 1:1, sem grade.** O id é o campo `slug` do protótipo (ex.: ref. 1727 → `cinto-para-carpinteiro-couro-cromo-e-polipropileno`). A referência é o SKU sem o sufixo `PAI`. Os produtos cujo SKU terminava em `PAI` (que tinham variações na loja original) recebem `revisar: ["referencia", "grade"]`.
+- **15 produtos importados 1:1.** O id é o campo `slug` do protótipo (ex.: ref. 1727 → `cinto-para-carpinteiro-couro-cromo-e-polipropileno`). A referência geral é o SKU sem o sufixo `PAI`.
+- **Guias de tamanho das descrições viram grade** (eixo principal "Tamanho", sem referência por tamanho, porque o site original não as expõe):
+  - coleiras de couro sem destorcedor (refs. 1656 e 12): Nº 02 a Nº 13, com o comprimento como medida (29 a 83 cm);
+  - coleiras de couro com destorcedor e a dupla (refs. 1672, 1667 e 1563): Nº 08 a Nº 13 (51 a 83 cm);
+  - bainhas (refs. 15501 e 23): eixo "Tamanho do facão" com 10" a 20" (os facões compatíveis listados na descrição e estampados na foto);
+  - esses produtos recebem `revisar: ["referencia"]`, e o guia sai da descrição para não duplicar a tabela de medidas.
+- **Cintos de eletricista que eram `PAI` sem guia de tamanho** (refs. 16911 e 894) ficam sem grade, com `revisar: ["referencia", "grade"]`.
+- **Divergências da própria fonte** viram `revisar: ["ficha"]`, sem escolher um lado: refs. 1547 e 1690 (o nome diz cinta de polipropileno, a descrição diz cinta de couro) e ref. 1667 (o nome diz cromo, as características dizem atanado).
 - **As 13 "Coleira Dupla de Polipropileno nº 02–14" viram 1 produto** com id `coleira-dupla-de-polipropileno`:
-  - eixo principal *Tamanho*: valores "Nº 02" a "Nº 14" (ids `n-02` a `n-14`), cada um com a `ref` do seu SKU (1593–1603, 1784, 1782), medidas vazias;
+  - eixo principal *Tamanho*: valores "Nº 02" a "Nº 14" (ids `n-02` a `n-14`), cada um com a `ref` do seu SKU (1593–1603, 1784, 1782) e a medida do guia de cada SKU no formato largura × comprimento (ex.: "1,5 × 33 cm");
   - eixo secundário *Cor*: 8 cores da paleta;
-  - `revisar: ["cores", "medidas"]`.
+  - `revisar: ["cores"]`.
 - **Paleta inicial** (deduzida da foto, a confirmar): Preto `#1B1B1B`, Amarelo `#F2B705`, Verde-musgo `#2F3A26`, Azul `#1447C4`, Vermelho `#D62828`, Lilás `#9B7BD8`, Rosa `#EF6FA8`, Verde `#15803D`.
 - **Textos:**
   - a descrição vem limpa do site;
@@ -885,8 +892,9 @@ Nenhum destes itens bloqueia a implementação.
 | Item | Padrão adotado | Quem confirma |
 |---|---|---|
 | As 8 cores reais das coleiras de polipropileno | Paleta deduzida da foto, com o marcador "a revisar" | Loja |
-| Medidas de cada tamanho | Vazias; a tabela mostra só Valor e Ref. até serem preenchidas | Loja |
-| Referências e tamanhos dos produtos que eram "PAI" na loja original | Referência sem "PAI", sem grade, com o marcador "a revisar" | Loja |
+| Referências por tamanho das coleiras de couro e das bainhas | Só a referência geral do produto, com o marcador "a revisar" | Loja |
+| Tamanhos e referências dos cintos de eletricista refs. 16911 e 894 (eram "PAI") | Sem grade, com o marcador "a revisar" | Loja |
+| Cinta dos cintos refs. 1547 e 1690 (couro ou polipropileno?) e couro da coleira ref. 1667 (cromo ou atanado?) | Item fora da ficha técnica, com o marcador "a revisar" | Loja |
 | O WhatsApp (49) 3555-2636 recebe mensagens (número fixo com WhatsApp Business)? | Usado como destino; configurável no painel | Loja |
 | Domínio definitivo | `<projeto>.pages.dev` | João / loja |
 | Titularidade das contas GitHub e Cloudflare | A definir antes da fase 6; sugestão: contas em nome da loja, com acesso do João | João / loja |
