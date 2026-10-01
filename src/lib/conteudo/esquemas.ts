@@ -1,0 +1,126 @@
+import { z } from 'zod';
+
+z.config(z.locales.pt());
+
+export const esquemaId = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use só letras minúsculas sem acento, números e hífens');
+
+const textoObrigatorio = z.string().trim().min(1, 'Campo obrigatório');
+
+export const esquemaCor = z.object({
+  id: esquemaId,
+  nome: textoObrigatorio,
+  hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use o formato #RRGGBB'),
+});
+
+export const esquemaLinha = z.object({
+  id: esquemaId,
+  nome: textoObrigatorio,
+  ordem: z.number().int(),
+  abertura: z.string(),
+  fotoAbertura: z.string().nullable(),
+  emBreve: z.boolean(),
+});
+
+export const esquemaCategoria = z.object({
+  id: esquemaId,
+  linha: esquemaId,
+  nome: textoObrigatorio,
+  ordem: z.number().int(),
+});
+
+export const esquemaValorEixo = z.object({
+  id: esquemaId,
+  rotulo: textoObrigatorio.optional(),
+  medida: textoObrigatorio.optional(),
+  ref: textoObrigatorio.optional(),
+});
+
+export const esquemaEixo = z.object({
+  nome: textoObrigatorio,
+  tipo: z.enum(['texto', 'cor']),
+  valores: z.array(esquemaValorEixo).min(1, 'O eixo precisa de pelo menos um valor'),
+});
+
+export const esquemaGrade = z.object({
+  principal: esquemaEixo.nullable(),
+  secundario: esquemaEixo.nullable(),
+  indisponiveis: z.array(z.string()),
+});
+
+export const esquemaPonto = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  texto: textoObrigatorio,
+});
+
+export const esquemaFoto = z.object({
+  arquivo: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\.jpg$/, 'Nome de foto inválido'),
+  alt: textoObrigatorio,
+  pontos: z.array(esquemaPonto).max(6, 'No máximo 6 pontos por foto'),
+});
+
+export const esquemaItemFicha = z.object({
+  rotulo: textoObrigatorio,
+  valor: textoObrigatorio,
+});
+
+export const MARCADORES_REVISAR = ['cores', 'medidas', 'referencia', 'grade', 'ficha', 'fotos'] as const;
+
+export const esquemaProduto = z.object({
+  id: esquemaId,
+  nome: textoObrigatorio,
+  linha: esquemaId,
+  categoria: esquemaId,
+  ordem: z.number().int(),
+  ativo: z.boolean(),
+  ref: textoObrigatorio.nullable(),
+  resumo: z.string().max(180, 'O resumo pode ter no máximo 180 caracteres'),
+  descricao: textoObrigatorio,
+  ficha: z.array(esquemaItemFicha),
+  fotos: z.array(esquemaFoto).min(1, 'Cadastre pelo menos uma foto'),
+  grade: esquemaGrade,
+  pdfPaginaInteira: z.boolean(),
+  revisar: z.array(z.enum(MARCADORES_REVISAR)),
+});
+
+export const esquemaConfig = z.object({
+  loja: z.object({
+    nome: textoObrigatorio,
+    fundacao: z.number().int().min(1900).max(2100),
+    whatsapp: z.string().regex(/^55\d{10,11}$/, 'WhatsApp só com dígitos: 55 + DDD + número'),
+    telefone: textoObrigatorio,
+    email: z.email(),
+    endereco: textoObrigatorio,
+    instagram: z.url(),
+    facebook: z.url(),
+  }),
+  catalogo: z.object({
+    edicao: textoObrigatorio,
+    titulo: textoObrigatorio,
+    subtitulo: textoObrigatorio,
+    destaqueInicio: esquemaId,
+  }),
+});
+
+export type Cor = z.infer<typeof esquemaCor>;
+export type Linha = z.infer<typeof esquemaLinha>;
+export type Categoria = z.infer<typeof esquemaCategoria>;
+export type ValorEixo = z.infer<typeof esquemaValorEixo>;
+export type Eixo = z.infer<typeof esquemaEixo>;
+export type Grade = z.infer<typeof esquemaGrade>;
+export type Ponto = z.infer<typeof esquemaPonto>;
+export type Foto = z.infer<typeof esquemaFoto>;
+export type ItemFicha = z.infer<typeof esquemaItemFicha>;
+export type MarcadorRevisar = (typeof MARCADORES_REVISAR)[number];
+export type Produto = z.infer<typeof esquemaProduto>;
+export type Config = z.infer<typeof esquemaConfig>;
+
+export type Conteudo = {
+  config: Config;
+  linhas: Linha[];
+  categorias: Categoria[];
+  cores: Cor[];
+  produtos: Produto[];
+};
