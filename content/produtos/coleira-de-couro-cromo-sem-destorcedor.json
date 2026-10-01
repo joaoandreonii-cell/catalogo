@@ -1,0 +1,106 @@
+{
+  "id": "coleira-de-couro-cromo-sem-destorcedor",
+  "nome": "Coleira de Couro Cromo sem Destorcedor",
+  "linha": "pet",
+  "categoria": "coleiras",
+  "ordem": 40,
+  "ativo": true,
+  "ref": "1656",
+  "resumo": "Coleira clássica em couro cromo, resistente à água, à sujeira e ao desgaste.",
+  "descricao": "Coleira de Couro Cromo\nColeira resistente, em couro Cromo de alta qualidade, oferecendo durabilidade e conforto para o seu cão.\nCaracterísticas:\n\nCouro em Couro Cromo, proporciona resistência e flexibilidade;\nDesign clássico;\nPermite um ajuste perfeito ao pescoço do seu cão;\nSegurança e controle: Permite que você mantenha seu cão seguro e controlado durante os passeios;\nCouro cromo de alta qualidade: Proporciona resistência à água, à sujeira e ao desgaste, garantindo longa vida útil.\n\nCuidados\n\nLimpe com um pano úmido;\nEvite o contato com produtos químicos;\nGuarde em local seco e arejado.",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Cromo"
+    },
+    {
+      "rotulo": "Destorcedor",
+      "valor": "Não"
+    },
+    {
+      "rotulo": "Resistência",
+      "valor": "Água, sujeira e desgaste"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "coleira-de-couro-cromo-sem-destorcedor-fe8fdccd.jpg",
+      "alt": "Coleira de Couro Cromo sem Destorcedor",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "n-02",
+          "rotulo": "Nº 02",
+          "medida": "29 cm"
+        },
+        {
+          "id": "n-03",
+          "rotulo": "Nº 03",
+          "medida": "31 cm"
+        },
+        {
+          "id": "n-04",
+          "rotulo": "Nº 04",
+          "medida": "34 cm"
+        },
+        {
+          "id": "n-05",
+          "rotulo": "Nº 05",
+          "medida": "39 cm"
+        },
+        {
+          "id": "n-06",
+          "rotulo": "Nº 06",
+          "medida": "43 cm"
+        },
+        {
+          "id": "n-07",
+          "rotulo": "Nº 07",
+          "medida": "46 cm"
+        },
+        {
+          "id": "n-08",
+          "rotulo": "Nº 08",
+          "medida": "51 cm"
+        },
+        {
+          "id": "n-09",
+          "rotulo": "Nº 09",
+          "medida": "56 cm"
+        },
+        {
+          "id": "n-10",
+          "rotulo": "Nº 10",
+          "medida": "62 cm"
+        },
+        {
+          "id": "n-11",
+          "rotulo": "Nº 11",
+          "medida": "65 cm"
+        },
+        {
+          "id": "n-12",
+          "rotulo": "Nº 12",
+          "medida": "77 cm"
+        },
+        {
+          "id": "n-13",
+          "rotulo": "Nº 13",
+          "medida": "83 cm"
+        }
+      ]
+    },
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "referencia"
+  ]
+}

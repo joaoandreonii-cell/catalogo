@@ -1,0 +1,153 @@
+{
+  "id": "coleira-dupla-de-polipropileno",
+  "nome": "Coleira Dupla de Polipropileno",
+  "linha": "pet",
+  "categoria": "coleiras",
+  "ordem": 60,
+  "ativo": true,
+  "ref": null,
+  "resumo": "Coleira em polipropileno de camada dupla, leve e fácil de limpar, em 13 tamanhos e 8 cores.",
+  "descricao": "Coleira Dupla de Polipropileno é a escolha ideal!\nFeita com material de alta qualidade, esta coleira:\n\nÉ resistente e durável: o polipropileno garante longa vida útil, mesmo para os cães mais agitados;\nÉ leve e confortável: o material macio e flexível não irrita a pele do seu cão, proporcionando conforto durante todo o dia;\nÉ fácil de limpar: basta um pano úmido para remover sujeira e manter a coleira impecável;\nDisponível em vários tamanhos e cores: encontre a combinação perfeita para o seu cão!\n\nA Coleira Simples de Polipropileno é perfeita para:\n\nUso diário, como caminhadas e brincadeiras;\nIdentificação com plaquinha de identificação;\nTreinamento básico.\n\nAdquira agora mesmo a Coleira Dupla de Polipropileno e garanta a segurança e o conforto do seu cão!",
+  "ficha": [
+    {
+      "rotulo": "Material",
+      "valor": "Polipropileno, camada dupla"
+    },
+    {
+      "rotulo": "Limpeza",
+      "valor": "Pano úmido"
+    },
+    {
+      "rotulo": "Medidas",
+      "valor": "Largura × comprimento, por tamanho"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "coleira-dupla-de-polipropileno-bf03ac2e.jpg",
+      "alt": "Coleira Dupla de Polipropileno",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "n-02",
+          "rotulo": "Nº 02",
+          "medida": "1,5 × 33 cm",
+          "ref": "1593"
+        },
+        {
+          "id": "n-03",
+          "rotulo": "Nº 03",
+          "medida": "1,5 × 36 cm",
+          "ref": "1594"
+        },
+        {
+          "id": "n-04",
+          "rotulo": "Nº 04",
+          "medida": "2 × 40 cm",
+          "ref": "1595"
+        },
+        {
+          "id": "n-05",
+          "rotulo": "Nº 05",
+          "medida": "2 × 47 cm",
+          "ref": "1596"
+        },
+        {
+          "id": "n-06",
+          "rotulo": "Nº 06",
+          "medida": "2,5 × 47 cm",
+          "ref": "1597"
+        },
+        {
+          "id": "n-07",
+          "rotulo": "Nº 07",
+          "medida": "2,5 × 50 cm",
+          "ref": "1598"
+        },
+        {
+          "id": "n-08",
+          "rotulo": "Nº 08",
+          "medida": "3 × 55 cm",
+          "ref": "1599"
+        },
+        {
+          "id": "n-09",
+          "rotulo": "Nº 09",
+          "medida": "3 × 60 cm",
+          "ref": "1600"
+        },
+        {
+          "id": "n-10",
+          "rotulo": "Nº 10",
+          "medida": "4 × 65 cm",
+          "ref": "1601"
+        },
+        {
+          "id": "n-11",
+          "rotulo": "Nº 11",
+          "medida": "4 × 68 cm",
+          "ref": "1602"
+        },
+        {
+          "id": "n-12",
+          "rotulo": "Nº 12",
+          "medida": "4 × 73 cm",
+          "ref": "1603"
+        },
+        {
+          "id": "n-13",
+          "rotulo": "Nº 13",
+          "medida": "4 × 77 cm",
+          "ref": "1784"
+        },
+        {
+          "id": "n-14",
+          "rotulo": "Nº 14",
+          "medida": "4 × 81 cm",
+          "ref": "1782"
+        }
+      ]
+    },
+    "secundario": {
+      "nome": "Cor",
+      "tipo": "cor",
+      "valores": [
+        {
+          "id": "preto"
+        },
+        {
+          "id": "amarelo"
+        },
+        {
+          "id": "verde-musgo"
+        },
+        {
+          "id": "azul"
+        },
+        {
+          "id": "vermelho"
+        },
+        {
+          "id": "lilas"
+        },
+        {
+          "id": "rosa"
+        },
+        {
+          "id": "verde"
+        }
+      ]
+    },
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "cores"
+  ]
+}

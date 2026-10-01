@@ -1,0 +1,76 @@
+{
+  "id": "coleira-de-couro-natural-atanado-com-destorcedor",
+  "nome": "Coleira de Couro Natural Atanado com Destorcedor",
+  "linha": "pet",
+  "categoria": "coleiras",
+  "ordem": 30,
+  "ativo": true,
+  "ref": "1563",
+  "resumo": "Coleira em couro natural atanado com destorcedor, que evita que a coleira enrole ou deslize.",
+  "descricao": "Coleira de Couro Natural Atanado com Destorcedor\nColeira resistente, em couro de alta qualidade, oferecendo durabilidade e conforto para o seu cão.\nO destorcedor proporciona maior controle e segurança durante as caminhadas, evitando que a coleira se enrole ou deslize.\nCaracterísticas:\n\nCouro natural atanado: Proporciona resistência e flexibilidade;\nDesign clássico;\nPermite um ajuste perfeito ao pescoço do seu cão;\nDurabilidade: Feita para durar, esta coleira acompanhará o seu cão por muitos anos;\nSegurança e controle: Permite que você mantenha seu cão seguro e controlado durante os passeios;\nDisponível em diversos tamanhos: escolha a opção ideal para o seu cão.\n\nCuidados:\n\nLimpe com um pano úmido;\nEvite o contato com produtos químicos;\nGuarde em local seco e arejado.",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Natural atanado"
+    },
+    {
+      "rotulo": "Destorcedor",
+      "valor": "Sim"
+    },
+    {
+      "rotulo": "Ajuste",
+      "valor": "Ajustável"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "coleira-de-couro-natural-atanado-com-destorcedor-79777048.jpg",
+      "alt": "Coleira de Couro Natural Atanado com Destorcedor",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "n-08",
+          "rotulo": "Nº 08",
+          "medida": "51 cm"
+        },
+        {
+          "id": "n-09",
+          "rotulo": "Nº 09",
+          "medida": "56 cm"
+        },
+        {
+          "id": "n-10",
+          "rotulo": "Nº 10",
+          "medida": "62 cm"
+        },
+        {
+          "id": "n-11",
+          "rotulo": "Nº 11",
+          "medida": "65 cm"
+        },
+        {
+          "id": "n-12",
+          "rotulo": "Nº 12",
+          "medida": "77 cm"
+        },
+        {
+          "id": "n-13",
+          "rotulo": "Nº 13",
+          "medida": "83 cm"
+        }
+      ]
+    },
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "referencia"
+  ]
+}

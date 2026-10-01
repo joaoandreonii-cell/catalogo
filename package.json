@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "validar": "tsx scripts/validar-conteudo.ts",
-    "imagens": "tsx scripts/gerar-imagens.ts"
+    "imagens": "tsx scripts/gerar-imagens.ts",
+    "importar": "tsx scripts/importar-prototipo.ts"
   },
   "dependencies": {
     "next": "^16.3.8",

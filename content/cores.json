@@ -1,0 +1,42 @@
+[
+  {
+    "id": "preto",
+    "nome": "Preto",
+    "hex": "#1B1B1B"
+  },
+  {
+    "id": "amarelo",
+    "nome": "Amarelo",
+    "hex": "#F2B705"
+  },
+  {
+    "id": "verde-musgo",
+    "nome": "Verde-musgo",
+    "hex": "#2F3A26"
+  },
+  {
+    "id": "azul",
+    "nome": "Azul",
+    "hex": "#1447C4"
+  },
+  {
+    "id": "vermelho",
+    "nome": "Vermelho",
+    "hex": "#D62828"
+  },
+  {
+    "id": "lilas",
+    "nome": "Lilás",
+    "hex": "#9B7BD8"
+  },
+  {
+    "id": "rosa",
+    "nome": "Rosa",
+    "hex": "#EF6FA8"
+  },
+  {
+    "id": "verde",
+    "nome": "Verde",
+    "hex": "#15803D"
+  }
+]

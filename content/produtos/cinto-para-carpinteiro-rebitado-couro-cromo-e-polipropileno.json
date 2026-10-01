@@ -1,0 +1,45 @@
+{
+  "id": "cinto-para-carpinteiro-rebitado-couro-cromo-e-polipropileno",
+  "nome": "Cinto para Carpinteiro Rebitado em Couro Cromo",
+  "linha": "profissional",
+  "categoria": "cintos-carpinteiro",
+  "ordem": 20,
+  "ativo": true,
+  "ref": "1547",
+  "resumo": "Cinto profissional rebitado com 3 compartimentos reforçados em couro cromo.",
+  "descricao": "Cinto para uso profissional desenvolvido para atender às exigências da construção civil.\n\nComposto por 3 compartimentos em Couro de alta qualidade, ideal para acomodar os principais utensílios utilizados em serviços de carpintaria. Os compartimentos são reforçados, o cinto mantém suas ferramentas organizadas e sempre à mão durante o trabalho. O porta-pregos, por exemplo, suporta mais de 1 kg, garantindo praticidade e eficiência no canteiro de obras.\n\nAcompanha cinta em couro.\nCuidados com o produto:\n\nA limpeza deve ser feita com pano levemente umedecido. Para reidratar o couro, recomenda-se a aplicação de ceras específicas, como pasta para calçados, óleos ou produtos similares. Armazene em local seco e arejado para maior durabilidade.",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Cromo"
+    },
+    {
+      "rotulo": "Acabamento",
+      "valor": "Rebitado"
+    },
+    {
+      "rotulo": "Compartimentos",
+      "valor": "3, reforçados"
+    },
+    {
+      "rotulo": "Porta-pregos",
+      "valor": "Suporta mais de 1 kg"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "cinto-para-carpinteiro-rebitado-couro-cromo-e-polipropileno-dc98f3d0.jpg",
+      "alt": "Cinto para Carpinteiro Rebitado em Couro Cromo",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": null,
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "ficha"
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "coleira-de-couro-natural-sem-destorcedor",
+  "nome": "Coleira de Couro Natural Atanado sem Destorcedor",
+  "linha": "pet",
+  "categoria": "coleiras",
+  "ordem": 50,
+  "ativo": true,
+  "ref": "12",
+  "resumo": "Coleira clássica em couro natural atanado, resistente e flexível.",
+  "descricao": "Coleira de Couro Natural Atanado\nColeira resistente, em couro de alta qualidade, oferecendo durabilidade e conforto para o seu cão.Características:\n\nCouro natural atanado: Proporciona resistência e flexibilidade;\nDesign clássico;\nPermite um ajuste perfeito ao pescoço do seu cão;\nDurabilidade: Feita para durar, esta coleira acompanhará o seu cão por muitos anos.\nSegurança e controle: Permite que você mantenha seu cão seguro e controlado durante os passeios;\n\nCuidados:\n\nLimpe com um pano úmido;\nEvite o contato com produtos químicos;\nGuarde em local seco e arejado.",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Natural atanado"
+    },
+    {
+      "rotulo": "Destorcedor",
+      "valor": "Não"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "coleira-de-couro-natural-sem-destorcedor-ef0e1926.jpg",
+      "alt": "Coleira de Couro Natural Atanado sem Destorcedor",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "n-02",
+          "rotulo": "Nº 02",
+          "medida": "29 cm"
+        },
+        {
+          "id": "n-03",
+          "rotulo": "Nº 03",
+          "medida": "31 cm"
+        },
+        {
+          "id": "n-04",
+          "rotulo": "Nº 04",
+          "medida": "34 cm"
+        },
+        {
+          "id": "n-05",
+          "rotulo": "Nº 05",
+          "medida": "39 cm"
+        },
+        {
+          "id": "n-06",
+          "rotulo": "Nº 06",
+          "medida": "43 cm"
+        },
+        {
+          "id": "n-07",
+          "rotulo": "Nº 07",
+          "medida": "46 cm"
+        },
+        {
+          "id": "n-08",
+          "rotulo": "Nº 08",
+          "medida": "51 cm"
+        },
+        {
+          "id": "n-09",
+          "rotulo": "Nº 09",
+          "medida": "56 cm"
+        },
+        {
+          "id": "n-10",
+          "rotulo": "Nº 10",
+          "medida": "62 cm"
+        },
+        {
+          "id": "n-11",
+          "rotulo": "Nº 11",
+          "medida": "65 cm"
+        },
+        {
+          "id": "n-12",
+          "rotulo": "Nº 12",
+          "medida": "77 cm"
+        },
+        {
+          "id": "n-13",
+          "rotulo": "Nº 13",
+          "medida": "83 cm"
+        }
+      ]
+    },
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "referencia"
+  ]
+}

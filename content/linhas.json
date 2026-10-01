@@ -1,0 +1,26 @@
+[
+  {
+    "id": "profissional",
+    "nome": "Linha Profissional",
+    "ordem": 1,
+    "abertura": "Cintos para carpinteiro e eletricista e bainhas para facão em couro atanado e cromo, feitos para o dia a dia do canteiro de obras e do campo.",
+    "fotoAbertura": null,
+    "emBreve": false
+  },
+  {
+    "id": "pet",
+    "nome": "Linha Pet",
+    "ordem": 2,
+    "abertura": "Coleiras em couro atanado e cromo, com e sem destorcedor, e coleiras de polipropileno em 13 tamanhos e 8 cores.",
+    "fotoAbertura": null,
+    "emBreve": false
+  },
+  {
+    "id": "pecuaria",
+    "nome": "Linha Pecuária",
+    "ordem": 3,
+    "abertura": "Buçais em couro para terneiro, novilho, vaca, touro e cavalo.",
+    "fotoAbertura": null,
+    "emBreve": true
+  }
+]

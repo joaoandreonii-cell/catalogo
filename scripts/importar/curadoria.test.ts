@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { esquemaProduto, type Conteudo, type Produto } from '../../src/lib/conteudo/esquemas';
+import { validarConteudo } from '../../src/lib/conteudo/validar';
+import { curadoria, IDS_ESPERADOS } from './curadoria';
+
+function produtosDaCuradoria(): Produto[] {
+  return Object.entries(curadoria.produtos).map(([id, c]) => ({
+    id,
+    nome: c.nome,
+    linha: curadoria.categorias.find((cat) => cat.id === c.categoria)?.linha ?? 'inexistente',
+    categoria: c.categoria,
+    ordem: c.ordem,
+    ativo: true,
+    ref: null,
+    resumo: c.resumo,
+    descricao: 'Descrição.',
+    ficha: c.ficha,
+    fotos: [{ arquivo: `${id}-00000000.jpg`, alt: c.nome, pontos: c.pontos ?? [] }],
+    grade: c.grade ?? { principal: null, secundario: null, indisponiveis: [] },
+    pdfPaginaInteira: false,
+    revisar: c.revisar,
+  }));
+}
+
+describe('curadoria', () => {
+  it('cobre exatamente os 16 produtos do protótipo', () => {
+    expect(Object.keys(curadoria.produtos).sort()).toEqual([...IDS_ESPERADOS].sort());
+  });
+
+  it('gera produtos válidos e conteúdo sem erros', () => {
+    const produtos = produtosDaCuradoria();
+    for (const p of produtos) expect(esquemaProduto.safeParse(p).success, p.id).toBe(true);
+    const conteudo: Conteudo = {
+      config: curadoria.config,
+      linhas: curadoria.linhas,
+      categorias: curadoria.categorias,
+      cores: curadoria.cores,
+      produtos,
+    };
+    const fotos = new Set(produtos.map((p) => p.fotos[0].arquivo));
+    expect(validarConteudo(conteudo, fotos).filter((p) => p.nivel === 'erro')).toEqual([]);
+  });
+
+  it('usa as medidas do guia de cada coleira de polipropileno', () => {
+    const grade = curadoria.produtos['coleira-dupla-de-polipropileno'].grade!;
+    expect(grade.principal!.valores).toHaveLength(13);
+    expect(grade.principal!.valores[0]).toEqual({ id: 'n-02', rotulo: 'Nº 02', medida: '1,5 × 33 cm', ref: '1593' });
+    expect(grade.principal!.valores[12]).toEqual({ id: 'n-14', rotulo: 'Nº 14', medida: '4 × 81 cm', ref: '1782' });
+    expect(grade.secundario!.valores).toHaveLength(8);
+  });
+
+  it('usa o guia de tamanhos das coleiras de couro', () => {
+    const semDestorcedor = curadoria.produtos['coleira-de-couro-cromo-sem-destorcedor'].grade!.principal!.valores;
+    expect(semDestorcedor.map((v) => v.rotulo)).toEqual(
+      ['Nº 02', 'Nº 03', 'Nº 04', 'Nº 05', 'Nº 06', 'Nº 07', 'Nº 08', 'Nº 09', 'Nº 10', 'Nº 11', 'Nº 12', 'Nº 13'],
+    );
+    expect(semDestorcedor[0].medida).toBe('29 cm');
+    const dupla = curadoria.produtos['coleira-de-couro-dupla-com-destorcedor'].grade!.principal!.valores;
+    expect(dupla.map((v) => v.medida)).toEqual(['51 cm', '56 cm', '62 cm', '65 cm', '77 cm', '83 cm']);
+  });
+
+  it('marca para revisão as divergências da fonte, sem incluir o item duvidoso na ficha', () => {
+    for (const id of ['cinto-para-carpinteiro-rebitado-couro-cromo-e-polipropileno', 'cinto-para-carpinteiro-rebitado-em-couro-vermelho-escuro']) {
+      expect(curadoria.produtos[id].revisar).toContain('ficha');
+      expect(curadoria.produtos[id].ficha.map((i) => i.rotulo)).not.toContain('Cinta');
+    }
+    const cromo = curadoria.produtos['coleira-de-couro-cromo-com-destorcedor'];
+    expect(cromo.revisar).toContain('ficha');
+    expect(cromo.ficha.map((i) => i.rotulo)).not.toContain('Couro');
+  });
+
+  it('mantém fichas com até 6 itens e põe 3 pontos de anatomia no produto em destaque', () => {
+    for (const [id, c] of Object.entries(curadoria.produtos)) expect(c.ficha.length, id).toBeLessThanOrEqual(6);
+    expect(curadoria.produtos[curadoria.config.catalogo.destaqueInicio].pontos).toHaveLength(3);
+  });
+});

@@ -1,0 +1,32 @@
+{
+  "produtos": [
+    {
+      "slug": "cinto-para-carpinteiro-couro-cromo-e-polipropileno",
+      "nome": "Cinto Para Carpinteiro Em Couro Curtido Cromo Com Cinta de Polipropileno",
+      "sku": "1727",
+      "imagens": ["/produtos/cinto-para-carpinteiro-couro-cromo-e-polipropileno-1.jpg"],
+      "descricao": "Cinto para uso profissional.\n\nCuidados com o produto:A limpeza deve ser feita com pano levemente umedecido."
+    },
+    {
+      "slug": "coleira-de-couro-cromo-sem-destorcedor",
+      "nome": "Coleira de Couro Curtido em Cromo Sem Destorcedor",
+      "sku": "1656PAI",
+      "imagens": ["/produtos/coleira-de-couro-cromo-sem-destorcedor-1.jpg"],
+      "descricao": "Coleira resistente, oferecendo durabilidade e conforoto para o seu cão.\nCaracterísticas:\n\nDesign clássico;\n\nGuia de tamanhos.\nTam. 2: 29cm de comprimento;\nTam. 3: 31cm comprimento."
+    },
+    {
+      "slug": "coleira-dupla-de-polipropileno-no-03",
+      "nome": "Coleira Dupla de Polipropileno nº 03 para Cachorros",
+      "sku": "1594",
+      "imagens": ["/produtos/coleira-dupla-de-polipropileno-no-03-1.png"],
+      "descricao": "Coleira Dupla de Polipropileno é a escolha ideal!\nGuia de tamanhos\nTam. 03: 1,5cm (largura) x 36cm (comprimento)"
+    },
+    {
+      "slug": "coleira-dupla-de-polipropileno-no-02",
+      "nome": "Coleira Dupla de Polipropileno nº 02 para Cachorros",
+      "sku": "1593",
+      "imagens": ["/produtos/coleira-dupla-de-polipropileno-no-02-1.png"],
+      "descricao": "Coleira Dupla de Polipropileno é a escolha ideal!\nGuia de tamanhos\nTam. 02: 1,5cm (largura) x 33cm (comprimento)"
+    }
+  ]
+}
