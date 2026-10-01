@@ -1,1 +1,101 @@
 @import "tailwindcss";
+
+@theme {
+  --color-marinho: #133163;
+  --color-caramelo: #bf6429;
+  --color-caramelo-acao: #a3521e;
+  --color-caramelo-claro: #fbebdd;
+  --color-caramelo-luz: #e89a62;
+  --color-concreto: #eeece6;
+  --color-tinta: #15171c;
+  --color-cinza: #5a5f6a;
+  --color-borda: rgb(19 49 99 / 0.2);
+  --color-fundo-foto: #e3e1db;
+  --color-cartao: rgb(255 255 255 / 0.6);
+  --color-papel: #f4f1ea;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --animate-pulso: pulso 1.4s ease-out 1;
+
+  @keyframes pulso {
+    0% {
+      box-shadow: 0 0 0 0 rgb(191 100 41 / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 16px rgb(191 100 41 / 0);
+    }
+  }
+}
+
+@utility fundo-tecnico {
+  background-color: var(--color-concreto);
+  background-image:
+    linear-gradient(rgb(19 49 99 / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(19 49 99 / 0.055) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@utility fundo-tecnico-escuro {
+  background-color: var(--color-marinho);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@utility texto-display {
+  font-weight: 800;
+  font-stretch: 62%;
+  text-transform: uppercase;
+  line-height: 0.86;
+}
+
+@utility texto-secao {
+  font-weight: 800;
+  font-stretch: 70%;
+  text-transform: uppercase;
+  line-height: 0.95;
+}
+
+@utility texto-cartao {
+  font-weight: 700;
+  font-stretch: 85%;
+}
+
+@utility regua-horizontal {
+  background:
+    repeating-linear-gradient(90deg, var(--color-marinho) 0 1px, transparent 1px 10px) left bottom / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-marinho) 0 1px, transparent 1px 50px) left bottom / 100% 12px no-repeat;
+  opacity: 0.55;
+}
+
+@utility regua-vertical {
+  background:
+    repeating-linear-gradient(180deg, var(--color-marinho) 0 1px, transparent 1px 10px) right top / 6px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--color-marinho) 0 1px, transparent 1px 50px) right top / 12px 100% no-repeat;
+  opacity: 0.55;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-marinho);
+    outline-offset: 2px;
+  }
+
+  /* Sobre fundo marinho, o contorno de foco fica creme para continuar visível. */
+  .bg-marinho :focus-visible,
+  .fundo-tecnico-escuro :focus-visible {
+    outline-color: var(--color-papel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
