@@ -28,4 +28,38 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   };
 }
 
+// O jsdom não implementa matchMedia (usado pela grade para escolher planilha ou sanfona). Esta versão entende
+// "(min-width: Npx)" contra window.innerWidth e avisa "change" quando a janela é redimensionada.
+class ListaDeMidiaFalsa extends EventTarget {
+  readonly media: string;
+  onchange = null;
+  constructor(media: string) {
+    super();
+    this.media = media;
+    window.addEventListener('resize', () => this.dispatchEvent(new Event('change')));
+  }
+  get matches(): boolean {
+    const minimo = /\(min-width:\s*(\d+)px\)/.exec(this.media);
+    return minimo !== null && window.innerWidth >= Number(minimo[1]);
+  }
+  addListener(ouvinte: EventListener) {
+    this.addEventListener('change', ouvinte);
+  }
+  removeListener(ouvinte: EventListener) {
+    this.removeEventListener('change', ouvinte);
+  }
+}
+
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  const listas = new Map<string, ListaDeMidiaFalsa>();
+  window.matchMedia = (media: string) => {
+    let lista = listas.get(media);
+    if (!lista) {
+      lista = new ListaDeMidiaFalsa(media);
+      listas.set(media, lista);
+    }
+    return lista as unknown as MediaQueryList;
+  };
+}
+
 afterEach(() => cleanup());
