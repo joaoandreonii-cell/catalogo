@@ -1,0 +1,45 @@
+import Link from 'next/link';
+
+export type AvisoGrade = 'adicionado' | 'removido' | null;
+
+type Props = {
+  total: number;
+  rotuloBotao: string;
+  desabilitado: boolean;
+  aoConfirmar: () => void;
+  aviso: AvisoGrade;
+  persistente: boolean;
+};
+
+/** Rodapé fixo da grade (spec §8.5): total sempre visível, o botão principal e o aviso depois de gravar. */
+export function BarraGrade({ total, rotuloBotao, desabilitado, aoConfirmar, aviso, persistente }: Props) {
+  return (
+    <div className="sticky bottom-0 z-20 -mx-4 mt-4 border-t-2 border-marinho bg-concreto px-4 py-3 sm:-mx-6 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p aria-live="polite" className="font-mono text-[11px] uppercase text-cinza">
+          Total desta grade: <strong className="texto-secao font-sans text-2xl text-marinho">{total} un.</strong>
+        </p>
+        <button
+          type="button"
+          onClick={aoConfirmar}
+          disabled={desabilitado}
+          className="ml-auto min-h-12 bg-caramelo-acao px-5 text-sm font-extrabold uppercase tracking-wide text-white [font-stretch:80%] hover:bg-caramelo-acao/90 disabled:cursor-not-allowed disabled:bg-cinza"
+        >
+          {rotuloBotao}
+        </button>
+      </div>
+      <p role="status" className="text-sm">
+        {aviso && (
+          <span className="mt-1 inline-flex flex-wrap items-center gap-x-2">
+            {aviso === 'adicionado' ? 'Adicionado ✓' : 'Removido do pedido'}
+            <span aria-hidden="true">·</span>
+            <Link href="/pedido" className="inline-flex min-h-11 items-center font-semibold text-marinho underline">
+              Ver pedido
+            </Link>
+          </span>
+        )}
+      </p>
+      {!persistente && <p className="mt-1 text-xs text-caramelo-acao">O pedido não será salvo se você fechar a página.</p>}
+    </div>
+  );
+}
