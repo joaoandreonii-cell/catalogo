@@ -1,0 +1,130 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { conteudoExemplo } from '../../src/lib/conteudo/exemplo';
+import { arquivosDeConteudo } from '../../src/lib/api/teste-github';
+import type { EstadoApi } from '../../src/lib/api/tipos';
+import { iniciarServidorDoPainel, type ServidorDoPainel } from './servidor';
+
+const SENHA = 'senha-de-teste-12345';
+let raiz: string;
+let servidor: ServidorDoPainel | null = null;
+
+beforeEach(() => {
+  raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-'));
+  fs.writeFileSync(path.join(raiz, 'index.html'), '<h1>site</h1>');
+  fs.writeFileSync(path.join(raiz, 'versao.json'), '{"commit":"do-build-real"}');
+  fs.mkdirSync(path.join(raiz, 'admin'));
+  fs.writeFileSync(path.join(raiz, 'admin.html'), '<h1>painel</h1>');
+});
+
+afterEach(async () => {
+  await servidor?.fechar();
+  servidor = null;
+  fs.rmSync(raiz, { recursive: true, force: true });
+});
+
+async function subir(extras: Partial<Parameters<typeof iniciarServidorDoPainel>[0]> = {}) {
+  servidor = await iniciarServidorDoPainel({ raiz, porta: 0, senha: SENHA, arquivos: arquivosDeConteudo(conteudoExemplo()), ...extras });
+  const url = servidor.url;
+  const chamar = (caminho: string, init: RequestInit & { cookie?: string } = {}) => {
+    const { cookie, ...resto } = init;
+    return fetch(`${url}${caminho}`, { ...resto, headers: { origin: url, 'content-type': 'application/json', ...(cookie ? { cookie } : {}), ...resto.headers } });
+  };
+  const entrar = async () => {
+    const r = await chamar('/api/login', { method: 'POST', body: JSON.stringify({ senha: SENHA }) });
+    return (r.headers.getSetCookie()[0] ?? '').split(';')[0];
+  };
+  return { url, chamar, entrar, github: servidor.github };
+}
+
+describe('servidor local do painel', () => {
+  it('serve o site estático, com o 404 do próprio servidor', async () => {
+    const { url } = await subir();
+    expect(await (await fetch(`${url}/`)).text()).toBe('<h1>site</h1>');
+    expect(await (await fetch(`${url}/admin`)).text()).toBe('<h1>painel</h1>');
+    expect((await fetch(`${url}/nao-existe`)).status).toBe(404);
+  });
+
+  it('só escuta no próprio computador', async () => {
+    const { url } = await subir();
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+  });
+
+  it('login → estado → publicar → histórico, pela rede, com o cookie de verdade', async () => {
+    const { chamar, github } = await subir();
+    expect((await chamar('/api/estado')).status).toBe(401);
+    const errada = await chamar('/api/login', { method: 'POST', body: JSON.stringify({ senha: 'senha-errada-123' }) });
+    expect(errada.status).toBe(401);
+
+    const login = await chamar('/api/login', { method: 'POST', body: JSON.stringify({ senha: SENHA }) });
+    expect(login.status).toBe(204);
+    const setCookie = login.headers.getSetCookie()[0];
+    expect(setCookie).toMatch(/^ra_sessao=\d+\.[A-Za-z0-9_-]+; Max-Age=604800; Path=\/; HttpOnly; Secure; SameSite=Strict$/);
+    const cookie = setCookie.split(';')[0];
+
+    const estado = (await (await chamar('/api/estado', { cookie })).json()) as EstadoApi;
+    expect(estado.sha).toBe(github.cabeca());
+    const publicar = await chamar('/api/publicar', {
+      method: 'POST',
+      cookie,
+      body: JSON.stringify({
+        mensagem: 'Painel: muda configurações',
+        arquivos: [{ caminho: 'content/config.json', acao: 'gravar', texto: '{"novo":true}', shaOriginal: estado.arquivos['content/config.json'] }],
+      }),
+    });
+    expect(publicar.status).toBe(200);
+    expect(github.texto('content/config.json')).toBe('{"novo":true}');
+    const historico = (await (await chamar('/api/historico', { cookie })).json()) as { mensagem: string }[];
+    expect(historico[0].mensagem).toBe('Painel: muda configurações');
+  });
+
+  it('repassa o corpo da foto em fluxo até o GitHub de mentira', async () => {
+    const { chamar, entrar, github } = await subir();
+    const cookie = await entrar();
+    const r = await chamar('/api/blob', { method: 'POST', cookie, body: JSON.stringify({ content: btoa('foto de teste'), encoding: 'base64' }) });
+    expect(r.status).toBe(200);
+    expect((await r.json()).sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(github.chamadas.at(-1)).toMatchObject({ metodo: 'POST', corpo: { content: btoa('foto de teste') } });
+  });
+
+  it('o Origin de outro site é recusado também pela rede', async () => {
+    const { chamar, entrar } = await subir();
+    const cookie = await entrar();
+    const r = await chamar('/api/publicar', { method: 'POST', cookie, headers: { origin: 'http://evil.test' }, body: '{}' });
+    expect(r.status).toBe(403);
+  });
+
+  it('/versao.json é o do repositório de mentira (não o do build real) e só avança depois do atraso do build', async () => {
+    const { url, chamar, entrar, github } = await subir({ atrasoDoBuildMs: 150 });
+    const inicial = github.cabeca();
+    expect(await (await fetch(`${url}/versao.json`)).json()).toMatchObject({ commit: inicial });
+    const cookie = await entrar();
+    const estado = (await (await chamar('/api/estado', { cookie })).json()) as EstadoApi;
+    const r = await chamar('/api/publicar', {
+      method: 'POST',
+      cookie,
+      body: JSON.stringify({ mensagem: 'x', arquivos: [{ caminho: 'content/config.json', acao: 'gravar', texto: '{}', shaOriginal: estado.arquivos['content/config.json'] }] }),
+    });
+    const { sha } = await r.json();
+    expect((await (await fetch(`${url}/versao.json`)).json()).commit).toBe(inicial);
+    await expect.poll(async () => (await (await fetch(`${url}/versao.json`)).json()).commit, { timeout: 3000 }).toBe(sha);
+    expect((await fetch(`${url}/versao.json`)).headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('as rotas /__teste ficam desligadas por padrão', async () => {
+    const { url } = await subir();
+    expect((await fetch(`${url}/__teste/arquivos`)).status).toBe(404);
+  });
+
+  it('com /__teste ligadas, mostram os arquivos e simulam um commit de outra pessoa', async () => {
+    const { url, github } = await subir({ rotasDeTeste: true });
+    const antes = (await (await fetch(`${url}/__teste/arquivos`)).json()) as { sha: string; arquivos: Record<string, string> };
+    expect(antes.sha).toBe(github.cabeca());
+    expect(antes.arquivos['content/config.json']).toContain('Real Acessórios');
+    const r = await fetch(`${url}/__teste/commit-externo`, { method: 'POST', body: JSON.stringify({ alteracoes: { 'content/config.json': '{"externo":1}' }, mensagem: 'De fora' }) });
+    expect((await r.json()).sha).toBe(github.cabeca());
+    expect(github.texto('content/config.json')).toBe('{"externo":1}');
+  });
+});

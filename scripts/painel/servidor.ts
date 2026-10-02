@@ -1,0 +1,128 @@
+import { randomBytes } from 'node:crypto';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Readable } from 'node:stream';
+import type { Ambiente, Dependencias } from '../../src/lib/api/ambiente';
+import { tratarApi } from '../../src/lib/api/roteador';
+import { gerarHashSenha, ITERACOES_MINIMAS } from '../../src/lib/api/senha';
+import { criarKvFalso } from '../../src/lib/api/teste-kv';
+import { criarGithubFalso, type ArquivosIniciais, type GithubFalso } from '../../src/lib/api/teste-github';
+import { servirEstatico } from '../servidor/estatico';
+
+export type OpcoesDoServidor = {
+  /** Pasta do site estático (`out/`). */
+  raiz: string;
+  /** 0 escolhe uma porta livre. */
+  porta: number;
+  senha: string;
+  /** Os arquivos de `content/` do repositório de mentira. */
+  arquivos: ArquivosIniciais;
+  /** Quanto o "build" demora para colocar uma publicação no ar em `/versao.json`. */
+  atrasoDoBuildMs?: number;
+  /** Liga `/__teste/*` (ver o que há no repositório de mentira e simular um commit de outra pessoa). */
+  rotasDeTeste?: boolean;
+};
+
+export type ServidorDoPainel = { url: string; github: GithubFalso; fechar: () => Promise<void> };
+
+const TOKEN = 'token-falso-do-servidor-local';
+
+/** A API de verdade (`src/lib/api`) atrás de um servidor Node, com o GitHub e o KV de mentira. Serve `out/` e simula o build em `/versao.json`. */
+export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise<ServidorDoPainel> {
+  const { atrasoDoBuildMs = 0, rotasDeTeste = false } = opcoes;
+  const github = criarGithubFalso({ arquivos: opcoes.arquivos, token: TOKEN });
+  const env: Ambiente = {
+    ADMIN_SENHA_HASH: await gerarHashSenha(opcoes.senha, ITERACOES_MINIMAS),
+    SESSAO_SEGREDO: randomBytes(32).toString('base64'),
+    GITHUB_TOKEN: TOKEN,
+    GITHUB_REPO: 'loja/catalogo',
+    GITHUB_BRANCH: 'main',
+    GITHUB_API_URL: 'https://github.invalid',
+    LIMITES: criarKvFalso(),
+  };
+  const deps: Dependencias = {
+    env,
+    fetch: (url, init) => github.fetch(url, init),
+    agora: () => Date.now(),
+    esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
+  };
+
+  // O "build": quando a branch avança, `/versao.json` passa a mostrar o commit novo depois do atraso.
+  let versaoNoAr = { commit: github.cabeca(), geradoEm: new Date().toISOString() };
+  let ultimaCabeca = github.cabeca();
+  const acompanharBuild = () => {
+    if (github.cabeca() === ultimaCabeca) return;
+    ultimaCabeca = github.cabeca();
+    const commit = ultimaCabeca;
+    setTimeout(() => {
+      versaoNoAr = { commit, geradoEm: new Date().toISOString() };
+    }, atrasoDoBuildMs);
+  };
+
+  const paraRequisicao = (req: http.IncomingMessage): Request => {
+    const cabecalhos = new Headers();
+    for (const [nome, valor] of Object.entries(req.headers)) if (valor !== undefined) cabecalhos.set(nome, Array.isArray(valor) ? valor.join(', ') : valor);
+    const temCorpo = req.method !== 'GET' && req.method !== 'HEAD';
+    return new Request(`http://${req.headers.host}${req.url}`, {
+      method: req.method,
+      headers: cabecalhos,
+      ...(temCorpo ? { body: Readable.toWeb(req) as ReadableStream<Uint8Array>, duplex: 'half' } : {}),
+    } as RequestInit);
+  };
+
+  const responder = async (res: http.ServerResponse, resposta: Response) => {
+    const cabecalhos: Record<string, string | string[]> = {};
+    resposta.headers.forEach((valor, nome) => {
+      if (nome !== 'set-cookie') cabecalhos[nome] = valor;
+    });
+    const cookies = resposta.headers.getSetCookie();
+    if (cookies.length > 0) cabecalhos['set-cookie'] = cookies;
+    res.writeHead(resposta.status, cabecalhos);
+    res.end(Buffer.from(await resposta.arrayBuffer()));
+  };
+
+  const json = (res: http.ServerResponse, corpo: unknown, status = 200) =>
+    responder(res, new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }));
+
+  const servidor = http.createServer(async (req, res) => {
+    try {
+      const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+      if (pathname === '/versao.json') return await json(res, versaoNoAr);
+      if (pathname.startsWith('/api/')) {
+        await responder(res, await tratarApi(paraRequisicao(req), deps));
+        acompanharBuild();
+        return;
+      }
+      if (rotasDeTeste && pathname === '/__teste/arquivos') {
+        const texto = (dados: Uint8Array) => (dados.length < 4096 ? new TextDecoder().decode(dados) : `[${dados.length} bytes]`);
+        return await json(res, {
+          sha: github.cabeca(),
+          arquivos: Object.fromEntries(Object.entries(github.arquivos()).map(([caminho, dados]) => [caminho, texto(dados)])),
+          historico: github.historico(),
+        });
+      }
+      if (rotasDeTeste && pathname === '/__teste/commit-externo' && req.method === 'POST') {
+        const corpo = (await new Response(Readable.toWeb(req) as ReadableStream<Uint8Array>).json()) as { alteracoes: Record<string, string | null>; mensagem?: string };
+        const sha = github.commitExterno(corpo.alteracoes, corpo.mensagem);
+        acompanharBuild();
+        return await json(res, { sha });
+      }
+      servirEstatico(opcoes.raiz, req, res);
+    } catch (e) {
+      console.error('Falha no servidor local:', e instanceof Error ? e.message : e);
+      res.writeHead(500).end();
+    }
+  });
+
+  await new Promise<void>((resolver) => servidor.listen(opcoes.porta, '127.0.0.1', resolver));
+  const { port } = servidor.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    github,
+    fechar: () =>
+      new Promise((resolver) => {
+        servidor.closeAllConnections();
+        servidor.close(() => resolver());
+      }),
+  };
+}
