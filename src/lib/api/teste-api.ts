@@ -1,6 +1,8 @@
+import { conteudoExemplo } from '../conteudo/exemplo';
 import type { Ambiente, Dependencias } from './ambiente';
 import { ITERACOES_MINIMAS, gerarHashSenha } from './senha';
 import { cookieDeSessao } from './sessao';
+import { arquivosDeConteudo, criarGithubFalso, type ArquivosIniciais, type GithubFalso } from './teste-github';
 import { criarKvFalso, type KvFalso } from './teste-kv';
 
 /** Valores de mentira, só para os testes e para o servidor local. Nenhum é segredo de verdade. */
@@ -82,4 +84,20 @@ export function pedido(caminho: string, opcoes: OpcoesDePedido = {}): Request {
     headers: cabecalhos,
     body: temCorpo ? (typeof corpo === 'string' ? corpo : JSON.stringify(corpo)) : undefined,
   });
+}
+
+/** Os arquivos do repositório de teste: o `content/` de exemplo e um arquivo de código, que a API nunca pode tocar. */
+export function arquivosDoRepositorioDeTeste(): ArquivosIniciais {
+  return { ...arquivosDeConteudo(conteudoExemplo()), 'src/app/page.tsx': 'codigo' };
+}
+
+/** Ambiente de teste ligado a um GitHub falso, que faz o papel da rede. */
+export async function criarAmbienteComGithub(
+  arquivos: ArquivosIniciais = arquivosDoRepositorioDeTeste(),
+  extras: Partial<Ambiente> = {},
+): Promise<AmbienteDeTeste & { github: GithubFalso }> {
+  let github!: GithubFalso;
+  const ambiente = await criarAmbienteDeTeste(extras, (url, init) => github.fetch(url, init));
+  github = criarGithubFalso({ arquivos, agora: ambiente.deps.agora });
+  return { ...ambiente, github };
 }
