@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it } from 'vitest';
+import { conteudoExemplo, gradeTamanhoCor, produtoExemplo } from '@/lib/conteudo/exemplo';
+import type { Quantidades } from '@/lib/grade/quantidades';
+import { visaoDaGrade } from '@/lib/grade/visao';
+import { SanfonaGrade } from './SanfonaGrade';
+
+// Nº 02, 03 e 04 × Preto e Azul; "Nº 02, Azul" é indisponível.
+const visao = visaoDaGrade(produtoExemplo({ grade: gradeTamanhoCor() }), conteudoExemplo().cores);
+
+function Sanfona({ inicial = {}, refDestacada = null }: { inicial?: Quantidades; refDestacada?: string | null }) {
+  const [quantidades, setQuantidades] = useState(inicial);
+  return <SanfonaGrade visao={visao} quantidades={quantidades} refDestacada={refDestacada} aoMudar={setQuantidades} />;
+}
+
+const faixa = (cor: 'Preto' | 'Azul') => screen.getByRole('button', { name: new RegExp(`^${cor},`) });
+const painel = (cor: 'Preto' | 'Azul') => document.getElementById(faixa(cor).getAttribute('aria-controls')!)!;
+
+describe('SanfonaGrade', () => {
+  it('uma faixa por cor com o total ("—" sem itens); abre a primeira faixa com itens', () => {
+    render(<Sanfona inicial={{ 'n-03|azul': 5, 'n-04|azul': 15 }} />);
+    expect(faixa('Preto')).toHaveAccessibleName('Preto, sem itens');
+    expect(faixa('Preto')).toHaveAttribute('aria-expanded', 'false');
+    expect(faixa('Azul')).toHaveAccessibleName('Azul, 20 un.');
+    expect(faixa('Azul')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('textbox', { name: 'Nº 03, Azul' })).toHaveValue('5');
+    expect(screen.queryByRole('textbox', { name: 'Nº 03, Preto' })).toBeNull();
+  });
+
+  it('sem itens, abre a primeira faixa', () => {
+    render(<Sanfona />);
+    expect(faixa('Preto')).toHaveAttribute('aria-expanded', 'true');
+    expect(faixa('Azul')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('tocar numa faixa abre essa e fecha a outra; tocar de novo fecha', () => {
+    render(<Sanfona />);
+    fireEvent.click(faixa('Azul'));
+    expect(faixa('Azul')).toHaveAttribute('aria-expanded', 'true');
+    expect(faixa('Preto')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(faixa('Azul'));
+    expect(faixa('Azul')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+  });
+
+  it('os botões de 44 px somam e subtraem, e o total da faixa acompanha', () => {
+    render(<Sanfona />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar Nº 03, Preto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar Nº 03, Preto' }));
+    expect(faixa('Preto')).toHaveAccessibleName('Preto, 2 un.');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nº 04, Preto' }), { target: { value: '10' } });
+    expect(faixa('Preto')).toHaveAccessibleName('Preto, 12 un.');
+  });
+
+  it('a combinação indisponível aparece com o texto "indisponível", sem controles', () => {
+    render(<Sanfona />);
+    fireEvent.click(faixa('Azul'));
+    const linha = within(painel('Azul')).getByText('Nº 02').closest('li')!;
+    expect(within(linha).getByText('indisponível')).toBeInTheDocument();
+    expect(within(linha).queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Nº 03, Azul' })).toBeInTheDocument();
+  });
+
+  it('a faixa em que o lojista mexeu não fecha quando o total dela volta a zero', () => {
+    render(<Sanfona inicial={{ 'n-03|preto': 1, 'n-04|azul': 2 }} />);
+    expect(faixa('Preto')).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Diminuir Nº 03, Preto' }));
+    expect(faixa('Preto')).toHaveAccessibleName('Preto, sem itens');
+    expect(faixa('Preto')).toHaveAttribute('aria-expanded', 'true');
+    expect(faixa('Azul')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('destaca a linha da referência pedida dentro da faixa aberta', () => {
+    render(<Sanfona refDestacada="1595" />);
+    const destacadas = painel('Preto').querySelectorAll('li[aria-current="true"]');
+    expect(destacadas).toHaveLength(1);
+    expect(destacadas[0]).toHaveTextContent('Nº 04');
+  });
+});

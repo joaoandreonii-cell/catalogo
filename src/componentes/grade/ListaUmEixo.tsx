@@ -1,0 +1,43 @@
+import { chaveCelula } from '@/lib/grade/celulas';
+import { definirQuantidade, type Quantidades } from '@/lib/grade/quantidades';
+import type { VisaoGrade } from '@/lib/grade/visao';
+import { ControleQuantidade } from './ControleQuantidade';
+
+type Props = {
+  visao: VisaoGrade;
+  quantidades: Quantidades;
+  refDestacada: string | null;
+  aoMudar: (quantidades: Quantidades) => void;
+};
+
+/** Grade com um eixo (spec §8.5): lista de valores com rótulo, medida, ref e "− campo +". */
+export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar }: Props) {
+  const { principal } = visao;
+  if (!principal) return null;
+  return (
+    <ul aria-label={principal.nome} className="border-t-2 border-marinho">
+      {principal.valores.map((p) => {
+        const chave = chaveCelula(p.id, null);
+        const destacada = refDestacada !== null && p.ref === refDestacada;
+        const detalhes = [p.medida, p.ref ? `Ref. ${p.ref}` : null].filter(Boolean).join(' · ');
+        return (
+          <li
+            key={p.id}
+            aria-current={destacada ? 'true' : undefined}
+            className={`flex items-center gap-3 border-b border-borda px-3 py-1.5 ${destacada ? 'bg-caramelo-claro' : ''}`}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-marinho">{p.rotulo}</span>
+              {detalhes && <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">{detalhes}</span>}
+            </span>
+            <ControleQuantidade
+              rotulo={p.rotulo}
+              valor={quantidades[chave] ?? 0}
+              aoMudar={(n) => aoMudar(definirQuantidade(quantidades, chave, n))}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -1,0 +1,46 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it } from 'vitest';
+import { conteudoExemplo, gradeTamanhoCor, produtoExemplo } from '@/lib/conteudo/exemplo';
+import type { Quantidades } from '@/lib/grade/quantidades';
+import { visaoDaGrade } from '@/lib/grade/visao';
+import { ListaUmEixo } from './ListaUmEixo';
+
+const grade = gradeTamanhoCor();
+grade.secundario = null;
+grade.indisponiveis = [];
+grade.principal!.valores[2] = { id: 'n-04', rotulo: 'Nº 04' }; // sem medida e sem ref
+const visao = visaoDaGrade(produtoExemplo({ grade }), conteudoExemplo().cores);
+
+function Lista({ refDestacada = null }: { refDestacada?: string | null }) {
+  const [quantidades, setQuantidades] = useState<Quantidades>({});
+  return (
+    <>
+      <ListaUmEixo visao={visao} quantidades={quantidades} refDestacada={refDestacada} aoMudar={setQuantidades} />
+      <output>{JSON.stringify(quantidades)}</output>
+    </>
+  );
+}
+
+describe('ListaUmEixo', () => {
+  it('lista os valores com medida e ref, com um controle por valor', () => {
+    render(<Lista />);
+    const lista = screen.getByRole('list', { name: 'Tamanho' });
+    const itens = within(lista).getAllByRole('listitem');
+    expect(itens).toHaveLength(3);
+    expect(itens[0]).toHaveTextContent('Nº 02');
+    expect(itens[0]).toHaveTextContent('1,5 × 33 cm · Ref. 1593');
+    expect(itens[2].textContent).not.toContain('Ref.');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nº 03' }), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar Nº 04' }));
+    expect(screen.getByRole('status')).toHaveTextContent('{"n-03":4,"n-04":1}');
+  });
+
+  it('destaca o valor da referência pedida', () => {
+    render(<Lista refDestacada="1593" />);
+    const itens = within(screen.getByRole('list', { name: 'Tamanho' })).getAllByRole('listitem');
+    expect(itens[0]).toHaveAttribute('aria-current', 'true');
+    expect(itens.filter((li) => li.hasAttribute('aria-current'))).toHaveLength(1);
+  });
+});
