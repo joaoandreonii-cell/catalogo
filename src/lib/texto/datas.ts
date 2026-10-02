@@ -20,3 +20,9 @@ export function mesAno(data: Date): string {
   const { mes, ano } = partes(data);
   return `${MESES[Number(mes) - 1]}/${ano}`;
 }
+
+/** "01/10/2026 14:32" (mensagem de restauração do painel, spec §9.6). */
+export function dataHoraCurta(data: Date): string {
+  const formato = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_DA_LOJA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return `${dataCurta(data)} ${formato.format(data)}`;
+}
