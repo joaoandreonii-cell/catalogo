@@ -7,7 +7,7 @@ import type { Conteudo } from '../../src/lib/conteudo/esquemas';
 import { conteudoExemplo, produtoExemplo } from '../../src/lib/conteudo/exemplo';
 import { criarDiretorioTemporario } from '../../src/lib/conteudo/teste-disco';
 import { prepararRecursosPdf, type RecursosPdf } from './fotos-pdf';
-import { avisoDeTamanho, gerarPdfs } from './gerar';
+import { avisoDePaginas, avisoDeTamanho, gerarPdfs } from './gerar';
 import { lerPdf } from './ler-pdf';
 
 const GERADO_EM = new Date('2026-10-01T15:00:00-03:00');
@@ -27,6 +27,34 @@ async function recursosDeTeste(c: Conteudo, dir: string): Promise<RecursosPdf> {
   const logo = path.join(dir, 'logo.svg');
   fs.writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" width="130" height="120"><rect width="130" height="120" fill="#F4F1EA"/></svg>');
   return prepararRecursosPdf(fotos, logo, path.join(dir, 'cache'));
+}
+
+/** A Linha Pet com duas coleiras no limite da meia página (nome longo, resumo de 180 caracteres, 6 itens de ficha, 14 valores, 8 cores). */
+function conteudoComDuasColeirasPesadas(medida: string): Conteudo {
+  const c = conteudoExemplo();
+  const cores = ['amarelo', 'verde-musgo', 'vermelho', 'lilas', 'rosa', 'verde'];
+  c.cores.push(...cores.map((id, i) => ({ id, nome: `Cor ${id}`, hex: `#${String(i + 1).repeat(6)}` })));
+  const pesado = (id: string, ordem: number) =>
+    produtoExemplo({
+      id,
+      ordem,
+      nome: 'Coleira Dupla de Polipropileno Reforçada com Fivela de Metal e Argola Soldada Extra',
+      resumo: 'Coleira resistente e durável, com camada dupla de polipropileno, fivela de metal e argola soldada, leve, confortável e fácil de limpar com um pano úmido, em 14 tamanhos e 8 cores.',
+      ficha: Array.from({ length: 6 }, (_, i) => ({ rotulo: `Característica ${i + 1}`, valor: 'Valor longo que ocupa quase a linha inteira da ficha técnica' })),
+      fotos: [{ arquivo: `${id}-em-pe-00000000.jpg`, alt: 'Foto em pé', pontos: [] }],
+      grade: {
+        principal: {
+          nome: 'Tamanho',
+          tipo: 'texto',
+          valores: Array.from({ length: 14 }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida, ref: String(1590 + i) })),
+        },
+        secundario: { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }, ...cores.map((idCor) => ({ id: idCor }))] },
+        indisponiveis: ['n-1|lilas', 'n-2|rosa', 'n-3|verde'],
+      },
+    });
+  c.produtos[2] = pesado('coleira-a', 10);
+  c.produtos.push(pesado('coleira-b', 20));
+  return c;
 }
 
 async function gerarDeTeste(c: Conteudo) {
@@ -97,35 +125,32 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
   });
 
   it('meia página no pior caso cabe na metade, nas duas metades, mesmo com foto em pé', async () => {
-    const c = conteudoExemplo();
-    const cores = ['amarelo', 'verde-musgo', 'vermelho', 'lilas', 'rosa', 'verde'];
-    c.cores.push(...cores.map((id, i) => ({ id, nome: `Cor ${id}`, hex: `#${String(i + 1).repeat(6)}` })));
-    const pesado = (id: string, ordem: number) =>
-      produtoExemplo({
-        id,
-        ordem,
-        nome: 'Coleira Dupla de Polipropileno Reforçada com Fivela de Metal e Argola Soldada Extra',
-        resumo: 'Coleira resistente e durável, com camada dupla de polipropileno, fivela de metal e argola soldada, leve, confortável e fácil de limpar com um pano úmido, em 14 tamanhos e 8 cores.',
-        ficha: Array.from({ length: 6 }, (_, i) => ({ rotulo: `Característica ${i + 1}`, valor: 'Valor longo que ocupa quase a linha inteira da ficha técnica' })),
-        fotos: [{ arquivo: `${id}-em-pe-00000000.jpg`, alt: 'Foto em pé', pontos: [] }],
-        grade: {
-          principal: {
-            nome: 'Tamanho',
-            tipo: 'texto',
-            valores: Array.from({ length: 14 }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida: '2,5 × 47 cm', ref: String(1590 + i) })),
-          },
-          secundario: { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }, ...cores.map((idCor) => ({ id: idCor }))] },
-          indisponiveis: ['n-1|lilas', 'n-2|rosa', 'n-3|verde'],
-        },
-      });
-    c.produtos[2] = pesado('coleira-a', 10);
-    c.produtos.push(pesado('coleira-b', 20));
+    const c = conteudoComDuasColeirasPesadas('2,5 × 47 cm');
     const { ler } = await gerarDeTeste(c);
     const pet = await ler('linha-pet.pdf');
     expect(pet.paginas).toHaveLength(4); // capa, abertura, as duas coleiras na mesma página, contracapa
     expect(pet.paginas[2].match(/COLEIRA DUPLA DE POLIPROPILENO REFORÇADA/g)).toHaveLength(2);
     expect(pet.paginas[2].match(/Não disponível: Nº 01 Cor lilas, Nº 02 Cor rosa, Nº 03 Cor verde/g)).toHaveLength(2);
     expect(pet.paginas[2]).toContain(`${RODAPE} 03`);
+  });
+
+  it('o build conta as páginas do arquivo gerado e não avisa quando são as do documento', async () => {
+    const { gerados } = await gerarDeTeste(conteudoComDuasColeirasPesadas('2,5 × 47 cm'));
+    for (const pdf of gerados) {
+      expect(pdf.paginasNoArquivo, pdf.arquivo).toBe(pdf.paginas);
+      expect(avisoDePaginas(pdf), pdf.arquivo).toBeNull();
+    }
+  });
+
+  it('conteúdo que transborda a meia página gera uma página a mais, e o build avisa em vez de seguir em silêncio', async () => {
+    // Medida de 22 caracteres: a coluna "Medida" quebra de linha e empurra o rodapé para uma página só dele.
+    const { gerados, ler } = await gerarDeTeste(conteudoComDuasColeirasPesadas('2,5 cm largura × 47 cm'));
+    const pet = gerados.find((p) => p.arquivo === 'linha-pet.pdf')!;
+    const lido = await ler('linha-pet.pdf');
+    expect(pet.paginas).toBe(4);
+    expect(lido.paginas.length).toBeGreaterThan(4); // a prova de que transbordou
+    expect(pet.paginasNoArquivo).toBe(lido.paginas.length);
+    expect(avisoDePaginas(pet)).toBe(`Aviso: linha-pet.pdf tem ${pet.paginasNoArquivo} páginas, mas o catálogo previa 4. Algum produto não coube na metade da página (nome, medida ou ficha longos): a numeração e o rodapé saem errados.`);
   });
 
   it('página inteira: fotos empilhadas, ficha completa e tabela em 2 blocos, sem transbordar', async () => {
@@ -169,6 +194,7 @@ describe('gerarPdfs com o conteúdo real', () => {
       ['linha-pet.pdf', 6],
     ]);
     expect(gerados[0].bytes).toBeLessThanOrEqual(8 * 1024 * 1024);
+    for (const pdf of gerados) expect(avisoDePaginas(pdf), pdf.arquivo).toBeNull();
 
     const completo = await lerPdf(fs.readFileSync(path.join(destinoDir, 'catalogo-completo.pdf')));
     expect(completo.paginas).toHaveLength(12);
@@ -181,7 +207,7 @@ describe('gerarPdfs com o conteúdo real', () => {
 
 describe('avisoDeTamanho', () => {
   it('avisa só quando o PDF passa de 15 MB (o build não falha)', () => {
-    const pdf = { arquivo: 'catalogo-completo.pdf', titulo: 'Catálogo completo', paginas: 12 };
+    const pdf = { arquivo: 'catalogo-completo.pdf', titulo: 'Catálogo completo', paginas: 12, paginasNoArquivo: 12 };
     expect(avisoDeTamanho({ ...pdf, bytes: 15 * 1024 * 1024 })).toBeNull();
     expect(avisoDeTamanho({ ...pdf, bytes: 16 * 1024 * 1024 })).toBe(
       'Aviso: catalogo-completo.pdf tem 16,0 MB, acima de 15 MB. Reduza as fotos ou divida o catálogo.',

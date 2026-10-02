@@ -15,11 +15,23 @@ export type OpcoesGeracao = RecursosPdf & {
   env?: Record<string, string | undefined>;
 };
 
-export type PdfGerado = { arquivo: string; titulo: string; bytes: number; paginas: number };
+/** `paginas` são as do documento; `paginasNoArquivo`, as que o react-pdf de fato gravou (uma a mais = algo transbordou). */
+export type PdfGerado = { arquivo: string; titulo: string; bytes: number; paginas: number; paginasNoArquivo: number };
 
 export function avisoDeTamanho(pdf: PdfGerado): string | null {
   if (pdf.bytes <= LIMITE_AVISO_PDF) return null;
   return `Aviso: ${pdf.arquivo} tem ${tamanhoArquivo(pdf.bytes)}, acima de 15 MB. Reduza as fotos ou divida o catálogo.`;
+}
+
+/** Transbordar uma página não dá erro no react-pdf: o conteúdo vai para uma página extra e a numeração erra. O build avisa e segue. */
+export function avisoDePaginas(pdf: PdfGerado): string | null {
+  if (pdf.paginasNoArquivo === pdf.paginas) return null;
+  return `Aviso: ${pdf.arquivo} tem ${pdf.paginasNoArquivo} páginas, mas o catálogo previa ${pdf.paginas}. Algum produto não coube na metade da página (nome, medida ou ficha longos): a numeração e o rodapé saem errados.`;
+}
+
+/** Conta os objetos `/Type /Page` do arquivo (sem `/Pages`), para não depender do pdfjs-dist, que só roda nos testes. */
+function contarPaginasDoArquivo(pdf: Buffer): number {
+  return (pdf.toString('latin1').match(/\/Type\s*\/Page(?![A-Za-z])/g) ?? []).length;
 }
 
 /**
@@ -38,7 +50,13 @@ export async function gerarPdfs(conteudo: Conteudo, opcoes: OpcoesGeracao): Prom
     const destino = path.join(destinoDir, doc.arquivo);
     fs.writeFileSync(destino, pdf);
     fs.utimesSync(destino, geradoEm, geradoEm);
-    gerados.push({ arquivo: doc.arquivo, titulo: arquivoPdf.titulo, bytes: pdf.length, paginas: doc.paginas.length });
+    gerados.push({
+      arquivo: doc.arquivo,
+      titulo: arquivoPdf.titulo,
+      bytes: pdf.length,
+      paginas: doc.paginas.length,
+      paginasNoArquivo: contarPaginasDoArquivo(pdf),
+    });
   }
   return gerados;
 }
