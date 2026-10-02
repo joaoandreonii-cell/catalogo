@@ -199,3 +199,36 @@ test.describe('pedido do lojista', () => {
     await semViolacoesGraves(page);
   });
 });
+
+test.describe('foco na planilha', () => {
+  test('descer com o Enter não deixa a célula focada sob o cabeçalho nem sob a barra de total', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a planilha só existe a partir de 900 px');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/p/coleira-dupla-de-polipropileno');
+    const grade = gradeDe(page);
+    const planilha = grade.getByRole('table', { name: 'Planilha: Tamanho × Cor' });
+    await expect(planilha).toBeVisible(); // a planilha só aparece depois da hidratação
+    const barra = grade.getByText('Total desta grade:').locator('xpath=ancestor::div[contains(@class,"sticky")][1]');
+    const cabecalho = page.locator('header').first();
+    const livre = async () => {
+      const focada = await page.evaluate(() => {
+        const r = document.activeElement!.getBoundingClientRect();
+        return { topo: r.top, base: r.bottom };
+      });
+      const alturaCabecalho = (await cabecalho.boundingBox())!.height;
+      const topoBarra = (await barra.boundingBox())!.y;
+      expect(focada.topo).toBeGreaterThanOrEqual(alturaCabecalho);
+      expect(focada.base).toBeLessThanOrEqual(topoBarra);
+    };
+    await planilha.getByRole('textbox', { name: 'Nº 02, Preto', exact: true }).focus();
+    await livre();
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Enter');
+      await livre();
+    }
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('ArrowUp');
+      await livre();
+    }
+  });
+});

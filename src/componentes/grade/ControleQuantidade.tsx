@@ -23,7 +23,7 @@ export function ControleQuantidade({ rotulo, valor, aoMudar }: Props) {
         value={String(valor)}
         onChange={(e) => aoMudar(lerQuantidade(e.target.value))}
         {...selecionarAoFocar}
-        className={`h-11 w-14 border-y border-marinho text-center font-mono text-sm ${
+        className={`h-11 w-14 scroll-mt-20 scroll-mb-32 border-y border-marinho text-center font-mono text-sm ${
           valor > 0 ? 'bg-caramelo-claro font-semibold text-caramelo-acao' : 'bg-white text-tinta'
         }`}
       />

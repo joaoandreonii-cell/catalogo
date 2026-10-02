@@ -24,6 +24,7 @@ const TECLAS: Partial<Record<string, Direcao>> = {
   Enter: 'baixo',
 };
 
+/** O foco rola a página só até a borda da tela: as margens de rolagem (cabeçalho e barra de total fixos) evitam que a célula fique escondida. */
 const FIXA = 'sticky left-0 z-10';
 
 /** Planilha da grade com dois eixos (spec §8.5, tela ≥ 900 px): valores principais × secundários. */
@@ -123,7 +124,7 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
                         }}
                         onMouseUp={selecionarAoFocar.onMouseUp}
                         onBlur={selecionarAoFocar.onBlur}
-                        className={`block h-9 w-full min-w-14 text-center placeholder:text-cinza ${
+                        className={`block h-9 w-full min-w-14 scroll-mt-20 scroll-mb-32 text-center placeholder:text-cinza ${
                           n > 0 ? 'bg-caramelo-claro font-semibold text-caramelo-acao' : 'bg-white/70'
                         }`}
                       />
