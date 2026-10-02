@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { semearPedido } from './apoio-pedido';
 
 test.describe('celular', () => {
   test.skip(({ isMobile }) => !isMobile, 'só no aparelho celular');
@@ -11,6 +12,7 @@ test.describe('celular', () => {
       '/p/coleira-dupla-de-polipropileno?ref=1596',
       '/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno',
       '/p/cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
+      '/pedido',
     ]) {
       test(`${rota} não rola na horizontal com ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 740 });
@@ -74,5 +76,40 @@ test.describe('celular', () => {
     await page.getByRole('searchbox', { name: 'Buscar produto ou referência' }).fill('cinto para eletricista');
     const largura = await page.locator('dialog[open]').evaluate((d) => d.scrollWidth);
     expect(largura).toBeLessThanOrEqual(320);
+  });
+
+  test('o pedido com itens cabe em 320 px e os controles têm alvo de pelo menos 44 px', async ({ page }) => {
+    await semearPedido(page, [
+      {
+        produtoId: 'coleira-dupla-de-polipropileno',
+        nome: 'Coleira Dupla de Polipropileno',
+        quantidades: { 'n-05|preto': 10, 'n-05|vermelho': 5, 'n-06|azul': 6 },
+      },
+      {
+        produtoId: 'cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
+        nome: 'Cinto para Eletricista',
+        quantidades: { _: 2 },
+      },
+    ]);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/pedido');
+    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(2);
+    const rolagem = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(rolagem).toBeLessThanOrEqual(320);
+    const alvos = [
+      page.getByRole('link', { name: 'Editar grade de Coleira Dupla de Polipropileno' }),
+      page.getByRole('button', { name: 'Remover Coleira Dupla de Polipropileno do pedido' }),
+      page.getByRole('textbox', { name: 'Cidade' }),
+      page.getByRole('combobox', { name: 'UF' }),
+      page.getByRole('button', { name: 'Enviar pelo WhatsApp' }),
+      page.getByRole('button', { name: 'Copiar pedido' }),
+      page.getByRole('button', { name: 'Limpar pedido' }),
+    ];
+    for (const alvo of alvos) {
+      const caixa = await alvo.boundingBox();
+      const nome = (await alvo.getAttribute('aria-label')) ?? (await alvo.innerText());
+      expect(caixa?.height ?? 0, nome).toBeGreaterThanOrEqual(44);
+      expect(caixa?.width ?? 0, nome).toBeGreaterThanOrEqual(44);
+    }
   });
 });
