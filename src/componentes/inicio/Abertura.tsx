@@ -1,11 +1,20 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Config } from '@/lib/conteudo/esquemas';
+import type { PdfIndice } from '@/lib/conteudo/indice';
 import { plural } from '@/lib/texto/plural';
+import { MenuPdf } from './MenuPdf';
 
-type Props = { config: Config; totalLinhas: number; totalProdutos: number; hrefPedido: string; destaque: ReactNode };
+type Props = {
+  config: Config;
+  totalLinhas: number;
+  totalProdutos: number;
+  hrefPedido: string;
+  destaque: ReactNode;
+  pdfs: PdfIndice[];
+};
 
-export function Abertura({ config, totalLinhas, totalProdutos, hrefPedido, destaque }: Props) {
+export function Abertura({ config, totalLinhas, totalProdutos, hrefPedido, destaque, pdfs }: Props) {
   const palavras = config.catalogo.titulo.trim().split(/\s+/);
   const ultima = palavras.pop() ?? '';
   const nomeProdutos = plural(totalProdutos, 'produto', 'produtos');
@@ -27,13 +36,14 @@ export function Abertura({ config, totalLinhas, totalProdutos, hrefPedido, desta
           {palavras.join(' ')} <span className="block text-caramelo">{ultima}</span>
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-tinta/85">{config.catalogo.subtitulo}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="relative mt-8 flex flex-wrap gap-3">
           <Link
             href={hrefPedido}
             className="inline-flex min-h-12 items-center bg-marinho px-6 text-sm font-extrabold uppercase tracking-wide text-white [font-stretch:80%] hover:bg-marinho/90"
           >
             Montar pedido →
           </Link>
+          <MenuPdf pdfs={pdfs} />
         </div>
         <dl className="mt-10 flex w-max gap-10 border-t-2 border-marinho pt-4">
           {numeros.map(([valor, rotulo]) => (

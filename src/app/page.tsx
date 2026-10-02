@@ -6,6 +6,7 @@ import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis, obterProduto, produtosDaLinha } from '@/lib/conteudo/consultas';
 import { faixaReferencias } from '@/lib/grade/resumo';
 import { dimensoesDe } from '@/lib/imagens/dimensoes';
+import { lerPdfsPublicados } from '@/lib/pdf/publicados';
 import { DESCRICAO_PADRAO, imagemOg, metadadosDaPagina } from '@/lib/site/metadados';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +34,7 @@ export default function Inicio() {
         totalLinhas={linhas.length}
         totalProdutos={totalProdutos}
         hrefPedido={primeiraLinha ? `/linha/${primeiraLinha}` : '/'}
+        pdfs={lerPdfsPublicados()}
         destaque={
           <Destaque
             produto={destaque}

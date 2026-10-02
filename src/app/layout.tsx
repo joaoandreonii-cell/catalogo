@@ -6,6 +6,7 @@ import { Rodape } from '@/componentes/layout/Rodape';
 import { AvisoPedido } from '@/componentes/pedido/AvisoPedido';
 import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis } from '@/lib/conteudo/consultas';
+import { lerPdfsPublicados } from '@/lib/pdf/publicados';
 import { DESCRICAO_PADRAO, TITULO_PADRAO } from '@/lib/site/metadados';
 import { urlDoSite } from '@/lib/site/url';
 import './globals.css';
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Cabecalho linhas={linhasVisiveis(conteudo)} />
         <AvisoPedido />
         <main id="conteudo">{children}</main>
-        <Rodape config={conteudo.config} />
+        <Rodape config={conteudo.config} pdfs={lerPdfsPublicados()} />
       </body>
     </html>
   );

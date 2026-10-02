@@ -1,4 +1,7 @@
 import type { Config } from '@/lib/conteudo/esquemas';
+import type { PdfIndice } from '@/lib/conteudo/indice';
+import { urlDoPdf } from '@/lib/pdf/menu';
+import { tamanhoArquivo } from '@/lib/texto/tamanho';
 
 const PASSOS = [
   'Escolha os produtos do catálogo.',
@@ -6,11 +9,11 @@ const PASSOS = [
   'Envie o pedido pelo WhatsApp. A loja responde com preços e condições.',
 ];
 
-export function Rodape({ config }: { config: Config }) {
+export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) {
   const { loja } = config;
   return (
     <footer className="fundo-tecnico-escuro mt-16 text-papel">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <section aria-labelledby="rodape-como-pedir">
           <h2 id="rodape-como-pedir" className="texto-secao text-3xl">
             Como fazer seu <span className="text-caramelo-luz">pedido</span>
@@ -60,6 +63,22 @@ export function Rodape({ config }: { config: Config }) {
             </li>
           </ul>
         </section>
+        {pdfs.length > 0 ? (
+          <section aria-labelledby="rodape-pdfs">
+            <h2 id="rodape-pdfs" className="font-mono text-xs uppercase tracking-wider text-papel/75">
+              Catálogo em PDF
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {pdfs.map((pdf) => (
+                <li key={pdf.arquivo}>
+                  <a className="inline-flex min-h-11 items-center gap-2 hover:underline" href={urlDoPdf(pdf)} type="application/pdf">
+                    {pdf.titulo} <span className="font-mono text-xs text-papel/75">{tamanhoArquivo(pdf.bytes)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </footer>
   );
