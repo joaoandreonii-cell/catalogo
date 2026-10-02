@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/componentes/marca/Logo';
+import { BotaoPedido } from '@/componentes/pedido/BotaoPedido';
 import type { LinhaVisivel } from '@/lib/conteudo/consultas';
 import { Busca } from './Busca';
 import { LinkLinha } from './LinkLinha';
@@ -45,6 +46,7 @@ export function Cabecalho({ linhas }: { linhas: LinhaVisivel[] }) {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Busca />
+          <BotaoPedido />
           <MenuCelular>
             <nav aria-label="Linhas de produtos (menu)" className="absolute right-0 z-50 mt-2 w-60 bg-marinho py-2 shadow-xl">
               <ItensLinhas linhas={linhas} vertical />

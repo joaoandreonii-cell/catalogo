@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { conteudoExemplo, produtoExemplo } from '@/lib/conteudo/exemplo';
 import type { Grade } from '@/lib/conteudo/esquemas';
+import { armazemPedido } from '@/lib/pedido/armazem';
+import { salvarItem } from '@/lib/pedido/pedido';
 import { CartaoProduto } from './CartaoProduto';
 
 const { cores, produtos } = conteudoExemplo();
@@ -10,6 +12,24 @@ const coleira = produtos.find((p) => p.id === 'coleira-teste')!;
 const cinto = produtos.find((p) => p.id === 'cinto-teste')!;
 
 describe('CartaoProduto', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    armazemPedido.esquecer();
+  });
+
+  it('mostra o selo "No pedido" com as unidades quando o produto já está no pedido', () => {
+    armazemPedido.atualizar((p) =>
+      salvarItem(p, { produtoId: 'coleira-teste', nome: 'Coleira Teste', quantidades: { 'n-03|azul': 30, 'n-04|preto': 5 } }),
+    );
+    render(<CartaoProduto produto={coleira} categoriaNome="Coleiras" cores={cores} />);
+    expect(screen.getByText('No pedido · 35 un.')).toBeInTheDocument();
+  });
+
+  it('fora do pedido, não há selo', () => {
+    render(<CartaoProduto produto={coleira} categoriaNome="Coleiras" cores={cores} />);
+    expect(screen.queryByText(/No pedido/)).toBeNull();
+  });
+
   it('produto com grade mostra a faixa de refs, o resumo da grade e "+ Montar grade"', () => {
     render(<CartaoProduto produto={coleira} categoriaNome="Coleiras" cores={cores} />);
     expect(screen.getByText('REFS. 1593–1595')).toBeInTheDocument();

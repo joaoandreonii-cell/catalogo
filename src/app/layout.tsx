@@ -3,6 +3,7 @@ import { Archivo, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Cabecalho } from '@/componentes/layout/Cabecalho';
 import { Rodape } from '@/componentes/layout/Rodape';
+import { AvisoPedido } from '@/componentes/pedido/AvisoPedido';
 import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis } from '@/lib/conteudo/consultas';
 import { DESCRICAO_PADRAO, TITULO_PADRAO } from '@/lib/site/metadados';
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Pular para o conteúdo
         </a>
         <Cabecalho linhas={linhasVisiveis(conteudo)} />
+        <AvisoPedido />
         <main id="conteudo">{children}</main>
         <Rodape config={conteudo.config} />
       </body>

@@ -31,6 +31,11 @@ describe('Cabecalho', () => {
     expect(within(nav).getByRole('link', { name: '01 Profissional' })).not.toHaveAttribute('aria-current');
   });
 
+  it('tem o botão do pedido, vazio enquanto não há itens', () => {
+    render(<Cabecalho linhas={linhasVisiveis(conteudoExemplo())} />);
+    expect(screen.getByRole('link', { name: 'Pedido, vazio' })).toHaveAttribute('href', '/pedido');
+  });
+
   it('tem o botão da busca com o atalho "/"', () => {
     render(<Cabecalho linhas={linhasVisiveis(conteudoExemplo())} />);
     expect(screen.getByRole('button', { name: 'Buscar produto ou REF' })).toHaveAttribute('aria-keyshortcuts', '/');

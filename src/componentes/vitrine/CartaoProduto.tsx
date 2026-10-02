@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SeloNoPedido } from '@/componentes/pedido/SeloNoPedido';
 import type { Cor, Produto } from '@/lib/conteudo/esquemas';
 import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
 import { AmostrasCor } from './AmostrasCor';
@@ -49,6 +50,7 @@ export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }
         </dl>
       )}
       <div className="mt-auto pt-4">
+        <SeloNoPedido produtoId={produto.id} />
         <Link
           href={`/p/${produto.id}#grade`}
           className="relative z-10 block min-h-11 border-[1.5px] border-marinho px-3 py-3 text-center text-xs font-bold uppercase tracking-wide text-marinho [font-stretch:80%] hover:bg-marinho hover:text-white"

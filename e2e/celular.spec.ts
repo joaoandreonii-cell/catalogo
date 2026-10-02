@@ -45,7 +45,7 @@ test.describe('celular', () => {
     }
   });
 
-  test('na página de produto, trilha, pontos, busca e grade têm alvo de pelo menos 44 px', async ({ page }) => {
+  test('na página de produto, trilha, pontos, busca, pedido e grade têm alvo de pelo menos 44 px', async ({ page }) => {
     await page.goto('/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno');
     const trilha = page.getByRole('navigation', { name: 'Trilha' });
     const alvos = [
@@ -53,6 +53,7 @@ test.describe('celular', () => {
       trilha.getByRole('link', { name: 'Cintos para Carpinteiro' }),
       page.getByRole('button', { name: /^Ponto A:/ }),
       page.getByRole('button', { name: 'Buscar produto ou REF' }),
+      page.getByRole('link', { name: /^Pedido,/ }),
       page.getByRole('button', { name: 'Diminuir Quantidade' }),
       page.getByRole('textbox', { name: 'Quantidade' }),
       page.getByRole('button', { name: 'Aumentar Quantidade' }),
