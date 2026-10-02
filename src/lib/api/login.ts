@@ -19,6 +19,18 @@ async function lerSenha(request: Request): Promise<string> {
   return senha;
 }
 
+/**
+ * Gravar ou limpar a contagem de falhas é "melhor esforço": se o KV falhar (por exemplo, estourou as 1.000 gravações do
+ * dia), a senha errada continua dando 401 depois de 1 segundo, e a certa continua entrando. O log leva só o tipo do erro.
+ */
+async function noKvSemDerrubar(operacao: () => Promise<void>): Promise<void> {
+  try {
+    await operacao();
+  } catch (e) {
+    console.error(`Falha ao atualizar o limite de tentativas no KV: ${e instanceof Error ? e.name : typeof e}`);
+  }
+}
+
 /** `POST /api/login`: `{ senha }` → 204 + cookie · 401 · 429 (spec §10 e §12). */
 export function manipularLogin(request: Request, deps: Dependencias): Promise<Response> {
   return comTratamento(async () => {
@@ -42,12 +54,12 @@ export function manipularLogin(request: Request, deps: Dependencias): Promise<Re
 
     const senha = await lerSenha(request);
     if (!(await conferirSenha(senha, deps.env.ADMIN_SENHA_HASH))) {
-      await registrarFalha(kv, ip, deps.agora());
+      await noKvSemDerrubar(() => registrarFalha(kv, ip, deps.agora()));
       await deps.esperar(ESPERA_SENHA_ERRADA_MS);
       throw new ErroApi(401, 'senha-incorreta', 'Senha incorreta.');
     }
 
-    await limparFalhas(kv, ip, deps.agora());
+    await noKvSemDerrubar(() => limparFalhas(kv, ip, deps.agora()));
     return respostaVazia(204, { 'set-cookie': await cookieDeSessao(deps.env.SESSAO_SEGREDO!, deps.agora()) });
   });
 }

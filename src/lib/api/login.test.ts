@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { manipularLogin, manipularLogout } from './login';
 import { sessaoValida } from './sessao';
 import { criarAmbienteDeTeste, pedido, SEGREDO_DE_TESTE, SENHA_DE_TESTE } from './teste-api';
@@ -90,6 +90,32 @@ describe('POST /api/login', () => {
     const r = await manipularLogin(entrar(SENHA_DE_TESTE), deps);
     expect(r.status).toBe(500);
     expect((await r.json()).mensagem).toBe('Falta configurar na Cloudflare: SESSAO_SEGREDO, LIMITES.');
+  });
+});
+
+describe('POST /api/login com o KV falhando (por exemplo, estourou as 1.000 gravações do dia)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('senha errada continua dando 401 depois de 1 segundo, e o log não mostra o motivo do KV', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { deps, esperas, kv } = await criarAmbienteDeTeste();
+    deps.env.LIMITES = { ...kv, put: async () => Promise.reject(new Error('KV PUT failed: limit exceeded token-secreto')) };
+    const r = await manipularLogin(entrar('senha-errada-123'), deps);
+    expect(r.status).toBe(401);
+    expect((await r.json()).erro).toBe('senha-incorreta');
+    expect(esperas).toEqual([1000]);
+    expect(log).toHaveBeenCalled();
+    expect(JSON.stringify(log.mock.calls)).not.toContain('token-secreto');
+  });
+
+  it('senha certa continua entrando mesmo se não der para limpar as falhas', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { deps, kv } = await criarAmbienteDeTeste();
+    await manipularLogin(entrar('senha-errada-123'), deps);
+    deps.env.LIMITES = { ...kv, delete: async () => Promise.reject(new Error('KV DELETE failed')) };
+    const r = await manipularLogin(entrar(SENHA_DE_TESTE), deps);
+    expect(r.status).toBe(204);
+    expect(r.headers.get('set-cookie')).toContain('ra_sessao=');
   });
 });
 
