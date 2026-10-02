@@ -1,24 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { carregarIndice } from '@/lib/busca/carregar-indice';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { reconciliar, textoRemocao, type Remocao } from '@/lib/pedido/reconciliar';
 
 /**
  * Reconciliação do pedido (spec §8.7): ao carregar qualquer página com pedido, compara com o `/catalogo.json`, grava
- * o pedido corrigido e mostra o que saiu. Sem pedido, não baixa nada; se o catálogo falhar, tenta na próxima página.
+ * o pedido corrigido e mostra o que saiu. Sem pedido, não baixa nada. O layout não remonta nas navegações internas, então
+ * a conferência volta a rodar a cada página até dar certo: se o catálogo falhar, tenta de novo na próxima.
  */
 export function AvisoPedido() {
   const [remocoes, setRemocoes] = useState<Remocao[]>([]);
+  const caminho = usePathname();
+  const conferido = useRef(false);
 
   useEffect(() => {
-    if (armazemPedido.obter().itens.length === 0) return;
+    if (conferido.current || armazemPedido.obter().itens.length === 0) return;
     let ativo = true;
     carregarIndice().then(
       (indice) => {
         if (!ativo) return;
+        conferido.current = true;
         let encontradas: Remocao[] = [];
         armazemPedido.atualizar((pedido) => {
           const resultado = reconciliar(pedido, indice.produtos);
@@ -32,7 +37,7 @@ export function AvisoPedido() {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [caminho]);
 
   const fechar = () => setRemocoes([]);
 
