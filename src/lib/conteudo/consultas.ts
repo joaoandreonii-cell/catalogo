@@ -16,6 +16,11 @@ export function obterProduto(c: Conteudo, id: string): Produto | undefined {
   return c.produtos.find((p) => p.id === id);
 }
 
+/** Nome da linha sem o prefixo "Linha" (menu do cabeçalho e subtítulo do PDF completo). */
+export function nomeCurto(nome: string): string {
+  return nome.replace(/^Linha\s+/i, '');
+}
+
 export function produtosDaLinha(c: Conteudo, linhaId: string): Produto[] {
   const ordemCategoria = new Map(c.categorias.map((cat) => [cat.id, cat.ordem]));
   return c.produtos

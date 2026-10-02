@@ -1,14 +1,10 @@
 import Link from 'next/link';
 import { Logo } from '@/componentes/marca/Logo';
 import { BotaoPedido } from '@/componentes/pedido/BotaoPedido';
-import type { LinhaVisivel } from '@/lib/conteudo/consultas';
+import { nomeCurto, type LinhaVisivel } from '@/lib/conteudo/consultas';
 import { Busca } from './Busca';
 import { LinkLinha } from './LinkLinha';
 import { MenuCelular } from './MenuCelular';
-
-export function nomeCurto(nome: string): string {
-  return nome.replace(/^Linha\s+/i, '');
-}
 
 const ATUAL = 'border-b-2 border-transparent aria-[current=page]:border-caramelo-luz aria-[current=page]:text-white';
 

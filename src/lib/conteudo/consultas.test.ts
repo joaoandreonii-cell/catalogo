@@ -3,6 +3,7 @@ import {
   categoriasDaLinha,
   fotoDaLinha,
   linhasVisiveis,
+  nomeCurto,
   obterProduto,
   produtosAtivos,
   produtosDaLinha,
@@ -10,6 +11,13 @@ import {
   resumoTexto,
 } from './consultas';
 import { conteudoExemplo, produtoExemplo } from './exemplo';
+
+describe('nomeCurto', () => {
+  it('tira o prefixo "Linha"', () => {
+    expect(nomeCurto('Linha Pet')).toBe('Pet');
+    expect(nomeCurto('Acessórios')).toBe('Acessórios');
+  });
+});
 
 describe('linhasVisiveis', () => {
   it('numera as linhas na ordem e marca a linha sem produtos como "em breve"', () => {

@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { conteudoExemplo } from '@/lib/conteudo/exemplo';
 import { linhasVisiveis } from '@/lib/conteudo/consultas';
-import { Cabecalho, nomeCurto } from './Cabecalho';
+import { Cabecalho } from './Cabecalho';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/linha/pet', useRouter: () => ({ push: vi.fn() }) }));
 
@@ -39,12 +39,5 @@ describe('Cabecalho', () => {
   it('tem o botão da busca com o atalho "/"', () => {
     render(<Cabecalho linhas={linhasVisiveis(conteudoExemplo())} />);
     expect(screen.getByRole('button', { name: 'Buscar produto ou REF' })).toHaveAttribute('aria-keyshortcuts', '/');
-  });
-});
-
-describe('nomeCurto', () => {
-  it('tira o prefixo "Linha"', () => {
-    expect(nomeCurto('Linha Pet')).toBe('Pet');
-    expect(nomeCurto('Acessórios')).toBe('Acessórios');
   });
 });
