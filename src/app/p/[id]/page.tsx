@@ -92,7 +92,7 @@ export default async function PaginaProduto({ params }: Props) {
         </div>
       </div>
       <div className="mt-12">
-        <SecaoGrade produto={produto} cores={conteudo.cores} whatsapp={conteudo.config.loja.whatsapp} />
+        <SecaoGrade produto={produto} cores={conteudo.cores} />
       </div>
       <MesmaCategoria
         produtos={produtosDaMesmaCategoria(conteudo, produto)}

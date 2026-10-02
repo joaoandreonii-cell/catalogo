@@ -40,15 +40,20 @@ test.describe('produto', () => {
     await expect(linha).toHaveCount(1);
     await expect(linha.getByRole('rowheader')).toHaveText('Nº 05');
     await expect(linha).toBeInViewport();
+    // A grade também destaca o Nº 05: a linha da planilha no computador, a da faixa aberta no celular.
+    const grade = page.getByRole('region', { name: 'Grade de pedido' });
+    await expect(grade.locator('[aria-current="true"]:visible')).toHaveCount(1);
+    await expect(grade.locator('[aria-current="true"]:visible')).toContainText('Nº 05');
     await semViolacoesGraves(page);
   });
 
-  test('bainha: sem tabela de medidas, com os tamanhos e o WhatsApp na grade de pedido', async ({ page }) => {
+  test('bainha: sem tabela de medidas e com um controle de quantidade por tamanho na grade de pedido', async ({ page }) => {
     await page.goto('/p/bainha-couro-para-facao');
     await expect(page.getByRole('table', { name: 'Medidas' })).toHaveCount(0);
     const grade = page.getByRole('region', { name: 'Grade de pedido' });
-    await expect(grade.getByText('10" a 20"')).toBeVisible();
-    await expect(grade.getByRole('link', { name: 'Falar no WhatsApp →' })).toHaveAttribute('href', 'https://wa.me/554935552636');
+    await expect(grade.getByRole('list', { name: 'Tamanho do facão' }).getByRole('listitem')).toHaveCount(6);
+    await expect(grade.getByRole('textbox', { name: '10"', exact: true })).toHaveValue('0');
+    await expect(grade.getByRole('link', { name: /WhatsApp/ })).toHaveCount(0);
   });
 
   test('"+ Montar grade" no cartão leva à grade de pedido do produto', async ({ page }) => {
