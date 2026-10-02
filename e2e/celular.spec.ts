@@ -69,6 +69,23 @@ test.describe('celular', () => {
     }
   });
 
+  test('o menu "PDF ↓" aberto cabe em 320 px e tem alvos de pelo menos 44 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/');
+    const resumo = page.locator('summary', { hasText: 'PDF' });
+    await resumo.click();
+    const links = page.locator('details[open] a');
+    await expect(links).toHaveCount(3);
+    const rolagem = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(rolagem).toBeLessThanOrEqual(320);
+    for (const alvo of [resumo, ...(await links.all())]) {
+      const caixa = await alvo.boundingBox();
+      const nome = await alvo.innerText();
+      expect(caixa?.height ?? 0, nome).toBeGreaterThanOrEqual(44);
+      expect((caixa?.x ?? 0) + (caixa?.width ?? 0), nome).toBeLessThanOrEqual(320);
+    }
+  });
+
   test('o painel da busca cabe em 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
