@@ -160,6 +160,14 @@ describe('cliente do GitHub', () => {
     await expect(cliente.atualizarRamo('f'.repeat(40))).rejects.toMatchObject({ tipo: 'entrada-invalida' });
   });
 
+  it('atualizarRamo trata um 422 que não é fast-forward como branch protegida (é no PATCH da ref que as regras da branch agem)', async () => {
+    const { cliente, github } = criar();
+    const { commit, arvore } = await cliente.lerCabeca();
+    const meu = await cliente.criarCommit('Painel: meu', arvore, commit);
+    github.falharProxima('PATCH', '/git/refs/heads/main', 422, { message: 'Changes must be made through a pull request.' });
+    await expect(cliente.atualizarRamo(meu)).rejects.toMatchObject({ tipo: 'branch-protegida' });
+  });
+
   it('lerCommit, subarvoreDoConteudo e historicoDoConteudo', async () => {
     const { cliente, github } = criar();
     const alterado = github.commitExterno({ 'content/config.json': '{}' }, 'Painel: muda\n\ncorpo');

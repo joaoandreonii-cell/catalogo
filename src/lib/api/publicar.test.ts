@@ -250,6 +250,23 @@ describe('POST /api/publicar', () => {
     expect([r.status, (await r.json()).erro]).toEqual([400, 'foto-nao-enviada']);
   });
 
+  it.each([
+    [422, 'Changes must be made through a pull request.'],
+    [422, 'Cannot update this protected ref.'],
+    [422, 'At least 1 approving review is required by reviewers with write access.'],
+    [403, 'Protected branch update failed for refs/heads/main.'],
+  ])('branch protegida no PATCH da ref (%i "%s") vira 502 "github-configuracao" falando de proteção, nunca "foto não enviada"', async (status, message) => {
+    const amb = await criarAmbienteComGithub();
+    const antes = amb.github.cabeca();
+    const estado = await estadoAtual(amb);
+    amb.github.falharProxima('PATCH', '/git/refs/heads/main', status, { message });
+    const r = await publicar(amb, { mensagem: 'x', arquivos: [{ caminho: 'content/config.json', acao: 'gravar', texto: '{}', shaOriginal: estado.arquivos['content/config.json'] }] });
+    const corpo = await r.json();
+    expect([r.status, corpo.erro]).toEqual([502, 'github-configuracao']);
+    expect(corpo.mensagem).toContain('protegida');
+    expect(amb.github.cabeca()).toBe(antes);
+  });
+
   it('erros do GitHub viram erros da API, sem mexer na branch', async () => {
     const amb = await criarAmbienteComGithub();
     const antes = amb.github.cabeca();

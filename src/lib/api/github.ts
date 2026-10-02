@@ -134,7 +134,7 @@ function classificar(status: number, mensagem: string, cabecalhos: Headers): Err
   const erro = (tipo: TipoErroGithub) => new ErroGithub(tipo, status, texto, mensagem);
   if (status === 401) return erro('autenticacao');
   if (status === 429) return erro('limite');
-  if ((status === 403 || status === 422) && /protected branch|required status check|branch protection|repository rule/i.test(mensagem)) {
+  if ((status === 403 || status === 422) && /protected branch|protected ref|required status check|branch protection|repository rule|through a pull request|approving review/i.test(mensagem)) {
     return erro('branch-protegida');
   }
   if (status === 403) {
@@ -266,7 +266,12 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
         return 'ok';
       } catch (e) {
         // 422 "Update is not a fast forward": alguém commitou no meio da publicação.
-        if (e instanceof ErroGithub && e.tipo === 'entrada-invalida' && /fast.?forward/i.test(e.detalhe)) return 'nao-fast-forward';
+        if (e instanceof ErroGithub && e.tipo === 'entrada-invalida') {
+          if (/fast.?forward/i.test(e.detalhe)) return 'nao-fast-forward';
+          // É no PATCH da ref que as regras da branch (revisão, verificações) agem: um 422 que não é fast-forward e não
+          // é "objeto inexistente" (erro nosso) não tem nada a ver com fotos, e sim com a proteção da branch.
+          if (!/does not exist/i.test(e.detalhe)) throw new ErroGithub('branch-protegida', e.status, e.message, e.detalhe);
+        }
         throw e;
       }
     },
