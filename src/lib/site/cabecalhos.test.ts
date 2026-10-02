@@ -35,3 +35,10 @@ describe('public/_headers (spec §13)', () => {
     expect(r.get('/pdf/*')).toEqual({ 'Cache-Control': 'public, max-age=300' });
   });
 });
+
+describe('public/_routes.json (spec §5.5)', () => {
+  it('só /api/* passa pelas Pages Functions: o resto do site é estático e não gasta as 100.000 requisições por dia', () => {
+    const rotas = JSON.parse(fs.readFileSync(path.resolve('public/_routes.json'), 'utf8'));
+    expect(rotas).toEqual({ version: 1, include: ['/api/*'], exclude: [] });
+  });
+});
