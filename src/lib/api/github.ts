@@ -1,0 +1,291 @@
+import type { Ambiente, FetchApi } from './ambiente';
+import { erroDeConfiguracao } from './protecao';
+import { ErroApi } from './respostas';
+
+/**
+ * Cliente mínimo da API do GitHub (spec §10): o estado numa consulta GraphQL e o resto pelo REST de "Git Data"
+ * (blobs, árvores, commits e a ref da branch). O token só existe aqui, no servidor.
+ */
+
+export type ConfigGithub = { token: string; dono: string; nome: string; ramo: string; urlApi: string };
+
+export function configGithub(env: Ambiente): ConfigGithub {
+  const faltando: string[] = [];
+  if (!env.GITHUB_TOKEN) faltando.push('GITHUB_TOKEN');
+  const repo = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(env.GITHUB_REPO ?? '');
+  if (!repo) faltando.push(env.GITHUB_REPO ? 'GITHUB_REPO (use dono/nome)' : 'GITHUB_REPO');
+  const ramo = env.GITHUB_BRANCH || 'main';
+  if (!/^[A-Za-z0-9._/-]+$/.test(ramo) || ramo.includes('..')) faltando.push('GITHUB_BRANCH (nome inválido)');
+  const urlApi = (env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s/]+/.test(urlApi)) faltando.push('GITHUB_API_URL (URL inválida)');
+  if (faltando.length > 0 || !repo) throw erroDeConfiguracao(faltando);
+  return { token: env.GITHUB_TOKEN!, dono: repo[1], nome: repo[2], ramo, urlApi };
+}
+
+export type TipoErroGithub = 'autenticacao' | 'limite' | 'nao-encontrado' | 'branch-protegida' | 'indisponivel' | 'entrada-invalida' | 'resposta-invalida';
+
+export class ErroGithub extends Error {
+  constructor(
+    readonly tipo: TipoErroGithub,
+    readonly status: number,
+    mensagem: string,
+    /** O `message` que o GitHub devolveu (nunca contém o token). */
+    readonly detalhe = '',
+  ) {
+    super(mensagem);
+    this.name = 'ErroGithub';
+  }
+}
+
+/** O erro do GitHub que a pessoa da loja vai ver (spec §12). */
+export function erroDeGithub(erro: ErroGithub): ErroApi {
+  switch (erro.tipo) {
+    case 'autenticacao':
+      return new ErroApi(502, 'github-token', 'A conexão com o GitHub expirou. Siga o passo a passo de renovação do token.');
+    case 'limite':
+      return new ErroApi(503, 'github-limite', 'O GitHub pediu uma pausa. Tente de novo em alguns minutos.');
+    case 'nao-encontrado':
+      return new ErroApi(502, 'github-configuracao', 'Não encontramos o repositório ou a branch no GitHub. Confira GITHUB_REPO e GITHUB_BRANCH.');
+    case 'branch-protegida':
+      return new ErroApi(502, 'github-configuracao', 'A branch está protegida no GitHub e o painel não pode publicar nela. Libere o token nas regras da branch.');
+    case 'indisponivel':
+      return new ErroApi(502, 'github-indisponivel', 'O GitHub não respondeu. Tente de novo.');
+    case 'entrada-invalida':
+      return new ErroApi(400, 'foto-nao-enviada', 'Uma das fotos não chegou ao servidor. Envie as fotos de novo.');
+    case 'resposta-invalida':
+      return new ErroApi(502, 'github-resposta', 'O GitHub respondeu algo inesperado. Tente de novo.');
+  }
+}
+
+/** Roda chamadas ao GitHub e troca `ErroGithub` pelo erro da API que vai para o painel. */
+export async function viaGithub<T>(chamadas: () => Promise<T>): Promise<T> {
+  try {
+    return await chamadas();
+  } catch (e) {
+    throw e instanceof ErroGithub ? erroDeGithub(e) : e;
+  }
+}
+
+export type EntradaArvore = {
+  path: string;
+  mode: '100644' | '040000';
+  type: 'blob' | 'tree';
+  /** `null` apaga o arquivo. */
+  sha?: string | null;
+  content?: string;
+};
+
+export type EstadoGithub = {
+  commit: string;
+  arvore: string;
+  /** Texto dos JSON de `content/` e `content/produtos/`, por caminho (`content/config.json`). */
+  textos: Record<string, string>;
+};
+
+export type CommitLido = { sha: string; arvore: string; mensagem: string; data: string };
+
+export type ClienteGithub = {
+  lerCabeca(): Promise<{ commit: string; arvore: string }>;
+  lerEstado(): Promise<EstadoGithub>;
+  /** Caminho → SHA do blob, de todos os arquivos de `content/` na árvore dada. */
+  lerArquivos(arvore: string): Promise<Record<string, string>>;
+  criarBlob(corpo: ReadableStream<Uint8Array>): Promise<string>;
+  criarArvore(base: string, entradas: EntradaArvore[]): Promise<string>;
+  criarCommit(mensagem: string, arvore: string, pai: string): Promise<string>;
+  atualizarRamo(commit: string): Promise<'ok' | 'nao-fast-forward'>;
+  lerCommit(sha: string): Promise<CommitLido>;
+  /** SHA da pasta `content/` numa árvore raiz, ou `null` se ela não existe. */
+  subarvoreDoConteudo(arvoreRaiz: string): Promise<string | null>;
+  historicoDoConteudo(limite: number): Promise<{ sha: string; mensagem: string; data: string }[]>;
+};
+
+/** Uma consulta só traz o commit atual e o texto de todos os JSON (spec §10). Os nomes aqui e no GitHub falso devem bater. */
+export const CONSULTA_ESTADO = `query Estado($dono: String!, $nome: String!, $ramo: String!, $conteudo: String!, $produtos: String!) {
+  repository(owner: $dono, name: $nome) {
+    ref(qualifiedName: $ramo) {
+      target {
+        oid
+        ... on Commit { tree { oid } }
+      }
+    }
+    conteudo: object(expression: $conteudo) {
+      ... on Tree { entries { name type object { ... on Blob { text isTruncated } } } }
+    }
+    produtos: object(expression: $produtos) {
+      ... on Tree { entries { name type object { ... on Blob { text isTruncated } } } }
+    }
+  }
+}`;
+
+type EntradaGraphql = { name: string; type: string; object: { text?: string | null; isTruncated?: boolean } | null };
+type RespostaEstado = {
+  data?: {
+    repository: {
+      ref: { target: { oid: string; tree?: { oid: string } } } | null;
+      conteudo: { entries: EntradaGraphql[] } | null;
+      produtos: { entries: EntradaGraphql[] } | null;
+    } | null;
+  };
+  errors?: { message: string }[];
+};
+
+function classificar(status: number, mensagem: string, cabecalhos: Headers): ErroGithub {
+  const texto = `GitHub respondeu ${status}`;
+  const erro = (tipo: TipoErroGithub) => new ErroGithub(tipo, status, texto, mensagem);
+  if (status === 401) return erro('autenticacao');
+  if (status === 429) return erro('limite');
+  if ((status === 403 || status === 422) && /protected branch|required status check|branch protection|repository rule/i.test(mensagem)) {
+    return erro('branch-protegida');
+  }
+  if (status === 403) {
+    const esgotado = cabecalhos.get('x-ratelimit-remaining') === '0' || cabecalhos.has('retry-after') || /rate limit|abuse/i.test(mensagem);
+    return erro(esgotado ? 'limite' : 'autenticacao');
+  }
+  if (status === 404) return erro('nao-encontrado');
+  if (status === 422) return erro('entrada-invalida');
+  if (status >= 500) return erro('indisponivel');
+  return erro('resposta-invalida');
+}
+
+export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): ClienteGithub {
+  const repo = `${config.urlApi}/repos/${config.dono}/${config.nome}`;
+  const cabecalhosBase: Record<string, string> = {
+    authorization: `Bearer ${config.token}`,
+    accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    // O GitHub recusa chamadas sem User-Agent.
+    'user-agent': 'catalogo-real-acessorios-painel',
+  };
+
+  async function pedir(metodo: string, url: string, corpo?: BodyInit | null, extras: Record<string, string> = {}): Promise<{ resposta: Response; texto: string }> {
+    let resposta: Response;
+    try {
+      resposta = await buscar(url, { method: metodo, headers: { ...cabecalhosBase, ...extras }, body: corpo, ...(corpo && typeof corpo !== 'string' ? { duplex: 'half' as const } : {}) });
+    } catch {
+      throw new ErroGithub('indisponivel', 0, 'Sem resposta do GitHub');
+    }
+    const texto = await resposta.text();
+    return { resposta, texto };
+  }
+
+  async function json<T>(metodo: string, url: string, corpo?: unknown, aceitar: number[] = []): Promise<{ status: number; dados: T }> {
+    const { resposta, texto } = await pedir(metodo, url, corpo === undefined ? undefined : JSON.stringify(corpo), corpo === undefined ? {} : { 'content-type': 'application/json' });
+    if (!resposta.ok && !aceitar.includes(resposta.status)) {
+      let mensagem = '';
+      try {
+        mensagem = (JSON.parse(texto) as { message?: string }).message ?? '';
+      } catch {
+        mensagem = '';
+      }
+      throw classificar(resposta.status, mensagem, resposta.headers);
+    }
+    try {
+      return { status: resposta.status, dados: JSON.parse(texto) as T };
+    } catch {
+      throw new ErroGithub('resposta-invalida', resposta.status, 'Resposta que não é JSON');
+    }
+  }
+
+  const sha = (valor: unknown): string => {
+    if (typeof valor !== 'string' || !/^[0-9a-f]{40}$/.test(valor)) throw new ErroGithub('resposta-invalida', 200, 'SHA ausente na resposta');
+    return valor;
+  };
+
+  async function lerCommit(commit: string): Promise<CommitLido> {
+    const { dados } = await json<{ tree?: { sha?: string }; message?: string; author?: { date?: string } }>('GET', `${repo}/git/commits/${commit}`);
+    return { sha: commit, arvore: sha(dados.tree?.sha), mensagem: dados.message ?? '', data: dados.author?.date ?? '' };
+  }
+
+  return {
+    async lerCabeca() {
+      const ref = await json<{ object?: { sha?: string } }>('GET', `${repo}/git/ref/heads/${config.ramo}`);
+      const commit = sha(ref.dados.object?.sha);
+      return { commit, arvore: (await lerCommit(commit)).arvore };
+    },
+
+    async lerEstado() {
+      const variaveis = {
+        dono: config.dono,
+        nome: config.nome,
+        ramo: `refs/heads/${config.ramo}`,
+        conteudo: `refs/heads/${config.ramo}:content`,
+        produtos: `refs/heads/${config.ramo}:content/produtos`,
+      };
+      const { dados } = await json<RespostaEstado>('POST', `${config.urlApi}/graphql`, { query: CONSULTA_ESTADO, variables: variaveis });
+      const repositorio = dados.data?.repository;
+      if (dados.errors?.length || !repositorio?.ref) throw new ErroGithub('nao-encontrado', 200, 'Repositório ou branch não encontrados');
+      if (!repositorio.conteudo) throw new ErroGithub('resposta-invalida', 200, 'A pasta content/ não existe na branch');
+      const textos: Record<string, string> = {};
+      const juntar = (entradas: EntradaGraphql[] | undefined, pasta: string) => {
+        for (const entrada of entradas ?? []) {
+          if (entrada.type !== 'blob' || !entrada.name.endsWith('.json')) continue;
+          if (entrada.object?.isTruncated || typeof entrada.object?.text !== 'string') {
+            throw new ErroGithub('resposta-invalida', 200, `Arquivo grande demais ou binário: ${pasta}${entrada.name}`);
+          }
+          textos[`${pasta}${entrada.name}`] = entrada.object.text;
+        }
+      };
+      juntar(repositorio.conteudo.entries, 'content/');
+      juntar(repositorio.produtos?.entries, 'content/produtos/');
+      return { commit: sha(repositorio.ref.target.oid), arvore: sha(repositorio.ref.target.tree?.oid), textos };
+    },
+
+    async lerArquivos(arvore) {
+      const { dados } = await json<{ tree?: { path: string; type: string; sha: string }[]; truncated?: boolean }>('GET', `${repo}/git/trees/${arvore}?recursive=1`);
+      if (dados.truncated || !Array.isArray(dados.tree)) throw new ErroGithub('resposta-invalida', 200, 'Árvore incompleta');
+      const arquivos: Record<string, string> = {};
+      for (const item of dados.tree) {
+        if (item.type === 'blob' && item.path.startsWith('content/')) arquivos[item.path] = sha(item.sha);
+      }
+      return arquivos;
+    },
+
+    async criarBlob(corpo) {
+      const { resposta, texto } = await pedir('POST', `${repo}/git/blobs`, corpo as unknown as BodyInit, { 'content-type': 'application/json' });
+      if (!resposta.ok) throw classificar(resposta.status, texto, resposta.headers);
+      try {
+        return sha((JSON.parse(texto) as { sha?: string }).sha);
+      } catch (e) {
+        throw e instanceof ErroGithub ? e : new ErroGithub('resposta-invalida', resposta.status, 'Resposta que não é JSON');
+      }
+    },
+
+    async criarArvore(base, entradas) {
+      const { dados } = await json<{ sha?: string }>('POST', `${repo}/git/trees`, { base_tree: base, tree: entradas });
+      return sha(dados.sha);
+    },
+
+    async criarCommit(mensagem, arvore, pai) {
+      const { dados } = await json<{ sha?: string }>('POST', `${repo}/git/commits`, { message: mensagem, tree: arvore, parents: [pai] });
+      return sha(dados.sha);
+    },
+
+    async atualizarRamo(commit) {
+      try {
+        await json('PATCH', `${repo}/git/refs/heads/${config.ramo}`, { sha: commit, force: false });
+        return 'ok';
+      } catch (e) {
+        // 422 "Update is not a fast forward": alguém commitou no meio da publicação.
+        if (e instanceof ErroGithub && e.tipo === 'entrada-invalida' && /fast.?forward/i.test(e.detalhe)) return 'nao-fast-forward';
+        throw e;
+      }
+    },
+
+    lerCommit,
+
+    async subarvoreDoConteudo(arvoreRaiz) {
+      const { dados } = await json<{ tree?: { path: string; type: string; sha: string }[] }>('GET', `${repo}/git/trees/${arvoreRaiz}`);
+      const entrada = dados.tree?.find((e) => e.path === 'content' && e.type === 'tree');
+      return entrada ? sha(entrada.sha) : null;
+    },
+
+    async historicoDoConteudo(limite) {
+      const { dados } = await json<{ sha: string; commit: { message: string; author?: { date?: string } } }[]>(
+        'GET',
+        `${repo}/commits?sha=${encodeURIComponent(config.ramo)}&path=content&per_page=${limite}`,
+      );
+      if (!Array.isArray(dados)) throw new ErroGithub('resposta-invalida', 200, 'Lista de commits inválida');
+      return dados.map((c) => ({ sha: sha(c.sha), mensagem: c.commit.message, data: c.commit.author?.date ?? '' }));
+    },
+  };
+}

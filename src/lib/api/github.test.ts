@@ -1,0 +1,252 @@
+import { describe, expect, it } from 'vitest';
+import { conteudoExemplo } from '../conteudo/exemplo';
+import type { FetchApi } from './ambiente';
+import { configGithub, criarClienteGithub, ErroGithub, erroDeGithub, viaGithub, type ConfigGithub } from './github';
+import { ErroApi } from './respostas';
+import { arquivosDeConteudo, criarGithubFalso } from './teste-github';
+
+const CONFIG: ConfigGithub = { token: 'token-falso-so-para-testes', dono: 'loja', nome: 'catalogo', ramo: 'main', urlApi: 'https://github.test' };
+
+function criar(sobrescrever: Partial<ConfigGithub> = {}) {
+  const github = criarGithubFalso({ arquivos: { ...arquivosDeConteudo(conteudoExemplo()), 'src/app/page.tsx': 'codigo' } });
+  const pedidos: { url: string; init: RequestInit | undefined }[] = [];
+  const buscar: FetchApi = (url, init) => {
+    pedidos.push({ url, init });
+    return github.fetch(url, init);
+  };
+  return { github, pedidos, cliente: criarClienteGithub({ ...CONFIG, ...sobrescrever }, buscar) };
+}
+
+function falhaComStatus(status: number, corpo: unknown = { message: 'x' }, cabecalhos: Record<string, string> = {}): FetchApi {
+  return async () => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json', ...cabecalhos } });
+}
+
+describe('configGithub', () => {
+  it('usa main e api.github.com quando não há branch nem URL', () => {
+    expect(configGithub({ GITHUB_TOKEN: 't', GITHUB_REPO: 'loja/catalogo' })).toEqual({
+      token: 't',
+      dono: 'loja',
+      nome: 'catalogo',
+      ramo: 'main',
+      urlApi: 'https://api.github.com',
+    });
+  });
+
+  it('aceita branch com barra e tira a barra final da URL da API', () => {
+    const c = configGithub({ GITHUB_TOKEN: 't', GITHUB_REPO: 'a.b/c_d-e', GITHUB_BRANCH: 'release/2026', GITHUB_API_URL: 'http://127.0.0.1:9/' });
+    expect(c).toMatchObject({ dono: 'a.b', nome: 'c_d-e', ramo: 'release/2026', urlApi: 'http://127.0.0.1:9' });
+  });
+
+  it.each([
+    [{ GITHUB_REPO: 'loja/catalogo' }, 'GITHUB_TOKEN'],
+    [{ GITHUB_TOKEN: 't' }, 'GITHUB_REPO'],
+    [{ GITHUB_TOKEN: 't', GITHUB_REPO: 'sem-barra' }, 'GITHUB_REPO (use dono/nome)'],
+    [{ GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b/c' }, 'GITHUB_REPO (use dono/nome)'],
+    [{ GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b', GITHUB_BRANCH: 'main..x' }, 'GITHUB_BRANCH (nome inválido)'],
+    [{ GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b', GITHUB_BRANCH: 'a b' }, 'GITHUB_BRANCH (nome inválido)'],
+    [{ GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b', GITHUB_API_URL: 'ftp://x' }, 'GITHUB_API_URL (URL inválida)'],
+  ])('configuração inválida %# aponta %s', (env, nome) => {
+    expect(() => configGithub(env)).toThrowError(new RegExp(nome.replace(/[()]/g, '\\$&')));
+    try {
+      configGithub(env);
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErroApi);
+      expect((e as ErroApi).status).toBe(500);
+    }
+  });
+});
+
+describe('cliente do GitHub', () => {
+  it('manda o token, o User-Agent e a versão da API em toda chamada', async () => {
+    const { cliente, pedidos } = criar();
+    await cliente.lerCabeca();
+    expect(pedidos.length).toBeGreaterThan(0);
+    for (const { init } of pedidos) {
+      const h = new Headers(init?.headers);
+      expect(h.get('authorization')).toBe('Bearer token-falso-so-para-testes');
+      expect(h.get('user-agent')).toBeTruthy();
+      expect(h.get('x-github-api-version')).toBe('2022-11-28');
+      expect(h.get('accept')).toBe('application/vnd.github+json');
+    }
+  });
+
+  it('lerCabeca devolve o commit atual e a árvore dele (2 chamadas)', async () => {
+    const { cliente, github, pedidos } = criar();
+    const cabeca = await cliente.lerCabeca();
+    expect(cabeca.commit).toBe(github.cabeca());
+    expect(cabeca.arvore).toMatch(/^[0-9a-f]{40}$/);
+    expect(pedidos).toHaveLength(2);
+  });
+
+  it('lerArquivos devolve só o que está em content/, com o SHA de cada blob', async () => {
+    const { cliente } = criar();
+    const { arvore } = await cliente.lerCabeca();
+    const arquivos = await cliente.lerArquivos(arvore);
+    expect(Object.keys(arquivos)).toEqual(expect.arrayContaining(['content/config.json', 'content/produtos/cinto-teste.json', 'content/fotos/cinto-teste-11111111.jpg']));
+    expect(Object.keys(arquivos).filter((c) => !c.startsWith('content/'))).toEqual([]);
+    for (const sha of Object.values(arquivos)) expect(sha).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('lerEstado traz o commit, a árvore e o texto dos JSON de content/ e de content/produtos/, numa só consulta', async () => {
+    const { cliente, github, pedidos } = criar();
+    const estado = await cliente.lerEstado();
+    expect(estado.commit).toBe(github.cabeca());
+    expect(Object.keys(estado.textos).sort()).toEqual([
+      'content/categorias.json',
+      'content/config.json',
+      'content/cores.json',
+      'content/linhas.json',
+      'content/produtos/bainha-teste.json',
+      'content/produtos/cinto-teste.json',
+      'content/produtos/coleira-teste.json',
+    ]);
+    expect(estado.textos['content/config.json']).toBe(github.texto('content/config.json'));
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0].url).toBe('https://github.test/graphql');
+    const enviado = JSON.parse(String(pedidos[0].init?.body));
+    expect(enviado.variables).toEqual({
+      dono: 'loja',
+      nome: 'catalogo',
+      ramo: 'refs/heads/main',
+      conteudo: 'refs/heads/main:content',
+      produtos: 'refs/heads/main:content/produtos',
+    });
+  });
+
+  it('lerEstado falha com clareza se o repositório, a branch ou a pasta content/ não existem', async () => {
+    const semRepo = criarClienteGithub(CONFIG, falhaComStatus(200, { data: { repository: null } }));
+    await expect(semRepo.lerEstado()).rejects.toMatchObject({ tipo: 'nao-encontrado' });
+    const comErros = criarClienteGithub(CONFIG, falhaComStatus(200, { errors: [{ message: 'Could not resolve' }] }));
+    await expect(comErros.lerEstado()).rejects.toMatchObject({ tipo: 'nao-encontrado' });
+    const semConteudo = criarClienteGithub(CONFIG, falhaComStatus(200, { data: { repository: { ref: { target: { oid: 'a'.repeat(40), tree: { oid: 'b'.repeat(40) } } }, conteudo: null, produtos: null } } }));
+    await expect(semConteudo.lerEstado()).rejects.toMatchObject({ tipo: 'resposta-invalida' });
+  });
+
+  it('lerEstado recusa um JSON truncado pelo GitHub em vez de entregar texto cortado', async () => {
+    const entrada = { name: 'config.json', type: 'blob', object: { text: '{"a":', isTruncated: true } };
+    const cliente = criarClienteGithub(CONFIG, falhaComStatus(200, { data: { repository: { ref: { target: { oid: 'a'.repeat(40), tree: { oid: 'b'.repeat(40) } } }, conteudo: { entries: [entrada] }, produtos: { entries: [] } } } }));
+    await expect(cliente.lerEstado()).rejects.toMatchObject({ tipo: 'resposta-invalida' });
+  });
+
+  it('criarBlob repassa o fluxo ao GitHub sem ler o corpo e devolve o SHA', async () => {
+    const { cliente, pedidos, github } = criar();
+    const corpo = JSON.stringify({ content: btoa('conteudo da foto'), encoding: 'base64' });
+    const fluxo = new Response(corpo).body!;
+    const sha = await cliente.criarBlob(fluxo);
+    expect(sha).toMatch(/^[0-9a-f]{40}$/);
+    const init = pedidos[0].init as RequestInit & { duplex?: string };
+    expect(init.body).toBe(fluxo);
+    expect(init.duplex).toBe('half');
+    expect(new Headers(init.headers).get('content-type')).toBe('application/json');
+    expect(github.chamadas[0].corpo).toEqual({ content: btoa('conteudo da foto'), encoding: 'base64' });
+  });
+
+  it('criarArvore, criarCommit e atualizarRamo publicam um commit novo', async () => {
+    const { cliente, github } = criar();
+    const { commit, arvore } = await cliente.lerCabeca();
+    const nova = await cliente.criarArvore(arvore, [{ path: 'content/config.json', mode: '100644', type: 'blob', content: '{}' }]);
+    const novoCommit = await cliente.criarCommit('Painel: teste', nova, commit);
+    expect(await cliente.atualizarRamo(novoCommit)).toBe('ok');
+    expect(github.cabeca()).toBe(novoCommit);
+    expect(github.texto('content/config.json')).toBe('{}');
+  });
+
+  it('atualizarRamo avisa "nao-fast-forward" quando alguém commitou no meio, e não esconde outros 422', async () => {
+    const { cliente, github } = criar();
+    const { commit, arvore } = await cliente.lerCabeca();
+    const meu = await cliente.criarCommit('Painel: meu', arvore, commit);
+    github.commitExterno({ 'content/config.json': '{}' });
+    expect(await cliente.atualizarRamo(meu)).toBe('nao-fast-forward');
+    await expect(cliente.atualizarRamo('f'.repeat(40))).rejects.toMatchObject({ tipo: 'entrada-invalida' });
+  });
+
+  it('lerCommit, subarvoreDoConteudo e historicoDoConteudo', async () => {
+    const { cliente, github } = criar();
+    const alterado = github.commitExterno({ 'content/config.json': '{}' }, 'Painel: muda\n\ncorpo');
+    const commit = await cliente.lerCommit(alterado);
+    expect(commit.mensagem).toBe('Painel: muda\n\ncorpo');
+    expect(commit.data).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(await cliente.subarvoreDoConteudo(commit.arvore)).toMatch(/^[0-9a-f]{40}$/);
+    const historico = await cliente.historicoDoConteudo(20);
+    expect(historico.map((c) => c.mensagem)).toEqual(['Painel: muda\n\ncorpo', 'Conteúdo inicial']);
+  });
+
+  it('subarvoreDoConteudo é null quando a árvore não tem content/', async () => {
+    const github = criarGithubFalso({ arquivos: { 'README.md': 'oi' } });
+    const cliente = criarClienteGithub(CONFIG, github.fetch);
+    const { arvore } = await cliente.lerCabeca();
+    expect(await cliente.subarvoreDoConteudo(arvore)).toBeNull();
+  });
+});
+
+describe('erros do GitHub', () => {
+  const lerCabeca = (buscar: FetchApi) => criarClienteGithub(CONFIG, buscar).lerCabeca();
+
+  it.each([
+    [401, {}, 'autenticacao', 502, 'github-token'],
+    [403, {}, 'autenticacao', 502, 'github-token'],
+    [403, { 'x-ratelimit-remaining': '0' }, 'limite', 503, 'github-limite'],
+    [403, { 'retry-after': '30' }, 'limite', 503, 'github-limite'],
+    [429, {}, 'limite', 503, 'github-limite'],
+    [404, {}, 'nao-encontrado', 502, 'github-configuracao'],
+    [500, {}, 'indisponivel', 502, 'github-indisponivel'],
+    [503, {}, 'indisponivel', 502, 'github-indisponivel'],
+    [418, {}, 'resposta-invalida', 502, 'github-resposta'],
+  ])('status %i %j vira %s e depois %i %s', async (status, cabecalhos, tipo, statusApi, codigo) => {
+    const erro = await lerCabeca(falhaComStatus(status, { message: 'x' }, cabecalhos)).catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroGithub);
+    expect(erro.tipo).toBe(tipo);
+    const traduzido = erroDeGithub(erro);
+    expect([traduzido.status, traduzido.codigo]).toEqual([statusApi, codigo]);
+  });
+
+  it.each([
+    [403, 'Protected branch update failed for refs/heads/main.'],
+    [422, 'Protected branch update failed for refs/heads/main. 2 of 2 required status checks are expected.'],
+    [422, 'Repository rule violations found'],
+  ])('%i "%s" é branch protegida, e não "token expirado" nem "foto não enviada"', async (status, message) => {
+    const erro = await lerCabeca(falhaComStatus(status, { message })).catch((e) => e);
+    expect(erro.tipo).toBe('branch-protegida');
+    const traduzido = erroDeGithub(erro);
+    expect([traduzido.status, traduzido.codigo]).toEqual([502, 'github-configuracao']);
+    expect(traduzido.message).toContain('protegida');
+  });
+
+  it('403 com a mensagem de limite de requisições conta como limite', async () => {
+    const erro = await lerCabeca(falhaComStatus(403, { message: 'API rate limit exceeded for user' })).catch((e) => e);
+    expect(erro.tipo).toBe('limite');
+  });
+
+  it('falha de rede vira "indisponivel"', async () => {
+    const erro = await lerCabeca(() => Promise.reject(new TypeError('fetch failed'))).catch((e) => e);
+    expect(erro).toMatchObject({ tipo: 'indisponivel' });
+  });
+
+  it('resposta que não é JSON vira "resposta-invalida"', async () => {
+    const erro = await lerCabeca(async () => new Response('<html>erro</html>', { status: 200 })).catch((e) => e);
+    expect(erro).toMatchObject({ tipo: 'resposta-invalida' });
+  });
+
+  it('SHA que não é SHA vira "resposta-invalida"', async () => {
+    const erro = await lerCabeca(falhaComStatus(200, { object: { sha: 'abc' } })).catch((e) => e);
+    expect(erro).toMatchObject({ tipo: 'resposta-invalida' });
+  });
+
+  it('nenhuma mensagem de erro carrega o token', async () => {
+    const buscar = falhaComStatus(401, { message: 'Bad credentials token-falso-so-para-testes' });
+    const erro = await lerCabeca(buscar).catch((e) => e);
+    expect(JSON.stringify([erro.message, erroDeGithub(erro).message])).not.toContain('token-falso');
+  });
+
+  it('as mensagens para a pessoa da loja estão em português e dizem o que fazer', () => {
+    expect(erroDeGithub(new ErroGithub('autenticacao', 401, 'x')).message).toContain('A conexão com o GitHub expirou');
+    expect(erroDeGithub(new ErroGithub('indisponivel', 500, 'x')).message).toContain('Tente de novo');
+    expect(erroDeGithub(new ErroGithub('entrada-invalida', 422, 'x')).codigo).toBe('foto-nao-enviada');
+  });
+
+  it('viaGithub troca ErroGithub por ErroApi e deixa passar o resto', async () => {
+    await expect(viaGithub(async () => Promise.reject(new ErroGithub('limite', 429, 'x')))).rejects.toMatchObject({ status: 503, codigo: 'github-limite' });
+    await expect(viaGithub(async () => Promise.reject(new RangeError('outro')))).rejects.toBeInstanceOf(RangeError);
+    await expect(viaGithub(async () => 7)).resolves.toBe(7);
+  });
+});
