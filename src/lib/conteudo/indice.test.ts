@@ -5,7 +5,7 @@ import { gerarCatalogo, gerarVersao } from './indice';
 const GERADO_EM = '2026-10-01T12:00:00.000Z';
 
 describe('gerarCatalogo', () => {
-  it('lista só os produtos ativos, na ordem do catálogo, e deixa os PDFs para a fase 4', () => {
+  it('lista só os produtos ativos, na ordem do catálogo, e nenhum PDF quando não recebe a lista', () => {
     const c = conteudoExemplo();
     c.produtos.push(produtoExemplo({ id: 'coleira-inativa', ativo: false }));
     const catalogo = gerarCatalogo(c, GERADO_EM);
@@ -13,6 +13,11 @@ describe('gerarCatalogo', () => {
     expect(catalogo.geradoEm).toBe(GERADO_EM);
     expect(catalogo.produtos.map((p) => p.id)).toEqual(['cinto-teste', 'bainha-teste', 'coleira-teste']);
     expect(catalogo.pdfs).toEqual([]);
+  });
+
+  it('publica os PDFs do build com título, bytes e data', () => {
+    const pdfs = [{ arquivo: 'catalogo-completo.pdf', titulo: 'Catálogo completo', bytes: 1_800_000, atualizadoEm: GERADO_EM }];
+    expect(gerarCatalogo(conteudoExemplo(), GERADO_EM, pdfs).pdfs).toEqual(pdfs);
   });
 
   it('produto sem grade: ref geral, capa, valores da ficha e a célula "_"', () => {

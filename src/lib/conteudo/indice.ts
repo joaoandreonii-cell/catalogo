@@ -21,7 +21,7 @@ export type ProdutoIndice = {
   celulas: string[];
 };
 
-/** Metadados de um PDF do catálogo (preenchidos na fase 4). */
+/** Um PDF do catálogo (spec §11): o menu "PDF ↓" e o rodapé mostram título, tamanho e data. */
 export type PdfIndice = { arquivo: string; titulo: string; bytes: number; atualizadoEm: string };
 
 export type CatalogoIndice = { versao: 1; geradoEm: string; produtos: ProdutoIndice[]; pdfs: PdfIndice[] };
@@ -53,9 +53,9 @@ function produtoIndice(c: Conteudo, p: Produto): ProdutoIndice {
   };
 }
 
-/** `/catalogo.json` (spec §5.4, passo 4). */
-export function gerarCatalogo(c: Conteudo, geradoEm: string): CatalogoIndice {
-  return { versao: 1, geradoEm, produtos: produtosAtivos(c).map((p) => produtoIndice(c, p)), pdfs: [] };
+/** `/catalogo.json` (spec §5.4, passo 4): os produtos ativos e os PDFs gerados antes, no mesmo build. */
+export function gerarCatalogo(c: Conteudo, geradoEm: string, pdfs: PdfIndice[] = []): CatalogoIndice {
+  return { versao: 1, geradoEm, produtos: produtosAtivos(c).map((p) => produtoIndice(c, p)), pdfs };
 }
 
 /** `/versao.json`: o painel (fase 5) compara `commit` com o SHA que acabou de publicar. */

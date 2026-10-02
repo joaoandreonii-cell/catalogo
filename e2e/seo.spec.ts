@@ -43,12 +43,19 @@ test.describe('SEO e índices', () => {
     expect(texto).toContain('Sitemap: http://localhost:4173/sitemap.xml');
   });
 
-  test('catalogo.json e versao.json saem no build', async ({ request }) => {
+  test('catalogo.json e versao.json saem no build, com os PDFs gerados antes', async ({ request }) => {
     const catalogo = await (await request.get('/catalogo.json')).json();
     expect(catalogo.produtos).toHaveLength(16);
     const coleira = catalogo.produtos.find((p: { id: string }) => p.id === 'coleira-dupla-de-polipropileno');
     expect(coleira.celulas).toHaveLength(104);
-    expect(catalogo.pdfs).toEqual([]);
+    expect(catalogo.pdfs.map((p: { arquivo: string }) => p.arquivo)).toEqual([
+      'catalogo-completo.pdf',
+      'linha-profissional.pdf',
+      'linha-pet.pdf',
+    ]);
+    // Spec §4: o PDF completo com os 16 produtos iniciais tem no máximo 8 MB.
+    expect(catalogo.pdfs[0].bytes).toBeLessThanOrEqual(8 * 1024 * 1024);
+    expect(catalogo.pdfs[0].atualizadoEm).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const versao = await (await request.get('/versao.json')).json();
     expect(versao.geradoEm).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
