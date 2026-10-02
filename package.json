@@ -13,6 +13,7 @@
     "dev": "npm run preparar && next dev",
     "build": "npm run preparar && next build",
     "servir": "tsx scripts/servir-estatico.ts out 4173",
+    "gerar-hash-senha": "tsx scripts/gerar-hash-senha.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
