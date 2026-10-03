@@ -103,8 +103,8 @@ describe('ListaDeProdutos', () => {
       const { central } = await renderizarNoPainel(<ListaDeProdutos />, { servidor: await servidorComColeiras() });
       const coleiras = () => nomesNaTela().filter((n) => n?.startsWith('Coleira'));
       expect(coleiras()).toEqual(['Coleira Alfa', 'Coleira Beta', 'Coleira Gama']);
-      expect(screen.getByRole('button', { name: 'Subir Coleira Alfa' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Descer Coleira Gama' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Subir Coleira Alfa' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Descer Coleira Gama' })).toHaveAttribute('aria-disabled', 'true');
       fireEvent.click(screen.getByRole('button', { name: 'Descer Coleira Alfa' }));
       expect(coleiras()).toEqual(['Coleira Beta', 'Coleira Alfa', 'Coleira Gama']);
       expect(central.obter().alteracoes).toBe(2);

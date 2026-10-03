@@ -137,8 +137,24 @@ describe('EditorDeProduto', () => {
 
     it('as pontas não se movem', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
-      expect(screen.getByRole('button', { name: 'Subir o item 1 da ficha' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Descer o item 3 da ficha' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Subir o item 1 da ficha' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Descer o item 3 da ficha' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('o item que chega a uma ponta mantém o foco no botão (que passa a avisar "indisponível") e o clique nas pontas não faz nada', async () => {
+      const { central } = await renderizarNoPainel(<EditorDeProduto />);
+      const descer = screen.getByRole('button', { name: 'Descer o item 1 da ficha' });
+      descer.focus();
+      fireEvent.click(descer);
+      fireEvent.click(screen.getByRole('button', { name: 'Descer o item 2 da ficha' }));
+      expect(produtoAtual(central).ficha.map((i) => i.rotulo)).toEqual(['Destorcedor', 'Cor', 'Material']);
+      const naPonta = screen.getByRole('button', { name: 'Descer o item 3 da ficha' });
+      expect(naPonta).toBe(descer);
+      expect(document.activeElement).toBe(descer);
+      expect(naPonta).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(naPonta);
+      expect(produtoAtual(central).ficha.map((i) => i.rotulo)).toEqual(['Destorcedor', 'Cor', 'Material']);
+      expect(document.activeElement).toBe(descer);
     });
 
     it('valor de ficha acima do limite da meia página avisa', async () => {

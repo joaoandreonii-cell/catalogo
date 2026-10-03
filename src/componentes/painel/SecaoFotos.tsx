@@ -6,7 +6,8 @@ import { ErroDeFoto, nomeDaFoto, textoAlternativoInicial, type FotoReduzida } fr
 import { reduzirNoNavegador } from '@/lib/painel/fotos-navegador';
 import { comItem, semItem, trocar } from '@/lib/painel/listas';
 import { definirProduto, guardarFoto, produtoAtual } from '@/lib/painel/rascunho';
-import { AVISO, BOTAO_ICONE, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ERRO, ROTULO, TITULO_DE_SECAO } from './classes';
+import { BotaoDeOrdem } from './BotaoDeOrdem';
+import { AVISO, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ERRO, ROTULO, TITULO_DE_SECAO } from './classes';
 import { EditorDePontos } from './EditorDePontos';
 import { FotoDoPainel } from './FotoDoPainel';
 import type { PropsDaSecao } from './SecaoBasico';
@@ -95,30 +96,24 @@ export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: P
               />
             </div>
             <div className="flex gap-2">
-              <button
-                type="button"
-                aria-label={`Subir a foto ${i + 1}`}
-                disabled={i === 0}
-                onClick={() => {
+              <BotaoDeOrdem
+                sentido="subir"
+                rotulo={`Subir a foto ${i + 1}`}
+                naPonta={i === 0}
+                aoClicar={() => {
                   alterar((p) => ({ ...p, fotos: trocar(p.fotos, i, -1) }));
                   aoMover(i, -1);
                 }}
-                className={BOTAO_ICONE}
-              >
-                <span aria-hidden="true">↑</span>
-              </button>
-              <button
-                type="button"
-                aria-label={`Descer a foto ${i + 1}`}
-                disabled={i === produto.fotos.length - 1}
-                onClick={() => {
+              />
+              <BotaoDeOrdem
+                sentido="descer"
+                rotulo={`Descer a foto ${i + 1}`}
+                naPonta={i === produto.fotos.length - 1}
+                aoClicar={() => {
                   alterar((p) => ({ ...p, fotos: trocar(p.fotos, i, 1) }));
                   aoMover(i, 1);
                 }}
-                className={BOTAO_ICONE}
-              >
-                <span aria-hidden="true">↓</span>
-              </button>
+              />
               <button
                 type="button"
                 aria-label={`Remover a foto ${i + 1}`}

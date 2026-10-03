@@ -3,7 +3,8 @@
 import { comItem, semItem, trocar } from '@/lib/painel/listas';
 import { LIMITES_PDF } from '@/lib/painel/limites-pdf';
 import { usaPaginaInteira } from '@/lib/pdf/paginacao';
-import { BOTAO_ICONE, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO, TITULO_DE_SECAO } from './classes';
+import { BotaoDeOrdem } from './BotaoDeOrdem';
+import { BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO, TITULO_DE_SECAO } from './classes';
 import { Contador } from './Contador';
 import type { PropsDaSecao } from './SecaoBasico';
 import { useChavesEstaveis } from './useChavesEstaveis';
@@ -47,30 +48,24 @@ export function SecaoFicha({ produto, alterar }: PropsDaSecao) {
               <Contador id={`ficha-contador-${chaves[i]}`} atual={item.valor.length} limite={limiteDoValor} />
             </div>
             <div className="flex gap-2 sm:mt-5">
-              <button
-                type="button"
-                aria-label={`Subir o item ${i + 1} da ficha`}
-                disabled={i === 0}
-                onClick={() => {
+              <BotaoDeOrdem
+                sentido="subir"
+                rotulo={`Subir o item ${i + 1} da ficha`}
+                naPonta={i === 0}
+                aoClicar={() => {
                   alterar((p) => ({ ...p, ficha: trocar(p.ficha, i, -1) }));
                   aoMover(i, -1);
                 }}
-                className={BOTAO_ICONE}
-              >
-                <span aria-hidden="true">↑</span>
-              </button>
-              <button
-                type="button"
-                aria-label={`Descer o item ${i + 1} da ficha`}
-                disabled={i === produto.ficha.length - 1}
-                onClick={() => {
+              />
+              <BotaoDeOrdem
+                sentido="descer"
+                rotulo={`Descer o item ${i + 1} da ficha`}
+                naPonta={i === produto.ficha.length - 1}
+                aoClicar={() => {
                   alterar((p) => ({ ...p, ficha: trocar(p.ficha, i, 1) }));
                   aoMover(i, 1);
                 }}
-                className={BOTAO_ICONE}
-              >
-                <span aria-hidden="true">↓</span>
-              </button>
+              />
               <button
                 type="button"
                 aria-label={`Remover o item ${i + 1} da ficha`}

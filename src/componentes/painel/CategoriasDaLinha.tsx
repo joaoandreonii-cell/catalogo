@@ -7,7 +7,8 @@ import { comItem } from '@/lib/painel/listas';
 import { categoriasDaLinha, excluirCategoria, linhasEmOrdem, mudarLinhaDaCategoria, moverCategoria, novaCategoria, produtosNaCategoria } from '@/lib/painel/estrutura';
 import { editarGlobal } from '@/lib/painel/globais';
 import { plural } from '@/lib/texto/plural';
-import { BOTAO_ICONE, BOTAO_PERIGO, BOTAO_PRIMARIO, CAMPO, ROTULO } from './classes';
+import { BotaoDeOrdem } from './BotaoDeOrdem';
+import { BOTAO_PERIGO, BOTAO_PRIMARIO, CAMPO, ROTULO } from './classes';
 import { useCentral } from './ProvedorDoPainel';
 
 type Props = { linha: Linha; conteudo: Conteudo };
@@ -85,18 +86,13 @@ export function CategoriasDaLinha({ linha, conteudo }: Props) {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" aria-label={`Subir a categoria ${categoria.nome || categoria.id}`} disabled={i === 0} onClick={() => mudar((lista) => moverCategoria(lista, categoria.id, -1))} className={BOTAO_ICONE}>
-                  <span aria-hidden="true">↑</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Descer a categoria ${categoria.nome || categoria.id}`}
-                  disabled={i === categorias.length - 1}
-                  onClick={() => mudar((lista) => moverCategoria(lista, categoria.id, 1))}
-                  className={BOTAO_ICONE}
-                >
-                  <span aria-hidden="true">↓</span>
-                </button>
+                <BotaoDeOrdem sentido="subir" rotulo={`Subir a categoria ${categoria.nome || categoria.id}`} naPonta={i === 0} aoClicar={() => mudar((lista) => moverCategoria(lista, categoria.id, -1))} />
+                <BotaoDeOrdem
+                  sentido="descer"
+                  rotulo={`Descer a categoria ${categoria.nome || categoria.id}`}
+                  naPonta={i === categorias.length - 1}
+                  aoClicar={() => mudar((lista) => moverCategoria(lista, categoria.id, 1))}
+                />
                 <button type="button" aria-label={`Excluir a categoria ${categoria.nome || categoria.id}`} disabled={quantos > 0} onClick={() => setExcluindo(categoria)} className={`${BOTAO_PERIGO} px-3`}>
                   Excluir
                 </button>

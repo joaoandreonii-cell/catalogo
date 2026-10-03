@@ -7,7 +7,8 @@ import { reduzirNoNavegador } from '@/lib/painel/fotos-navegador';
 import { linhasEmOrdem, moverLinha, opcoesDeFotoDeAbertura } from '@/lib/painel/estrutura';
 import { editarGlobal } from '@/lib/painel/globais';
 import { guardarFoto } from '@/lib/painel/rascunho';
-import { BOTAO_ICONE, BOTAO_SECUNDARIO, CAMPO, CARTAO, ERRO, ROTULO, TITULO_DE_SECAO } from './classes';
+import { BOTAO_SECUNDARIO, CAMPO, CARTAO, ERRO, ROTULO, TITULO_DE_SECAO } from './classes';
+import { BotaoDeOrdem } from './BotaoDeOrdem';
 import { CategoriasDaLinha } from './CategoriasDaLinha';
 import { FotoDoPainel } from './FotoDoPainel';
 import { useCentral } from './ProvedorDoPainel';
@@ -52,18 +53,13 @@ export function CartaoDeLinha({ linha, conteudo, reduzir = reduzirNoNavegador }:
           {linha.emBreve && <span className="ml-2 border border-current px-1.5 py-0.5 align-middle font-mono text-[10px] font-normal uppercase text-caramelo-acao">Em breve</span>}
         </h2>
         <div className="flex gap-2">
-          <button type="button" aria-label={`Subir a linha ${linha.nome || linha.id}`} disabled={posicao <= 0} onClick={() => central?.editar(editarGlobal('linhas', (linhas) => moverLinha(linhas, linha.id, -1)))} className={BOTAO_ICONE}>
-            <span aria-hidden="true">↑</span>
-          </button>
-          <button
-            type="button"
-            aria-label={`Descer a linha ${linha.nome || linha.id}`}
-            disabled={posicao === ordem.length - 1}
-            onClick={() => central?.editar(editarGlobal('linhas', (linhas) => moverLinha(linhas, linha.id, 1)))}
-            className={BOTAO_ICONE}
-          >
-            <span aria-hidden="true">↓</span>
-          </button>
+          <BotaoDeOrdem sentido="subir" rotulo={`Subir a linha ${linha.nome || linha.id}`} naPonta={posicao <= 0} aoClicar={() => central?.editar(editarGlobal('linhas', (linhas) => moverLinha(linhas, linha.id, -1)))} />
+          <BotaoDeOrdem
+            sentido="descer"
+            rotulo={`Descer a linha ${linha.nome || linha.id}`}
+            naPonta={posicao === ordem.length - 1}
+            aoClicar={() => central?.editar(editarGlobal('linhas', (linhas) => moverLinha(linhas, linha.id, 1)))}
+          />
         </div>
       </div>
       <p className="mt-1 font-mono text-[11px] uppercase text-cinza">Id: {linha.id} (não muda)</p>

@@ -16,7 +16,8 @@ import {
   type TipoDoEixo,
 } from '@/lib/painel/grade-editor';
 import { rotuloValor } from '@/lib/grade/resumo';
-import { BOTAO_ICONE, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, ROTULO } from './classes';
+import { BotaoDeOrdem } from './BotaoDeOrdem';
+import { BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, ROTULO } from './classes';
 import { useChavesEstaveis } from './useChavesEstaveis';
 
 type Props = {
@@ -156,30 +157,24 @@ export function EditorDeEixo({ nome, grade, eixo, cores, mudar }: Props) {
                   <span className="hidden sm:col-span-2 sm:block" />
                 )}
                 <div className="flex gap-2 sm:mt-5">
-                  <button
-                    type="button"
-                    aria-label={`Subir o valor ${i + 1} do eixo ${titulo}`}
-                    disabled={i === 0}
-                    onClick={() => {
+                  <BotaoDeOrdem
+                    sentido="subir"
+                    rotulo={`Subir o valor ${i + 1} do eixo ${titulo}`}
+                    naPonta={i === 0}
+                    aoClicar={() => {
                       mudar((g) => moverValor(g, nome, i, -1));
                       aoMover(i, -1);
                     }}
-                    className={BOTAO_ICONE}
-                  >
-                    <span aria-hidden="true">↑</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Descer o valor ${i + 1} do eixo ${titulo}`}
-                    disabled={i === eixo.valores.length - 1}
-                    onClick={() => {
+                  />
+                  <BotaoDeOrdem
+                    sentido="descer"
+                    rotulo={`Descer o valor ${i + 1} do eixo ${titulo}`}
+                    naPonta={i === eixo.valores.length - 1}
+                    aoClicar={() => {
                       mudar((g) => moverValor(g, nome, i, 1));
                       aoMover(i, 1);
                     }}
-                    className={BOTAO_ICONE}
-                  >
-                    <span aria-hidden="true">↓</span>
-                  </button>
+                  />
                   <button
                     type="button"
                     aria-label={`Remover o valor ${i + 1} do eixo ${titulo}`}

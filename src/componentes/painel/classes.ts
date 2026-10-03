@@ -10,7 +10,7 @@ export const BOTAO_PERIGO =
   'inline-flex min-h-11 items-center justify-center border-2 border-caramelo-acao px-4 text-sm font-bold uppercase text-caramelo-acao [font-stretch:80%] hover:bg-caramelo-claro disabled:cursor-not-allowed disabled:opacity-50';
 /** Botão quadrado de 44 px (ícone ou seta) das listas ordenáveis. */
 export const BOTAO_ICONE =
-  'inline-flex size-11 shrink-0 items-center justify-center border border-borda bg-white text-marinho hover:border-marinho disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex size-11 shrink-0 items-center justify-center border border-borda bg-white text-marinho hover:border-marinho disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40';
 export const CARTAO = 'border-t-2 border-marinho bg-cartao p-4';
 export const TITULO_DE_SECAO = 'texto-secao text-xl text-marinho';
 export const AVISO = 'border-l-4 border-caramelo bg-caramelo-claro px-4 py-3 text-sm';

@@ -9,7 +9,8 @@ import { faixaReferencias } from '@/lib/grade/resumo';
 import { agruparProdutos, duplicarProduto, efeitoDaExclusao, moverProduto, novoProduto } from '@/lib/painel/produtos';
 import { definirProduto, excluirProduto } from '@/lib/painel/rascunho';
 import { plural } from '@/lib/texto/plural';
-import { BOTAO_ICONE, BOTAO_PERIGO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO } from './classes';
+import { BotaoDeOrdem } from './BotaoDeOrdem';
+import { BOTAO_PERIGO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO } from './classes';
 import { DialogoNovoProduto, type DadosDoNovoProduto } from './DialogoNovoProduto';
 import { FotoDoPainel } from './FotoDoPainel';
 import { useCentral, usePainel } from './ProvedorDoPainel';
@@ -162,12 +163,8 @@ export function ListaDeProdutos() {
                         </span>
                         {produto.ativo ? 'Ativo' : 'Inativo'}
                       </button>
-                      <button type="button" aria-label={`Subir ${produto.nome || produto.id}`} disabled={filtrando || i === 0} onClick={() => mover(produto.id, -1)} className={BOTAO_ICONE}>
-                        <span aria-hidden="true">↑</span>
-                      </button>
-                      <button type="button" aria-label={`Descer ${produto.nome || produto.id}`} disabled={filtrando || i === grupo.produtos.length - 1} onClick={() => mover(produto.id, 1)} className={BOTAO_ICONE}>
-                        <span aria-hidden="true">↓</span>
-                      </button>
+                      <BotaoDeOrdem sentido="subir" rotulo={`Subir ${produto.nome || produto.id}`} desabilitado={filtrando} naPonta={i === 0} aoClicar={() => mover(produto.id, -1)} />
+                      <BotaoDeOrdem sentido="descer" rotulo={`Descer ${produto.nome || produto.id}`} desabilitado={filtrando} naPonta={i === grupo.produtos.length - 1} aoClicar={() => mover(produto.id, 1)} />
                       <button type="button" onClick={() => duplicar(produto)} className={BOTAO_SECUNDARIO}>
                         Duplicar
                       </button>

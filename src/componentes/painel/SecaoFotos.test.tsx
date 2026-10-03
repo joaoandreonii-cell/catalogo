@@ -140,7 +140,7 @@ describe('SecaoFotos (spec §9.4)', () => {
       expect(produto().fotos.map((f) => f.arquivo)).toEqual([segunda, primeira]);
       expect(document.activeElement).toBe(subir);
       expect(subir).toHaveAccessibleName('Subir a foto 1');
-      expect(subir).toBeDisabled();
+      expect(subir).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('remover uma foto nova joga fora os bytes e deixa de contar; remover uma publicada manda apagar o arquivo', async () => {

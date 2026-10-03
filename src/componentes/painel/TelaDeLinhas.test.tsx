@@ -62,8 +62,8 @@ describe('TelaDeLinhas: as linhas (spec §9.2)', () => {
 
   it('subir e descer trocam a ordem; a primeira não sobe e a última não desce', async () => {
     const { dados } = await abrir();
-    expect(screen.getByRole('button', { name: 'Subir a linha Linha Profissional' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descer a linha Linha Pecuária' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Subir a linha Linha Profissional' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Descer a linha Linha Pecuária' })).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Descer a linha Linha Profissional' }));
     expect(Object.fromEntries(dados().linhas.map((l) => [l.id, l.ordem]))).toEqual({ profissional: 2, pet: 1, pecuaria: 3 });
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))).toEqual(['linha-pet-titulo', 'linha-profissional-titulo', 'linha-pecuaria-titulo']);
@@ -138,8 +138,8 @@ describe('TelaDeLinhas: as categorias', () => {
 
   it('ordena dentro da linha com ↑ ↓', async () => {
     const { linha, dados } = await abrir();
-    expect(screen.getByRole('button', { name: 'Subir a categoria Cintos para Carpinteiro' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descer a categoria Bainhas para Facão' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Subir a categoria Cintos para Carpinteiro' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Descer a categoria Bainhas para Facão' })).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Descer a categoria Cintos para Carpinteiro' }));
     expect(Object.fromEntries(dados().categorias.map((c) => [c.id, c.ordem]))).toEqual({ 'cintos-carpinteiro': 2, bainhas: 1, coleiras: 1 });
     expect(linha(/^Linha Profissional/).getAllByLabelText('Nome da categoria').map((i) => (i as HTMLInputElement).value)).toEqual(['Bainhas para Facão', 'Cintos para Carpinteiro']);

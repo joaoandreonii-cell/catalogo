@@ -110,6 +110,19 @@ describe('SecaoGrade (montador, spec §9.3)', () => {
       expect(gradeDe().indisponiveis).toEqual(['n-02|azul']);
     });
 
+    it('o valor que chega ao fim da lista mantém o foco no botão, que avisa "indisponível"', async () => {
+      const { grade, gradeDe } = await abrir();
+      const descer = grade().getByRole('button', { name: 'Descer o valor 1 do eixo principal' });
+      descer.focus();
+      fireEvent.click(descer);
+      fireEvent.click(grade().getByRole('button', { name: 'Descer o valor 2 do eixo principal' }));
+      expect(ids(gradeDe().principal?.valores)).toEqual(['n-03', 'n-04', 'n-02']);
+      expect(document.activeElement).toBe(descer);
+      expect(descer).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(descer);
+      expect(ids(gradeDe().principal?.valores)).toEqual(['n-03', 'n-04', 'n-02']);
+    });
+
     it('remover um valor tira as combinações indisponíveis que o citam', async () => {
       const { grade, gradeDe } = await abrir();
       fireEvent.click(grade().getByRole('button', { name: 'Remover o valor 1 do eixo principal' }));
