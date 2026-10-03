@@ -1,12 +1,6 @@
 import type { Metadata } from 'next';
 import { Archivo, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { Cabecalho } from '@/componentes/layout/Cabecalho';
-import { Rodape } from '@/componentes/layout/Rodape';
-import { AvisoPedido } from '@/componentes/pedido/AvisoPedido';
-import { obterConteudo } from '@/lib/conteudo/carregar';
-import { linhasVisiveis } from '@/lib/conteudo/consultas';
-import { lerPdfsPublicados } from '@/lib/pdf/publicados';
 import { DESCRICAO_PADRAO, TITULO_PADRAO } from '@/lib/site/metadados';
 import { urlDoSite } from '@/lib/site/url';
 import './globals.css';
@@ -20,22 +14,11 @@ export const metadata: Metadata = {
   description: DESCRICAO_PADRAO,
 };
 
+/** Só o `<html>`, as fontes e o fundo. O cabeçalho e o rodapé do site ficam em `(site)/layout.tsx`; o painel tem o dele. */
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const conteudo = obterConteudo();
   return (
     <html lang="pt-BR" className={`${archivo.variable} ${jetbrains.variable}`}>
-      <body className="fundo-tecnico min-h-screen font-sans text-tinta antialiased">
-        <a
-          href="#conteudo"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-papel focus:px-4 focus:py-3 focus:text-marinho"
-        >
-          Pular para o conteúdo
-        </a>
-        <Cabecalho linhas={linhasVisiveis(conteudo)} />
-        <AvisoPedido />
-        <main id="conteudo">{children}</main>
-        <Rodape config={conteudo.config} pdfs={lerPdfsPublicados()} />
-      </body>
+      <body className="fundo-tecnico min-h-screen font-sans text-tinta antialiased">{children}</body>
     </html>
   );
 }
