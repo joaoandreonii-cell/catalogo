@@ -1,5 +1,3 @@
-import type { Conteudo } from '../conteudo/esquemas';
-
 /** Contratos da API do painel (spec §10), compartilhados entre as Pages Functions e o painel. */
 
 export type CodigoErro =
@@ -30,13 +28,16 @@ export type CodigoErro =
 /** Corpo de toda resposta de erro. `conflitos` só vem no 409 de `/api/publicar`. */
 export type CorpoErro = { erro: CodigoErro; mensagem: string; conflitos?: string[] };
 
-/** `GET /api/estado`. O conteúdo vem como está no repositório: quem valida é o painel (antes) e o build (depois). */
+/** O conteúdo como veio do repositório: ainda não passou pelos esquemas (o painel valida com `lerBase`; o build, depois). */
+export type ConteudoBruto = { config: unknown; linhas: unknown; categorias: unknown; cores: unknown; produtos: unknown[] };
+
+/** `GET /api/estado`. */
 export type EstadoApi = {
   /** Commit atual da branch. */
   sha: string;
   /** Caminho (`content/…`) → SHA do blob, de todos os arquivos de `content/`, fotos incluídas. */
   arquivos: Record<string, string>;
-  conteudo: Conteudo;
+  conteudo: ConteudoBruto;
 };
 
 /**

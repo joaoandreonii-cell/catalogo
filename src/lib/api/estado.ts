@@ -1,9 +1,8 @@
-import type { Conteudo } from '../conteudo/esquemas';
 import type { Dependencias } from './ambiente';
 import { configGithub, criarClienteGithub, viaGithub } from './github';
 import { exigirSessao } from './protecao';
 import { comTratamento, ErroApi, respostaJson } from './respostas';
-import type { EstadoApi } from './tipos';
+import type { ConteudoBruto, EstadoApi } from './tipos';
 
 function lerJsonDoRepositorio(textos: Record<string, string>, caminho: string): unknown {
   const texto = textos[caminho];
@@ -15,8 +14,8 @@ function lerJsonDoRepositorio(textos: Record<string, string>, caminho: string): 
   }
 }
 
-/** Junta os JSON de `content/` no formato `Conteudo`. Sem validar os esquemas: isso é do painel (antes) e do build (depois). */
-export function montarConteudo(textos: Record<string, string>): Conteudo {
+/** Junta os JSON de `content/`. Sem validar os esquemas: isso é do painel (antes) e do build (depois). */
+export function montarConteudo(textos: Record<string, string>): ConteudoBruto {
   const produtos = Object.keys(textos)
     .filter((caminho) => caminho.startsWith('content/produtos/'))
     .sort()
@@ -27,7 +26,7 @@ export function montarConteudo(textos: Record<string, string>): Conteudo {
     categorias: lerJsonDoRepositorio(textos, 'content/categorias.json'),
     cores: lerJsonDoRepositorio(textos, 'content/cores.json'),
     produtos,
-  } as Conteudo;
+  };
 }
 
 /** `GET /api/estado`: o commit atual, o SHA de cada arquivo de `content/` e o conteúdo (spec §10). Também confere a sessão do painel. */

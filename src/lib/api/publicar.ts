@@ -1,17 +1,14 @@
 import type { Dependencias } from './ambiente';
 import { caminhoPermitido, ehFoto, SHA_GIT } from './caminhos';
 import { lerJson } from './corpo';
+import { LIMITE_ARQUIVOS, LIMITE_CORPO, LIMITE_MENSAGEM, LIMITE_TEXTO_JSON, LIMITE_TOTAL_TEXTO } from './limites';
 import { configGithub, criarClienteGithub, viaGithub, type ClienteGithub, type EntradaArvore } from './github';
 import { PREFIXO_DO_PAINEL } from './historico';
 import { exigirJson, exigirOrigem, exigirSessao } from './protecao';
 import { comTratamento, ErroApi, respostaJson } from './respostas';
 import type { ArquivoPublicacao, RespostaSha } from './tipos';
 
-export const LIMITE_ARQUIVOS = 300;
-export const LIMITE_TEXTO_JSON = 256 * 1024;
-export const LIMITE_TOTAL_TEXTO = 1024 * 1024;
-export const LIMITE_CORPO = LIMITE_TOTAL_TEXTO + 256 * 1024;
-export const LIMITE_MENSAGEM = 300;
+export { LIMITE_ARQUIVOS, LIMITE_CORPO, LIMITE_MENSAGEM, LIMITE_TEXTO_JSON, LIMITE_TOTAL_TEXTO };
 /** A primeira tentativa e até 2 repetições quando alguém commita no meio (spec §10). */
 export const MAXIMO_DE_TENTATIVAS = 3;
 

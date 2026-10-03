@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Conteudo } from './esquemas';
+import { serializarJson } from './serializar';
 
-export function serializarJson(valor: unknown): string {
-  return `${JSON.stringify(valor, null, 2)}\n`;
-}
+export { serializarJson };
 
 /** Grava os JSON de `content/` (não mexe nas fotos). */
 export function escreverConteudo(dir: string, conteudo: Conteudo): void {

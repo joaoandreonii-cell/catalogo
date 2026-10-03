@@ -1,12 +1,12 @@
 import type { Dependencias } from './ambiente';
 import { tamanhoDeclarado } from './corpo';
+import { LIMITE_BLOB_BYTES } from './limites';
 import { configGithub, criarClienteGithub, viaGithub } from './github';
 import { exigirJson, exigirOrigem, exigirSessao } from './protecao';
 import { comTratamento, ErroApi, respostaJson } from './respostas';
 import type { RespostaSha } from './tipos';
 
-/** Foto reduzida no navegador (≤ 2 MB) em Base64, mais o envelope JSON: o envio aceita até 3 MB (spec §9.4). */
-export const LIMITE_BLOB_BYTES = 3 * 1024 * 1024;
+export { LIMITE_BLOB_BYTES };
 
 /** Conta os bytes que passam e derruba o fluxo se passar do limite. `estado.excedeu` diz por que o fluxo caiu. */
 function limitar(corpo: ReadableStream<Uint8Array>, limite: number) {

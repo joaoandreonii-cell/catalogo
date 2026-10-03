@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { esquemaProduto, type Produto } from '../../src/lib/conteudo/esquemas';
 import { serializarJson } from '../../src/lib/conteudo/escrever';
-import { cabecalhosDe, commitExterno, entrar, estado, historico, postar, repositorio, SENHA_DO_PAINEL } from './apoio';
+import { cabecalhosDe, commitExterno, conteudoDe, entrar, estado, historico, postar, repositorio, SENHA_DO_PAINEL } from './apoio';
 
 // Todos os testes mexem no mesmo repositório de mentira, então rodam um depois do outro.
 test.describe.configure({ mode: 'serial' });
@@ -18,7 +18,7 @@ test.describe('API do painel (servidor local com GitHub simulado)', () => {
     const cookie = await entrar(request, ip);
     const e = await estado(request, cookie);
     expect(e.sha).toMatch(/^[0-9a-f]{40}$/);
-    expect(e.conteudo.produtos.length).toBeGreaterThan(10);
+    expect(conteudoDe(e).produtos.length).toBeGreaterThan(10);
     expect(Object.keys(e.arquivos)).toContain('content/config.json');
     expect(Object.keys(e.arquivos).some((c) => c.startsWith('content/fotos/'))).toBe(true);
 
@@ -43,7 +43,7 @@ test.describe('API do painel (servidor local com GitHub simulado)', () => {
     const ip = '10.0.0.3';
     const cookie = await entrar(request, ip);
     const antes = await estado(request, cookie);
-    const modelo = antes.conteudo.produtos[0];
+    const modelo = conteudoDe(antes).produtos[0];
     const arquivoFoto = 'produto-do-teste-e2e-1a2b3c4d.jpg';
 
     const blob = await postar(request, '/api/blob', cookie, { content: Buffer.from('bytes de uma foto de teste').toString('base64'), encoding: 'base64' }, ip);
@@ -52,7 +52,7 @@ test.describe('API do painel (servidor local com GitHub simulado)', () => {
 
     const novo: Produto = { ...modelo, id: 'produto-do-teste-e2e', nome: 'Produto do teste e2e', ordem: 999, fotos: [{ arquivo: arquivoFoto, alt: 'Foto de teste', pontos: [] }] };
     expect(esquemaProduto.safeParse(novo).success).toBe(true);
-    const config = { ...antes.conteudo.config, catalogo: { ...antes.conteudo.config.catalogo, edicao: '2027' } };
+    const config = { ...conteudoDe(antes).config, catalogo: { ...conteudoDe(antes).config.catalogo, edicao: '2027' } };
 
     const publicado = await postar(
       request,
@@ -86,7 +86,7 @@ test.describe('API do painel (servidor local com GitHub simulado)', () => {
     const restaurado = await repositorio(request);
     expect(restaurado.arquivos['content/produtos/produto-do-teste-e2e.json']).toBeUndefined();
     expect(restaurado.arquivos[`content/fotos/${arquivoFoto}`]).toBeUndefined();
-    expect(JSON.parse(restaurado.arquivos['content/config.json']).catalogo.edicao).toBe(antes.conteudo.config.catalogo.edicao);
+    expect(JSON.parse(restaurado.arquivos['content/config.json']).catalogo.edicao).toBe(conteudoDe(antes).config.catalogo.edicao);
     expect((await historico(request, cookie))[0].mensagem).toMatch(/^Painel: volta o catálogo para a versão de \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} \(/);
   });
 
@@ -94,7 +94,7 @@ test.describe('API do painel (servidor local com GitHub simulado)', () => {
     const ip = '10.0.0.4';
     const cookie = await entrar(request, ip);
     const antes = await estado(request, cookie);
-    const [a, b] = antes.conteudo.produtos;
+    const [a, b] = conteudoDe(antes).produtos;
     const externo = await commitExterno(request, { [`content/produtos/${a.id}.json`]: serializarJson({ ...a, nome: 'Mudado por outra pessoa' }) }, 'Ajuste direto no repositório');
 
     const r = await postar(
@@ -122,7 +122,7 @@ test.describe('API do painel (servidor local com GitHub simulado)', () => {
     const ip = '10.0.0.5';
     const cookie = await entrar(request, ip);
     const antes = await estado(request, cookie);
-    const r = await postar(request, '/api/publicar', cookie, { mensagem: 'Painel: muda a edição', arquivos: [{ caminho: 'content/config.json', acao: 'gravar', texto: serializarJson({ ...antes.conteudo.config, catalogo: { ...antes.conteudo.config.catalogo, edicao: '2028' } }), shaOriginal: antes.arquivos['content/config.json'] }] }, ip);
+    const r = await postar(request, '/api/publicar', cookie, { mensagem: 'Painel: muda a edição', arquivos: [{ caminho: 'content/config.json', acao: 'gravar', texto: serializarJson({ ...conteudoDe(antes).config, catalogo: { ...conteudoDe(antes).config.catalogo, edicao: '2028' } }), shaOriginal: antes.arquivos['content/config.json'] }] }, ip);
     const { sha } = await r.json();
     const versao = async () => ((await (await request.get('/versao.json')).json()) as { commit: string }).commit;
     await expect.poll(versao, { timeout: 5000 }).toBe(sha);

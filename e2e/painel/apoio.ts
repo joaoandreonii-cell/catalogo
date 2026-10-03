@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import type { EstadoApi, ItemHistorico } from '../../src/lib/api/tipos';
+import type { Conteudo } from '../../src/lib/conteudo/esquemas';
 
 /** Valores de mentira do servidor local do painel (`npm run painel:local`), usados só nos testes. */
 export const SENHA_DO_PAINEL = 'senha-de-teste-do-painel';
@@ -42,4 +43,9 @@ export async function repositorio(request: APIRequestContext): Promise<ArquivosD
 export async function commitExterno(request: APIRequestContext, alteracoes: Record<string, string | null>, mensagem: string): Promise<string> {
   const r = await request.post('/__teste/commit-externo', { data: { alteracoes, mensagem } });
   return (await r.json()).sha;
+}
+
+/** O conteúdo de um `/api/estado` do repositório simulado, que é válido: pode ser tratado como `Conteudo`. */
+export function conteudoDe(e: EstadoApi): Conteudo {
+  return e.conteudo as Conteudo;
 }
