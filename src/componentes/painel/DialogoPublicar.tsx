@@ -6,7 +6,7 @@ import { Dialogo } from '@/componentes/comum/Dialogo';
 import { URL_DAS_IMPLANTACOES } from '@/lib/painel/links';
 import { descricaoDoItem, mensagemAutomatica } from '@/lib/painel/pedido';
 import { itensAlterados } from '@/lib/painel/rascunho';
-import { temErro, validarTrabalho } from '@/lib/painel/validar';
+import { validarTrabalho } from '@/lib/painel/validar';
 import { plural } from '@/lib/texto/plural';
 import { AVISO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, ERRO } from './classes';
 import { useCentral, usePainel } from './ProvedorDoPainel';
@@ -33,6 +33,67 @@ export function DialogoPublicar({ aberto, aoFechar }: Props) {
     aoFechar();
   };
 
+  /** O que vai ser publicado: conflitos, erros, avisos, a lista de arquivos, a mensagem do histórico e os botões. */
+  const revisao = (textoDeFechar: string) => (
+    <>
+      {comConflito && (
+        <p role="alert" className={ERRO}>
+          Há itens que mudaram no catálogo publicado. Resolva os conflitos no alto da página antes de publicar.
+        </p>
+      )}
+      {erros.length > 0 && (
+        <section aria-labelledby="titulo-erros-publicar" className={ERRO}>
+          <h3 id="titulo-erros-publicar" className="font-bold text-marinho">
+            Corrija antes de publicar
+          </h3>
+          <ul className="mt-2 grid gap-1">
+            {erros.map((p) => (
+              <li key={`${p.onde}|${p.mensagem}`}>
+                <Link href={p.href} onClick={aoFechar} className="font-semibold text-marinho underline">
+                  {p.onde}
+                </Link>
+                : {p.mensagem}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {avisos.length > 0 && (
+        <section aria-labelledby="titulo-avisos-publicar" className={AVISO}>
+          <h3 id="titulo-avisos-publicar" className="font-bold text-marinho">
+            Atenção (não impede de publicar)
+          </h3>
+          <ul className="mt-2 grid gap-1">
+            {avisos.map((p) => (
+              <li key={`${p.onde}|${p.mensagem}`}>
+                <Link href={p.href} onClick={aoFechar} className="font-semibold text-marinho underline">
+                  {p.onde}
+                </Link>
+                : {p.mensagem}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ul className="grid gap-1 border-t border-borda pt-3 font-mono text-xs">
+        {itens.map((item) => (
+          <li key={item.caminho}>{descricaoDoItem(item)}</li>
+        ))}
+      </ul>
+      <p className="text-cinza">
+        Mensagem no histórico: <span className="font-mono text-xs text-tinta">{mensagemAutomatica(base, rascunho)}</span>
+      </p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>
+          {textoDeFechar}
+        </button>
+        <button type="button" disabled={erros.length > 0 || comConflito || itens.length === 0} onClick={() => void central.publicar()} className={BOTAO_PRIMARIO}>
+          {publicacao.fase === 'falhou' && publicacao.repetivel ? 'Tentar de novo' : 'Publicar agora'}
+        </button>
+      </div>
+    </>
+  );
+
   let titulo = `Publicar ${itens.length} ${plural(itens.length, 'alteração', 'alterações')}`;
   let corpo;
   if (publicacao.fase === 'validando' || publicacao.fase === 'enviando-fotos' || publicacao.fase === 'publicando') {
@@ -50,11 +111,18 @@ export function DialogoPublicar({ aberto, aoFechar }: Props) {
       <>
         <p role="status">As alterações já foram enviadas. O site e os PDFs estão sendo atualizados, o que leva alguns minutos.</p>
         <p className="text-cinza">Você pode fechar esta janela e seguir trabalhando: o andamento aparece na barra de cima.</p>
-        <div className="flex justify-end">
-          <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>
-            Fechar
-          </button>
-        </div>
+        {itens.length > 0 ? (
+          <>
+            <p className="border-t border-borda pt-3 font-semibold text-marinho">Há alterações novas, ainda não publicadas. Dá para publicá-las agora, sem esperar o site.</p>
+            {revisao('Fechar')}
+          </>
+        ) : (
+          <div className="flex justify-end">
+            <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>
+              Fechar
+            </button>
+          </div>
+        )}
       </>
     );
   } else if (publicacao.fase === 'no-ar') {
@@ -99,66 +167,7 @@ export function DialogoPublicar({ aberto, aoFechar }: Props) {
             {publicacao.mensagem}
           </p>
         )}
-        {comConflito && (
-          <p role="alert" className={ERRO}>
-            Há itens que mudaram no catálogo publicado. Resolva os conflitos no alto da página antes de publicar.
-          </p>
-        )}
-        {erros.length > 0 && (
-          <section aria-labelledby="titulo-erros-publicar" className={ERRO}>
-            <h3 id="titulo-erros-publicar" className="font-bold text-marinho">
-              Corrija antes de publicar
-            </h3>
-            <ul className="mt-2 grid gap-1">
-              {erros.map((p) => (
-                <li key={`${p.onde}|${p.mensagem}`}>
-                  <Link href={p.href} onClick={aoFechar} className="font-semibold text-marinho underline">
-                    {p.onde}
-                  </Link>
-                  : {p.mensagem}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {avisos.length > 0 && (
-          <section aria-labelledby="titulo-avisos-publicar" className={AVISO}>
-            <h3 id="titulo-avisos-publicar" className="font-bold text-marinho">
-              Atenção (não impede de publicar)
-            </h3>
-            <ul className="mt-2 grid gap-1">
-              {avisos.map((p) => (
-                <li key={`${p.onde}|${p.mensagem}`}>
-                  <Link href={p.href} onClick={aoFechar} className="font-semibold text-marinho underline">
-                    {p.onde}
-                  </Link>
-                  : {p.mensagem}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <ul className="grid gap-1 border-t border-borda pt-3 font-mono text-xs">
-          {itens.map((item) => (
-            <li key={item.caminho}>{descricaoDoItem(item)}</li>
-          ))}
-        </ul>
-        <p className="text-cinza">
-          Mensagem no histórico: <span className="font-mono text-xs text-tinta">{mensagemAutomatica(base, rascunho)}</span>
-        </p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={erros.length > 0 || comConflito || itens.length === 0}
-            onClick={() => void central.publicar()}
-            className={BOTAO_PRIMARIO}
-          >
-            {publicacao.fase === 'falhou' && publicacao.repetivel ? 'Tentar de novo' : 'Publicar agora'}
-          </button>
-        </div>
+        {revisao('Cancelar')}
       </>
     );
   }

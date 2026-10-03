@@ -155,6 +155,22 @@ describe('DialogoPublicar', () => {
     expect(screen.getByRole('link', { name: 'Ver as implantações na Cloudflare' })).toHaveAttribute('href', URL_DAS_IMPLANTACOES);
   });
 
+  it('esperando o site, uma edição nova pode ser publicada sem esperar o "No ar" da anterior', async () => {
+    const servidor = await criarServidorDeTeste();
+    const { central } = await abrir({ servidor, acompanhamento: { intervaloMs: 10, limiteMs: 600_000, relogioMs: () => Date.now(), esperar: () => new Promise(() => {}) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar agora' }));
+    expect(await screen.findByText(/As alterações já foram enviadas/)).toBeInTheDocument();
+    // Sem edição nova, só dá para fechar.
+    expect(screen.queryByRole('button', { name: 'Publicar agora' })).toBeNull();
+    const coleira = central.obter().base!.conteudo.produtos.find((p) => p.id === 'coleira-teste')!;
+    act(() => central.editar((r, base) => definirProduto(r, base, { ...coleira, nome: 'Segunda versão' })));
+    expect(screen.getByText(/Há alterações novas/)).toBeInTheDocument();
+    expect(screen.getByText('Altera o produto Segunda versão')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar agora' }));
+    await waitFor(() => expect(servidor.github.texto('content/produtos/coleira-teste.json')).toContain('"nome": "Segunda versão"'));
+    expect(servidor.github.historico()[0].mensagem).toBe('Painel: altera Segunda versão');
+  });
+
   it('em "Publicando…" (esperando o site), dá para fechar e seguir trabalhando', async () => {
     const servidor = await criarServidorDeTeste();
     const { aoFechar } = await abrir({ servidor, acompanhamento: { intervaloMs: 10, limiteMs: 600_000, relogioMs: () => Date.now(), esperar: () => new Promise(() => {}) } });
