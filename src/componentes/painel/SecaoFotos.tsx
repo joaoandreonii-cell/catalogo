@@ -7,6 +7,7 @@ import { reduzirNoNavegador } from '@/lib/painel/fotos-navegador';
 import { comItem, semItem, trocar } from '@/lib/painel/listas';
 import { definirProduto, guardarFoto, produtoAtual } from '@/lib/painel/rascunho';
 import { AVISO, BOTAO_ICONE, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ERRO, ROTULO, TITULO_DE_SECAO } from './classes';
+import { EditorDePontos } from './EditorDePontos';
 import { FotoDoPainel } from './FotoDoPainel';
 import type { PropsDaSecao } from './SecaoBasico';
 import { useCentral, usePainel } from './ProvedorDoPainel';
@@ -88,6 +89,10 @@ export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: P
                 {i === 0 && <span className={`${SELO} text-caramelo-acao`}>Capa</span>}
                 {foto.arquivo in novas && <span className={`${SELO} text-marinho`}>Nova, ainda não publicada</span>}
               </p>
+              <EditorDePontos
+                foto={foto}
+                mudar={(transformar) => alterar((p) => ({ ...p, fotos: comItem(p.fotos, i, { ...p.fotos[i], pontos: transformar(p.fotos[i].pontos) }) }))}
+              />
             </div>
             <div className="flex gap-2">
               <button

@@ -70,3 +70,15 @@ if (typeof URL.createObjectURL !== 'function') {
   URL.createObjectURL = () => `blob:teste-${(contador += 1)}`;
   URL.revokeObjectURL = () => {};
 }
+
+// Versões antigas do jsdom não têm PointerEvent (o painel arrasta os pontos de anatomia com ele).
+if (typeof window !== 'undefined' && typeof window.PointerEvent === 'undefined') {
+  class PointerEventFalso extends MouseEvent {
+    readonly pointerId: number;
+    constructor(tipo: string, init: PointerEventInit = {}) {
+      super(tipo, init);
+      this.pointerId = init.pointerId ?? 1;
+    }
+  }
+  window.PointerEvent = PointerEventFalso as unknown as typeof PointerEvent;
+}
