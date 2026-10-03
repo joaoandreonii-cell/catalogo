@@ -35,25 +35,27 @@ function valida(valor: unknown): PublicacaoEmCurso | null {
 }
 
 /** No `localStorage`. Se ele não funcionar (modo privado), a memória some ao recarregar e o painel segue sem ela. */
-export function criarMemoriaDoNavegador(armazenamento: Storage | undefined = globalThis.localStorage): MemoriaDaPublicacao {
+export function criarMemoriaDoNavegador(armazenamento?: Storage): MemoriaDaPublicacao {
+  // Em alguns navegadores (dados do site bloqueados), até ler `localStorage` lança: a leitura fica dentro de cada `try`.
+  const usado = () => armazenamento ?? globalThis.localStorage;
   return {
     ler() {
       try {
-        return valida(JSON.parse(armazenamento?.getItem(CHAVE) ?? 'null'));
+        return valida(JSON.parse(usado()?.getItem(CHAVE) ?? 'null'));
       } catch {
         return null;
       }
     },
     gravar(emCurso) {
       try {
-        armazenamento?.setItem(CHAVE, JSON.stringify(emCurso));
+        usado()?.setItem(CHAVE, JSON.stringify(emCurso));
       } catch {
         /* sem localStorage: a espera só vale enquanto a página estiver aberta */
       }
     },
     limpar() {
       try {
-        armazenamento?.removeItem(CHAVE);
+        usado()?.removeItem(CHAVE);
       } catch {
         /* idem */
       }

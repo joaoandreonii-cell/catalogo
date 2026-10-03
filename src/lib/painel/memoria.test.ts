@@ -46,6 +46,25 @@ describe('memória da publicação em curso', () => {
     expect(criarMemoriaDoNavegador(armazenamento).ler()).toBeNull();
   });
 
+  it('se só ler o localStorage já lançar (dados do site bloqueados), a memória do navegador não quebra', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      },
+    });
+    try {
+      const memoria = criarMemoriaDoNavegador();
+      expect(() => memoria.gravar(EM_CURSO)).not.toThrow();
+      expect(memoria.ler()).toBeNull();
+      expect(() => memoria.limpar()).not.toThrow();
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  });
+
   it('sem localStorage, ou com ele lançando erro (modo privado), não quebra nada', () => {
     const semArmazenamento = criarMemoriaDoNavegador(undefined);
     expect(() => semArmazenamento.gravar(EM_CURSO)).not.toThrow();

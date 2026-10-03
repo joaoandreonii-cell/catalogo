@@ -74,10 +74,12 @@ export function criarArmazemIndexedDb(banco: IDBDatabase): ArmazemRascunho {
 }
 
 /** O armazém do navegador: IndexedDB se funcionar (e se aceitar uma gravação de teste), senão a memória. */
-export async function abrirArmazem(fabrica: IDBFactory | undefined = globalThis.indexedDB): Promise<ArmazemRascunho> {
-  if (!fabrica) return criarArmazemEmMemoria();
+export async function abrirArmazem(fabrica?: IDBFactory): Promise<ArmazemRascunho> {
   try {
-    const armazem = criarArmazemIndexedDb(await abrirBanco(fabrica));
+    // Em alguns navegadores (dados do site bloqueados), até ler `indexedDB` lança: por isso a leitura fica dentro do `try`.
+    const usada = fabrica ?? globalThis.indexedDB;
+    if (!usada) return criarArmazemEmMemoria();
+    const armazem = criarArmazemIndexedDb(await abrirBanco(usada));
     await armazem.ler();
     return armazem;
   } catch {

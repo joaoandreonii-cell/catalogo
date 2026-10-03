@@ -103,6 +103,22 @@ describe('abrirArmazem (IndexedDB)', () => {
     expect(await armazem.ler()).toBeNull();
   });
 
+  it('se só ler o indexedDB já lançar (dados do site bloqueados), cai para a memória em vez de rejeitar', async () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    Object.defineProperty(globalThis, 'indexedDB', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      },
+    });
+    try {
+      expect((await abrirArmazem()).persistente).toBe(false);
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'indexedDB', original);
+      else Reflect.deleteProperty(globalThis, 'indexedDB');
+    }
+  });
+
   it('sem IndexedDB, ou com ele falhando (modo privado), cai para a memória sem erro', async () => {
     expect((await abrirArmazem(undefined)).persistente).toBe(false);
     expect((await abrirArmazem(fabricaFalsa({ falhaAoAbrir: true }).fabrica)).persistente).toBe(false);

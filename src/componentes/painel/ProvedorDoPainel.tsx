@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { criarClienteApi } from '@/lib/painel/api';
-import { abrirArmazem } from '@/lib/painel/armazem';
+import { abrirArmazem, criarArmazemEmMemoria } from '@/lib/painel/armazem';
 import { criarCentral, INSTANTANEO_INICIAL, type Central, type Instantaneo } from '@/lib/painel/central';
 import { criarMemoriaDoNavegador } from '@/lib/painel/memoria';
 
@@ -15,12 +15,15 @@ export function ProvedorDoPainel({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let ativo = true;
-    void abrirArmazem().then((armazem) => {
-      if (!ativo) return;
-      const nova = criarCentral({ api: criarClienteApi(), armazem, memoria: criarMemoriaDoNavegador() });
-      setCentral(nova);
-      void nova.iniciar();
-    });
+    // Mesmo que o armazém falhe de um jeito que ninguém previu, o painel abre (com o rascunho só em memória).
+    void abrirArmazem()
+      .catch(() => criarArmazemEmMemoria())
+      .then((armazem) => {
+        if (!ativo) return;
+        const nova = criarCentral({ api: criarClienteApi(), armazem, memoria: criarMemoriaDoNavegador() });
+        setCentral(nova);
+        void nova.iniciar();
+      });
     return () => {
       ativo = false;
     };
