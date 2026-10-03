@@ -63,3 +63,10 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 }
 
 afterEach(() => cleanup());
+
+// O jsdom não implementa URL.createObjectURL (o painel mostra as fotos novas, ainda não publicadas, por ele).
+if (typeof URL.createObjectURL !== 'function') {
+  let contador = 0;
+  URL.createObjectURL = () => `blob:teste-${(contador += 1)}`;
+  URL.revokeObjectURL = () => {};
+}
