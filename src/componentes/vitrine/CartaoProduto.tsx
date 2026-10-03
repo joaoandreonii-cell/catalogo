@@ -7,9 +7,9 @@ import { AmostrasCor } from './AmostrasCor';
 import { Foto } from './Foto';
 
 type Props = { produto: Produto; categoriaNome: string; cores: Cor[]; nivelTitulo?: 2 | 3 };
-type Informacao = { rotulo: string; valor: ReactNode };
+export type Informacao = { rotulo: string; valor: ReactNode };
 
-function informacoes(produto: Produto, cores: Cor[]): Informacao[] {
+export function informacoesDoCartao(produto: Produto, cores: Cor[]): Informacao[] {
   if (!produto.grade.principal) {
     return produto.ficha.slice(0, 2).map((item) => ({ rotulo: item.rotulo, valor: item.valor }));
   }
@@ -24,7 +24,7 @@ function informacoes(produto: Produto, cores: Cor[]): Informacao[] {
 export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }: Props) {
   const Titulo = nivelTitulo === 2 ? 'h2' : 'h3';
   const foto = produto.fotos[0];
-  const lista = informacoes(produto, cores);
+  const lista = informacoesDoCartao(produto, cores);
   const temGrade = produto.grade.principal !== null;
   return (
     <article className="relative flex h-full flex-col bg-cartao p-3 sm:p-4">

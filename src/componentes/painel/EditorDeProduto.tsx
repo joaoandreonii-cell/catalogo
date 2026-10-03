@@ -11,6 +11,7 @@ import { SecaoBasico } from './SecaoBasico';
 import { SecaoFicha } from './SecaoFicha';
 import { SecaoFotos } from './SecaoFotos';
 import { SecaoGrade } from './SecaoGrade';
+import { PreVisualizacaoLateral } from './PreVisualizacao';
 import { SecaoPdf, SecaoRevisao } from './SecaoPdfERevisao';
 
 /** O editor de um produto (spec §9.3), em `/admin/produto?id=<id>`. Cada alteração vai para o rascunho na hora. */
@@ -42,22 +43,25 @@ export function EditorDeProduto({ reduzirFoto }: { reduzirFoto?: (arquivo: Blob)
   const secao = { produto, conteudo, alterar };
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-6">
-      <div>
-        <Link href="/admin" className="font-mono text-xs uppercase text-marinho hover:underline">
-          ← Produtos
-        </Link>
-        <h1 className="texto-secao mt-1 text-3xl text-marinho [overflow-wrap:anywhere]">{produto.nome || 'Produto sem nome'}</h1>
-        <p className="mt-1 font-mono text-[11px] uppercase text-cinza">
-          Id: {produto.id} (não muda) · As alterações ficam no rascunho na hora e só vão para o site quando você publica.
-        </p>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
+        <div>
+          <Link href="/admin" className="font-mono text-xs uppercase text-marinho hover:underline">
+            ← Produtos
+          </Link>
+          <h1 className="texto-secao mt-1 text-3xl text-marinho [overflow-wrap:anywhere]">{produto.nome || 'Produto sem nome'}</h1>
+          <p className="mt-1 font-mono text-[11px] uppercase text-cinza">
+            Id: {produto.id} (não muda) · As alterações ficam no rascunho na hora e só vão para o site quando você publica.
+          </p>
+        </div>
+        <SecaoBasico {...secao} />
+        <SecaoFotos {...secao} reduzir={reduzirFoto} />
+        <SecaoFicha {...secao} />
+        <SecaoGrade {...secao} />
+        <SecaoPdf {...secao} />
+        <SecaoRevisao {...secao} />
       </div>
-      <SecaoBasico {...secao} />
-      <SecaoFotos {...secao} reduzir={reduzirFoto} />
-      <SecaoFicha {...secao} />
-      <SecaoGrade {...secao} />
-      <SecaoPdf {...secao} />
-      <SecaoRevisao {...secao} />
+      <PreVisualizacaoLateral produto={produto} conteudo={conteudo} />
     </div>
   );
 }
