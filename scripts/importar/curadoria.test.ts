@@ -77,10 +77,10 @@ describe('curadoria', () => {
   });
 });
 
-describe('content/ commitado', () => {
-  // Vale enquanto content/ só muda pela importação. Quando o painel (fase 5) passar a editar content/, este teste sai.
+describe('conteúdo inicial importado (cópia fixa em scripts/fixtures)', () => {
+  // O `content/` de hoje muda pelo painel; a cópia fixa é o que a importação gerou e é ela que tem de bater com a curadoria.
   it('bate com a curadoria: textos, fichas, grades, pontos e marcadores', () => {
-    const { conteudo, problemas } = lerConteudo(path.resolve('content'));
+    const { conteudo, problemas } = lerConteudo(path.resolve('scripts/fixtures/conteudo-inicial'));
     expect(problemas.filter((p) => p.nivel === 'erro')).toEqual([]);
     const { config, linhas, categorias, cores, produtos } = conteudo!;
     expect({ config, linhas, categorias, cores }).toEqual({

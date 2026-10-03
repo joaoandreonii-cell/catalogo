@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cintos-carpinteiro",
+    "linha": "profissional",
+    "nome": "Cintos para Carpinteiro",
+    "ordem": 1
+  },
+  {
+    "id": "cintos-eletricista",
+    "linha": "profissional",
+    "nome": "Cintos para Eletricista",
+    "ordem": 2
+  },
+  {
+    "id": "bainhas",
+    "linha": "profissional",
+    "nome": "Bainhas para Facão",
+    "ordem": 3
+  },
+  {
+    "id": "coleiras",
+    "linha": "pet",
+    "nome": "Coleiras",
+    "ordem": 1
+  }
+]

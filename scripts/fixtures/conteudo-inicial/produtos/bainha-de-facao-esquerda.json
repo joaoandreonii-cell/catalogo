@@ -1,0 +1,82 @@
+{
+  "id": "bainha-de-facao-esquerda",
+  "nome": "Bainha para Facão em Couro · Esquerda",
+  "linha": "profissional",
+  "categoria": "bainhas",
+  "ordem": 20,
+  "ativo": true,
+  "ref": "23",
+  "resumo": "Bainha do lado esquerdo em couro atanado natural para facão para mato, com suporte móvel para a cinta.",
+  "descricao": "Bainha para facão confeccionada em couro atanado (curtido em tanino) Natural (sem tingimento). Apropriada para Facão para Mato marca Tramontina, Também serve para facões de outros fabricantes que tenham a lâmina com formato semelhante e dimensões aproximadas .É confeccionada em couro atanado natural com espessura aproximada de 2,5mm e costurada lateralmente com linha resistente, trazendo durabilidade e segurança. Possui um prático suporte móvel, o que permite a sua remoção da cintura sem que seja necessário desafivelar a cinta.\nFacões Compatíveis:\n10\" - Tramontina ref. 26600010/26620010\n12\" - Tramontina ref. 26600012/26620012\n14\" - Tramontina ref. 26600014/26620014\n16\" - Tramontina ref. 26600016/26620016\n18\" - Tramontina ref. 26600018/26620018\n20\" - Tramontina ref. 26600020/26620020\n\nCaracterísticas:\nConfeccionada em couro de ótima qualidade sem cortes ou ranhuras;\nCosturada com linha sintética de alta resistência inclusive a umidade;\nDesenhada para acomodar o facão sem que o fio da lâmina encoste na bainha;\nDesenho anatômico combina estilo e funcionalidade.\nBenefícios:\nProtege o facão da umidade e impactos evitando danos ao mesmo;\nSendo o Couro material de grande durabilidade e resistência, aumentará a vida útil do facão;\nFacilidade e segurança no transporte e armazenamento evitando acidentes indesejáveis:\nO suporte de fixação permite que a bainha seja fixada ao cinto com segurança, rapidez e praticidade;\nA bainha de couro natural adiciona um toque de sofisticação ao seu equipamento.\nCuidados:\nLimpe com um pano levemente umedecido;\nPara reidratar use produto específico para couro, como cera (pasta) para calçados, óleo ou similar;\nGuarde em local seco e arejado.",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Atanado natural (curtido em tanino, sem tingimento)"
+    },
+    {
+      "rotulo": "Espessura",
+      "valor": "~2,5 mm"
+    },
+    {
+      "rotulo": "Costura",
+      "valor": "Lateral, com linha sintética resistente à umidade"
+    },
+    {
+      "rotulo": "Fixação",
+      "valor": "Suporte móvel, removível sem desafivelar a cinta"
+    },
+    {
+      "rotulo": "Compatibilidade",
+      "valor": "Facão para mato Tramontina de 10\" a 20\""
+    },
+    {
+      "rotulo": "Lado",
+      "valor": "Esquerdo"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "bainha-de-facao-esquerda-053eb041.jpg",
+      "alt": "Bainha para Facão em Couro · Esquerda",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho do facão",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "10",
+          "rotulo": "10\""
+        },
+        {
+          "id": "12",
+          "rotulo": "12\""
+        },
+        {
+          "id": "14",
+          "rotulo": "14\""
+        },
+        {
+          "id": "16",
+          "rotulo": "16\""
+        },
+        {
+          "id": "18",
+          "rotulo": "18\""
+        },
+        {
+          "id": "20",
+          "rotulo": "20\""
+        }
+      ]
+    },
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "referencia"
+  ]
+}

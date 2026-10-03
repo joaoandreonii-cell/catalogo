@@ -1,0 +1,18 @@
+{
+  "loja": {
+    "nome": "Real Acessórios",
+    "fundacao": 1988,
+    "whatsapp": "554935552636",
+    "telefone": "(49) 3555-2636",
+    "email": "atendimento@realacessoriosloja.com.br",
+    "endereco": "Rua Fortunato Melotto, 297 - Sub-Solo - Capinzal/SC - CEP 89665-000",
+    "instagram": "https://www.instagram.com/realacessorios.sc/",
+    "facebook": "https://www.facebook.com/realacessorios.sc"
+  },
+  "catalogo": {
+    "edicao": "2026",
+    "titulo": "Feito para o trabalho.",
+    "subtitulo": "Equipamentos em couro para quem constrói, cuida e produz. Fabricação própria em Capinzal/SC desde 1988.",
+    "destaqueInicio": "cinto-para-carpinteiro-couro-cromo-e-polipropileno"
+  }
+}
