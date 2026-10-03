@@ -10,6 +10,7 @@ import { useCentral, usePainel } from './ProvedorDoPainel';
 import { SecaoBasico } from './SecaoBasico';
 import { SecaoFicha } from './SecaoFicha';
 import { SecaoFotos } from './SecaoFotos';
+import { SecaoGrade } from './SecaoGrade';
 import { SecaoPdf, SecaoRevisao } from './SecaoPdfERevisao';
 
 /** O editor de um produto (spec §9.3), em `/admin/produto?id=<id>`. Cada alteração vai para o rascunho na hora. */
@@ -54,6 +55,7 @@ export function EditorDeProduto({ reduzirFoto }: { reduzirFoto?: (arquivo: Blob)
       <SecaoBasico {...secao} />
       <SecaoFotos {...secao} reduzir={reduzirFoto} />
       <SecaoFicha {...secao} />
+      <SecaoGrade {...secao} />
       <SecaoPdf {...secao} />
       <SecaoRevisao {...secao} />
     </div>
