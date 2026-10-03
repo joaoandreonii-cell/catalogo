@@ -64,6 +64,28 @@ describe('central do painel', () => {
     });
   });
 
+  describe('catálogo publicado que nem lê (JSON quebrado)', () => {
+    it('o painel não vira um erro sem saída: entra em "conteudo-invalido", para o histórico poder voltar a uma versão boa', async () => {
+      const arquivos = arquivosDoRepositorioDeTeste();
+      arquivos['content/produtos/coleira-teste.json'] = '{ isto nao e json';
+      const { central } = await montar({ arquivos });
+      await central.iniciar();
+      const e = central.obter();
+      expect(e.fase).toBe('conteudo-invalido');
+      expect(e.base).toBeNull();
+      expect(e.problemasDoCatalogo).toEqual([{ nivel: 'erro', caminho: '', mensagem: 'content/produtos/coleira-teste.json não é um JSON válido.' }]);
+    });
+
+    it('um erro do servidor que não é de conteúdo continua sendo "erro" (com "tentar de novo")', async () => {
+      const s = await criarServidorDeTeste();
+      await s.entrar();
+      const api = { ...s.api, estado: () => Promise.reject(new ErroDaApi(502, 'github-indisponivel', 'O GitHub não respondeu. Tente de novo.')) };
+      const central = criarCentral({ api, armazem: criarArmazemEmMemoria(), atrasoDaGravacaoMs: 0 });
+      await central.iniciar();
+      expect(central.obter()).toMatchObject({ fase: 'erro', repetivel: true });
+    });
+  });
+
   describe('editar e guardar', () => {
     it('cada edição atualiza o conteúdo e o contador, e o rascunho vai para o armazém numa gravação só', async () => {
       const { central, armazem, gravar } = await montar();

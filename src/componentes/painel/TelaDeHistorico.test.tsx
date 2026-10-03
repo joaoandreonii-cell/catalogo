@@ -145,6 +145,8 @@ describe('TelaDeHistorico', () => {
     expect(await screen.findByText('No ar ✓ (site e PDFs atualizados)')).toBeInTheDocument();
     expect(servidor.github.texto('content/produtos/coleira-teste.json')).toContain('"nome": "Coleira Teste"');
     expect(servidor.github.historico()[1].sha).not.toBe(boa);
+    // Voltando a uma versão boa, o painel reabre sozinho (não fica preso no aviso de catálogo inválido).
+    expect(central.obter().fase).toBe('pronto');
   });
 
   it('repositório sem publicações', async () => {

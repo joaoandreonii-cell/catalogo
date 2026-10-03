@@ -363,6 +363,75 @@ describe('restaurar', () => {
   });
 });
 
+describe('restaurar a partir de um catálogo publicado inválido', () => {
+  it('depois de voltar a uma versão boa, o painel reabre sozinho (não fica preso no aviso de catálogo inválido)', async () => {
+    const s = await criarServidorDeTeste();
+    await s.entrar();
+    const boa = s.github.cabeca();
+    s.github.commitExterno({ 'content/produtos/coleira-teste.json': JSON.stringify({ id: 'coleira-teste', nome: '' }) }, 'Painel: estragou');
+    const central = criarCentral({
+      api: s.api,
+      armazem: criarArmazemEmMemoria(),
+      atrasoDaGravacaoMs: 0,
+      acompanhamento: { intervaloMs: 10, limiteMs: 600_000, relogioMs: () => Date.now(), esperar: async () => void (s.versaoNoAr.commit = s.github.cabeca()) },
+    });
+    await central.iniciar();
+    expect(central.obter().fase).toBe('conteudo-invalido');
+    expect(await central.restaurar(boa)).toMatchObject({ tipo: 'ok' });
+    expect(central.obter()).toMatchObject({ fase: 'pronto', problemasDoCatalogo: [] });
+    expect(central.obter().conteudo?.produtos.find((p) => p.id === 'coleira-teste')?.nome).toBe('Coleira Teste');
+    await aguardarFase(central, 'no-ar');
+  });
+
+  it('recarregar a página no meio da espera, ainda com o catálogo inválido, retoma o "Publicando…"', async () => {
+    const s = await criarServidorDeTeste();
+    await s.entrar();
+    const sha = s.github.commitExterno({ 'content/produtos/coleira-teste.json': JSON.stringify({ id: 'coleira-teste', nome: '' }) }, 'Painel: estragou');
+    const central = criarCentral({
+      api: s.api,
+      armazem: criarArmazemEmMemoria(),
+      memoria: criarMemoriaEmMemoria({ sha, tipo: 'restauracao', desde: 1_000_000 }),
+      atrasoDaGravacaoMs: 0,
+      acompanhamento: { intervaloMs: 10, limiteMs: 600_000, relogioMs: () => 1_000_000, esperar: async () => void (s.versaoNoAr.commit = sha) },
+    });
+    await central.iniciar();
+    expect(central.obter().fase).toBe('conteudo-invalido');
+    await aguardarFase(central, 'no-ar');
+  });
+});
+
+describe('a base nova depois de publicar', () => {
+  it('o diálogo só passa a "aguardando" (com "Fechar") depois de a base publicada chegar: nada de editar sobre a base velha', async () => {
+    const { s, central } = await montar();
+    editarColeira(central, 'Nome Publicado');
+    const original = s.api.estado.bind(s.api);
+    let liberar!: () => void;
+    vi.spyOn(s.api, 'estado').mockImplementation(() => new Promise((resolver) => (liberar = () => resolver(original()))));
+    const publicacao = central.publicar();
+    await vi.waitFor(() => expect(liberar).toBeTypeOf('function'));
+    expect(central.obter().publicacao.fase).toBe('publicando');
+    liberar();
+    expect(await publicacao).toMatchObject({ tipo: 'ok' });
+    expect(central.obter().publicacao.fase).toMatch(/aguardando|no-ar/);
+    expect(central.obter().base?.sha).toBe(s.github.cabeca());
+    expect(central.obter().conteudo?.produtos.find((p) => p.id === 'coleira-teste')?.nome).toBe('Nome Publicado');
+    expect(central.obter().precisaRecarregar).toBe(false);
+  });
+
+  it('se a base nova não chega (sem rede logo depois do commit), a tela avisa em vez de mostrar o catálogo antigo em silêncio, e recarregar resolve', async () => {
+    const { s, central } = await montar();
+    editarColeira(central, 'Nome Publicado');
+    const consulta = vi.spyOn(s.api, 'estado').mockRejectedValue(new ErroDaApi(0, 'rede', 'Sem conexão'));
+    expect(await central.publicar()).toMatchObject({ tipo: 'ok' });
+    expect(central.obter().precisaRecarregar).toBe(true);
+    expect(central.obter().conteudo?.produtos.find((p) => p.id === 'coleira-teste')?.nome).toBe('Coleira Teste');
+    consulta.mockRestore();
+    await central.iniciar();
+    expect(central.obter().precisaRecarregar).toBe(false);
+    expect(central.obter().conteudo?.produtos.find((p) => p.id === 'coleira-teste')?.nome).toBe('Nome Publicado');
+  });
+});
+
 describe('arquivos globais', () => {
   it('publicar uma alteração de cores grava cores.json', async () => {
     const { s, central } = await montar();

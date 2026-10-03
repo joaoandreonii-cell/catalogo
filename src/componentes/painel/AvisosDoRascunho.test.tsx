@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { ErroDaApi } from '@/lib/painel/api';
 import { criarArmazemEmMemoria } from '@/lib/painel/armazem';
 import { definirProduto } from '@/lib/painel/rascunho';
 import type { ServidorDeTeste } from '@/lib/painel/teste-painel';
@@ -76,6 +77,24 @@ describe('AvisosDoRascunho', () => {
     act(() => central.editar((r, base) => definirProduto(r, base, { ...base.conteudo.produtos[0], nome: 'Outro' })));
     await act(() => central.salvarAgora());
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível guardar o rascunho neste navegador.');
+  });
+
+  it('se o catálogo novo não pôde ser lido depois de publicar, avisa e oferece "Recarregar o catálogo"', async () => {
+    const painel = await renderizarNoPainel(<AvisosDoRascunho />);
+    const { central, servidor } = painel;
+    const coleira = central.obter().base!.conteudo.produtos.find((p) => p.id === 'coleira-teste')!;
+    act(() => central.editar((r, base) => definirProduto(r, base, { ...coleira, nome: 'Nome Publicado' })));
+    const consulta = vi.spyOn(servidor.api, 'estado').mockRejectedValue(new ErroDaApi(0, 'rede', 'Sem conexão'));
+    await act(async () => {
+      await central.publicar();
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('A publicação foi feita, mas não deu para atualizar esta tela. O que aparece pode ser o catálogo de antes.');
+    consulta.mockRestore();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Recarregar o catálogo' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(central.obter().conteudo?.produtos.find((p) => p.id === 'coleira-teste')?.nome).toBe('Nome Publicado');
   });
 
   it('o catálogo publicado mudou em outro arquivo: aviso, sem conflito, e "Entendi" fecha', async () => {

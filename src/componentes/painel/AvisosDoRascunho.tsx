@@ -35,6 +35,14 @@ export function AvisosDoRascunho() {
           Não foi possível guardar o rascunho neste navegador. Publique o que já fez antes de fechar a página.
         </p>
       )}
+      {painel.precisaRecarregar && (
+        <div role="alert" className={`${ERRO} flex flex-wrap items-center justify-between gap-3`}>
+          <p>A publicação foi feita, mas não deu para atualizar esta tela. O que aparece pode ser o catálogo de antes.</p>
+          <button type="button" onClick={() => void central.iniciar()} className={BOTAO_PRIMARIO}>
+            Recarregar o catálogo
+          </button>
+        </div>
+      )}
       {painel.desatualizado && (
         <div role="status" className={`${AVISO} flex flex-wrap items-center justify-between gap-3`}>
           <p>O catálogo publicado mudou desde o início deste rascunho. O que você não mexeu já está atualizado.</p>

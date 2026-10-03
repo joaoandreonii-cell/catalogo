@@ -53,7 +53,8 @@ function CatalogoInvalido() {
       <ul className="mt-3 list-disc pl-5 font-mono text-xs">
         {erros.map((p, i) => (
           <li key={i}>
-            {p.caminho}: {p.mensagem}
+            {p.caminho ? `${p.caminho}: ` : ''}
+            {p.mensagem}
           </li>
         ))}
       </ul>

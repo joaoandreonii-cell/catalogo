@@ -49,6 +49,8 @@ export type Instantaneo = {
   persistente: boolean;
   /** `false` quando a última gravação do rascunho falhou. */
   salvo: boolean;
+  /** Depois de publicar (ou restaurar), não deu para ler o catálogo novo: o que a tela mostra pode ser o de antes. Recarregar resolve. */
+  precisaRecarregar: boolean;
   publicacao: EstadoPublicacao;
 };
 
@@ -114,6 +116,7 @@ export const INSTANTANEO_INICIAL: Instantaneo = {
   jaPublicados: [],
   persistente: true,
   salvo: true,
+  precisaRecarregar: false,
   publicacao: { fase: 'ociosa' },
 };
 
@@ -204,10 +207,18 @@ export function criarCentral({
     } catch (e) {
       if (e instanceof ErroDaApi && e.sessaoExpirada) return definir({ fase: 'sem-sessao' });
       const erro = e instanceof ErroDaApi ? e : null;
+      // Um JSON quebrado (ou que falta) no repositório é um catálogo inválido como outro qualquer: o histórico continua abrindo.
+      if (erro?.codigo === 'conteudo-invalido') {
+        definir({ fase: 'conteudo-invalido', base: null, rascunho: null, conteudo: null, problemasDoCatalogo: [{ nivel: 'erro', caminho: '', mensagem: erro.message }] });
+        return retomarEspera();
+      }
       return definir({ fase: 'erro', mensagemDeErro: erro?.message ?? 'Não foi possível abrir o painel. Tente de novo.', repetivel: erro?.repetivel ?? true });
     }
     const { base, problemas } = lerBase(bruto);
-    if (!base) return definir({ fase: 'conteudo-invalido', problemasDoCatalogo: problemas });
+    if (!base) {
+      definir({ fase: 'conteudo-invalido', problemasDoCatalogo: problemas, precisaRecarregar: false });
+      return retomarEspera();
+    }
 
     let guardado: Rascunho | null = null;
     try {
@@ -223,6 +234,8 @@ export function criarCentral({
       desatualizado: reconciliado?.desatualizado ?? false,
       jaPublicados: reconciliado?.jaPublicados ?? [],
       persistente: armazem.persistente,
+      precisaRecarregar: false,
+      problemasDoCatalogo: [],
     });
     guardarSeMudou(guardado, rascunho);
     retomarEspera();
@@ -278,15 +291,31 @@ export function criarCentral({
     if (emCurso && estado.publicacao.fase === 'ociosa') aguardarSite(emCurso.sha, emCurso.tipo, emCurso.desde);
   }
 
-  /** O commit entrou: o rascunho some (spec §9.5, passo 4) e começa a espera pelo site. */
+  /**
+   * Depois de um commit, traz o catálogo publicado de agora para a tela, antes de liberar a edição (a fase segue "publicando", com o
+   * diálogo bloqueado): uma edição feita sobre a base velha viraria um falso conflito da pessoa consigo mesma. Tenta até 3 vezes; se
+   * nenhuma consulta funcionar, `precisaRecarregar` avisa a tela em vez de deixá-la mostrar o catálogo de antes em silêncio.
+   */
+  async function trazerABaseNova(sha: string): Promise<void> {
+    let consultou = false;
+    for (let tentativa = 0; tentativa < 3 && !(consultou && estado.base?.sha === sha); tentativa += 1) {
+      if (await recarregar()) consultou = true;
+    }
+    definir({ precisaRecarregar: !consultou });
+  }
+
+  /** O commit entrou: o rascunho some (spec §9.5, passo 4), a base nova chega e começa a espera pelo site. */
   async function concluir(sha: string): Promise<ResultadoDaPublicacao> {
     const { base } = estado;
     if (base) definirRascunho(rascunhoVazio(base, agora()), base, { conflitos: [], desatualizado: false, jaPublicados: [] });
     fotosEnviadas.clear();
     agendarGravacao();
     await salvarAgora();
-    aguardarSite(sha, 'publicacao', acompanhamento.relogioMs());
-    await recarregar();
+    const desde = acompanhamento.relogioMs();
+    // Se a página for recarregada agora, a espera retoma: o commit já entrou.
+    memoria.gravar({ sha, tipo: 'publicacao', desde });
+    await trazerABaseNova(sha);
+    aguardarSite(sha, 'publicacao', desde);
     return { tipo: 'ok', sha };
   }
 
@@ -356,8 +385,12 @@ export function criarCentral({
     definir({ publicacao: { fase: 'publicando' } });
     try {
       const novo = await api.restaurar(sha);
-      aguardarSite(novo, 'restauracao', acompanhamento.relogioMs());
-      await recarregar();
+      const desde = acompanhamento.relogioMs();
+      memoria.gravar({ sha: novo, tipo: 'restauracao', desde });
+      // Vindo de um catálogo inválido (o caso em que a restauração mais serve), não há base nem rascunho para recarregar: o painel abre de novo.
+      if (estado.fase === 'conteudo-invalido') await iniciar();
+      else await trazerABaseNova(novo);
+      aguardarSite(novo, 'restauracao', desde);
       return { tipo: 'ok', sha: novo };
     } catch (e) {
       if (e instanceof ErroDaApi && e.sessaoExpirada) return emSessaoExpirada();
