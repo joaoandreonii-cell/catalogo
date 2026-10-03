@@ -1,0 +1,94 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { SENHA_DO_PAINEL } from '../apoio';
+import { entrarNoPainel, ipDeTeste } from './apoio-telas';
+
+test.use({ extraHTTPHeaders: ipDeTeste(11) });
+
+const TELAS = [
+  { caminho: '/admin', titulo: 'Produtos' },
+  { caminho: '/admin/produto?id=coleira-dupla-de-polipropileno', titulo: 'Coleira Dupla de Polipropileno' },
+  { caminho: '/admin/linhas', titulo: 'Linhas e categorias' },
+  { caminho: '/admin/cores', titulo: 'Cores' },
+  { caminho: '/admin/configuracoes', titulo: 'Configurações' },
+  { caminho: '/admin/historico', titulo: 'Histórico' },
+];
+
+test.describe('o painel não herda o molde do site', () => {
+  test('a tela de entrada não tem cabeçalho, aviso do pedido nem rodapé do site, e pede para não ser indexada', async ({ page }) => {
+    await page.goto('/admin/entrar');
+    await expect(page.getByRole('heading', { name: /Painel|Entrar/ }).first()).toBeVisible();
+    await expect(page.getByRole('banner')).toHaveCount(0);
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Catálogo completo|PDF/i })).toHaveCount(0);
+    await expect(page.getByText(/itens? no pedido/i)).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  });
+
+  test('o site público continua com o molde dele', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
+  });
+
+  test('uma página que não existe continua com o molde do site', async ({ page }) => {
+    await page.goto('/nao-existe-mesmo');
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+  });
+});
+
+test.describe('entrar', () => {
+  test('a senha errada avisa e não entra; a certa leva para a lista de produtos', async ({ page }) => {
+    await page.goto('/admin/entrar');
+    await page.getByLabel('Senha').fill('senha-errada');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.locator('#erro-de-entrada')).toContainText('Senha incorreta');
+    await expect(page).toHaveURL(/\/admin\/entrar/);
+    await page.getByLabel('Senha').fill(SENHA_DO_PAINEL);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.getByRole('heading', { name: 'Produtos', level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test('abrir uma tela de dentro sem sessão leva para a entrada e, depois de entrar, volta para ela', async ({ page }) => {
+    await page.goto('/admin/linhas');
+    await expect(page).toHaveURL(/\/admin\/entrar\?voltar=%2Fadmin%2Flinhas/);
+    await page.getByLabel('Senha').fill(SENHA_DO_PAINEL);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.getByRole('heading', { name: 'Linhas e categorias', level: 1 })).toBeVisible();
+  });
+
+  test('sair volta para a entrada, e a lista deixa de abrir', async ({ page }) => {
+    await entrarNoPainel(page);
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/\/admin\/entrar/);
+    await page.goto('/admin/cores');
+    await expect(page).toHaveURL(/\/admin\/entrar/);
+  });
+});
+
+test.describe('acessibilidade e celular', () => {
+  test('a tela de entrada não tem violações do axe', async ({ page }) => {
+    await page.goto('/admin/entrar');
+    await expect(page.getByLabel('Senha')).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  for (const tela of TELAS) {
+    test(`${tela.caminho}: sem violações do axe`, async ({ page }) => {
+      await entrarNoPainel(page, tela.caminho);
+      await expect(page.getByRole('heading', { name: tela.titulo, level: 1 })).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+
+    test(`${tela.caminho}: em 320 px não rola para os lados`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await entrarNoPainel(page, tela.caminho);
+      await expect(page.getByRole('heading', { name: tela.titulo, level: 1 })).toBeVisible();
+      const medidas = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: document.documentElement.clientWidth }));
+      expect(medidas.rolagem).toBeLessThanOrEqual(medidas.janela);
+    });
+  }
+});
