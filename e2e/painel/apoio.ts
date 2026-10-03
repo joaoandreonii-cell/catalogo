@@ -5,6 +5,8 @@ import type { Conteudo } from '../../src/lib/conteudo/esquemas';
 /** Valores de mentira do servidor local do painel (`npm run painel:local`), usados só nos testes. */
 export const SENHA_DO_PAINEL = 'senha-de-teste-do-painel';
 export const URL_DO_PAINEL = 'http://127.0.0.1:4175';
+/** Um segundo servidor local só para os testes das telas (e2e/painel/telas): o repositório de mentira deles não se mistura com o da API. */
+export const URL_DAS_TELAS = 'http://127.0.0.1:4176';
 
 type ArquivosDoSimulador = { sha: string; arquivos: Record<string, string>; historico: { sha: string; mensagem: string }[] };
 

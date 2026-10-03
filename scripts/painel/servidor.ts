@@ -19,7 +19,7 @@ export type OpcoesDoServidor = {
   arquivos: ArquivosIniciais;
   /** Quanto o "build" demora para colocar uma publicação no ar em `/versao.json`. */
   atrasoDoBuildMs?: number;
-  /** Liga `/__teste/*` (ver o que há no repositório de mentira e simular um commit de outra pessoa). */
+  /** Liga `/__teste/*` (ver o que há no repositório de mentira, baixar um arquivo dele e simular um commit de outra pessoa). */
   rotasDeTeste?: boolean;
 };
 
@@ -100,6 +100,12 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
           arquivos: Object.fromEntries(Object.entries(github.arquivos()).map(([caminho, dados]) => [caminho, texto(dados)])),
           historico: github.historico(),
         });
+      }
+      if (rotasDeTeste && pathname === '/__teste/arquivo') {
+        // Os bytes de um arquivo do repositório de mentira, como estão na branch agora (para o teste abrir a foto publicada).
+        const dados = github.arquivos()[new URL(req.url ?? '/', 'http://localhost').searchParams.get('caminho') ?? ''];
+        if (!dados) return void res.writeHead(404).end();
+        return void res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }).end(Buffer.from(dados));
       }
       if (rotasDeTeste && pathname === '/__teste/commit-externo' && req.method === 'POST') {
         const corpo = (await new Response(Readable.toWeb(req) as ReadableStream<Uint8Array>).json()) as { alteracoes: Record<string, string | null>; mensagem?: string };

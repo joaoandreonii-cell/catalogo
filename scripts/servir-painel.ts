@@ -9,6 +9,7 @@ import { iniciarServidorDoPainel } from './painel/servidor';
  *   PAINEL_SENHA=<senha> npm run painel:local          (porta 4175)
  *   PAINEL_ATRASO_BUILD_MS   quanto o "build" demora para atualizar /versao.json (padrão 0)
  *   PAINEL_ROTAS_DE_TESTE=1  liga /__teste/* (usado pelos testes ponta a ponta)
+ *   PAINEL_CONTEUDO          a pasta de onde o GitHub de mentira parte (padrão: content/)
  */
 const senha = process.env.PAINEL_SENHA;
 if (!senha) {
@@ -22,7 +23,7 @@ const servidor = await iniciarServidorDoPainel({
   raiz,
   porta,
   senha,
-  arquivos: arquivosDoDisco(path.resolve('content')),
+  arquivos: arquivosDoDisco(path.resolve(process.env.PAINEL_CONTEUDO ?? 'content')),
   atrasoDoBuildMs: Number(process.env.PAINEL_ATRASO_BUILD_MS ?? 0),
   rotasDeTeste: process.env.PAINEL_ROTAS_DE_TESTE === '1',
 });

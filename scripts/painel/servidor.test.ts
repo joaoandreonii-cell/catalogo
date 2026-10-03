@@ -118,6 +118,22 @@ describe('servidor local do painel', () => {
     expect((await fetch(`${url}/__teste/arquivos`)).status).toBe(404);
   });
 
+  it('/__teste/arquivo entrega os bytes de um arquivo do repositório, sem cache, e 404 para o que não existe', async () => {
+    const { url, github } = await subir({ rotasDeTeste: true });
+    const caminho = 'content/fotos/cinto-teste-11111111.jpg';
+    const resposta = await fetch(`${url}/__teste/arquivo?caminho=${encodeURIComponent(caminho)}`);
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('cache-control')).toBe('no-store');
+    expect([...new Uint8Array(await resposta.arrayBuffer())]).toEqual([...github.arquivos()[caminho]]);
+    expect((await fetch(`${url}/__teste/arquivo?caminho=content/fotos/nao-existe.jpg`)).status).toBe(404);
+    expect((await fetch(`${url}/__teste/arquivo`)).status).toBe(404);
+  });
+
+  it('/__teste/arquivo também fica desligada por padrão', async () => {
+    const { url } = await subir();
+    expect((await fetch(`${url}/__teste/arquivo?caminho=content/config.json`)).status).toBe(404);
+  });
+
   it('com /__teste ligadas, mostram os arquivos e simulam um commit de outra pessoa', async () => {
     const { url, github } = await subir({ rotasDeTeste: true });
     const antes = (await (await fetch(`${url}/__teste/arquivos`)).json()) as { sha: string; arquivos: Record<string, string> };
