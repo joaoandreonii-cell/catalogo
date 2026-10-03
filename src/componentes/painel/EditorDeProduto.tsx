@@ -3,15 +3,17 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { definirProduto, produtoAtual } from '@/lib/painel/rascunho';
+import type { FotoReduzida } from '@/lib/painel/fotos';
 import type { Produto } from '@/lib/conteudo/esquemas';
 import { BOTAO_SECUNDARIO, ERRO } from './classes';
 import { useCentral, usePainel } from './ProvedorDoPainel';
 import { SecaoBasico } from './SecaoBasico';
 import { SecaoFicha } from './SecaoFicha';
+import { SecaoFotos } from './SecaoFotos';
 import { SecaoPdf, SecaoRevisao } from './SecaoPdfERevisao';
 
 /** O editor de um produto (spec §9.3), em `/admin/produto?id=<id>`. Cada alteração vai para o rascunho na hora. */
-export function EditorDeProduto() {
+export function EditorDeProduto({ reduzirFoto }: { reduzirFoto?: (arquivo: Blob) => Promise<FotoReduzida> } = {}) {
   const id = useSearchParams().get('id');
   const { conteudo } = usePainel();
   const central = useCentral();
@@ -50,6 +52,7 @@ export function EditorDeProduto() {
         </p>
       </div>
       <SecaoBasico {...secao} />
+      <SecaoFotos {...secao} reduzir={reduzirFoto} />
       <SecaoFicha {...secao} />
       <SecaoPdf {...secao} />
       <SecaoRevisao {...secao} />
