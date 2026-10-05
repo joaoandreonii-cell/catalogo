@@ -71,6 +71,13 @@ describe('AvisosDoRascunho', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Este navegador não permite guardar o rascunho: ele se perde se você fechar a página.');
   });
 
+  it('sem armazenamento, a contagem não diz "guardada neste navegador" (não está): diz que se perde ao fechar', async () => {
+    const { central } = await renderizarNoPainel(<AvisosDoRascunho />, { armazem: criarArmazemEmMemoria() });
+    act(() => central.editar((r, base) => definirProduto(r, base, { ...base.conteudo.produtos[0], nome: 'Outro' })));
+    expect(screen.getByText('O rascunho tem 1 alteração, que se perde se você fechar a página.')).toBeInTheDocument();
+    expect(screen.queryByText(/guardada neste navegador/)).toBeNull();
+  });
+
   it('avisa quando a gravação do rascunho falhou', async () => {
     const armazem = { ...criarArmazemEmMemoria(), persistente: true, gravar: () => Promise.reject(new Error('cota cheia')) };
     const { central } = await renderizarNoPainel(<AvisosDoRascunho />, { armazem });

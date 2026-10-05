@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/componentes/marca/Logo';
 import { criarClienteApi } from '@/lib/painel/api';
 import { enderecoDeEntrada, ROTA_DE_ENTRADA, TELAS, telaDoCaminho } from '@/lib/painel/navegacao';
@@ -73,13 +73,21 @@ function Estrutura({ children }: { children: ReactNode }) {
   const parametros = useSearchParams().toString();
   const atual = parametros ? `${caminho}?${parametros}` : caminho;
   const tela = telaDoCaminho(caminho);
+  const [falhaAoSair, setFalhaAoSair] = useState(false);
 
   useEffect(() => {
     if (painel.fase === 'sem-sessao') router.replace(enderecoDeEntrada(atual));
   }, [painel.fase, atual, router]);
 
   async function sair() {
-    await criarClienteApi().logout();
+    setFalhaAoSair(false);
+    try {
+      await criarClienteApi().logout();
+    } catch {
+      // Sem resposta, o cookie da sessão continua no navegador: a pessoa precisa saber que não saiu.
+      setFalhaAoSair(true);
+      return;
+    }
     router.replace(ROTA_DE_ENTRADA);
     await central?.iniciar();
   }
@@ -137,6 +145,11 @@ function Estrutura({ children }: { children: ReactNode }) {
           </ul>
         </nav>
         <main id="conteudo-do-painel" className="min-w-0 flex-1 px-4 pb-24 pt-4 sm:px-6 md:px-0 md:pb-10 md:pt-6">
+          {falhaAoSair && (
+            <p role="alert" className={`${ERRO} mb-3`}>
+              Não foi possível sair: confira a internet e tente de novo. Enquanto isso, a sessão continua aberta neste navegador.
+            </p>
+          )}
           {painel.fase === 'pronto' || painel.fase === 'conteudo-invalido' ? <AvisosDoRascunho /> : null}
           {conteudo}
         </main>
