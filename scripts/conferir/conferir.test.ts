@@ -85,6 +85,11 @@ describe('conferirSite', () => {
     ['catálogo ainda com max-age', (s) => void (s['GET /catalogo.json'].cabecalhos = { ...JSON_, 'cache-control': 'public, max-age=60' }), 'Catálogo (catalogo.json): Cache-Control "public, max-age=60", esperado "no-cache"'],
     ['PDF completo acima de 8 MB', (s) => void (s['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'] = String(9 * 1024 * 1024)), 'PDF completo: 9,0 MB, acima dos 8 MB do critério'],
     ['fotos sem o cache longo', (s) => void (s['GET /img/coleira-0a1b2c3d-400.webp'].cabecalhos = { 'content-type': 'image/webp' }), 'Fotos guardadas por um ano: Cache-Control "(nenhum)", esperado "public, max-age=31536000, immutable"'],
+    [
+      'foto que ainda não existe com 404 guardado por um ano (a foto recém-publicada ficaria "Processando" no navegador de quem publicou)',
+      (s) => void (s['GET /img/conferencia-00000000-400.webp'] = { status: 404, cabecalhos: { ...HTML, 'cache-control': 'public, max-age=31536000, immutable' } }),
+      'Fotos guardadas por um ano: uma foto que ainda não existe respondeu 404 com Cache-Control "public, max-age=31536000, immutable": o navegador guardaria o 404 por um ano e a foto recém-publicada ficaria "Processando" até limpar o cache',
+    ],
     ['sitemap com o endereço de teste', (s) => void (s['GET /sitemap.xml'].corpo = '<urlset><url><loc>http://localhost:4173/</loc></url></urlset>'), `SITE_URL no sitemap e no robots.txt: o sitemap não cita ${BASE}/ (confira SITE_URL no build)`],
     ['API sem as Pages Functions (404 do site)', (s) => void delete s['GET /api/estado'], 'API (Pages Functions): respondeu 404 sem JSON: as Pages Functions não estão no ar (confira a pasta functions/ e o _routes.json)'],
     ['variáveis faltando', (s) => void (s['POST /api/login'] = { status: 500, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'configuracao', mensagem: 'Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.' }) }), 'Variáveis do painel na Cloudflare: Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.'],

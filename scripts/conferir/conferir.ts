@@ -86,7 +86,17 @@ const CONFERENCIAS: [string, Conferir][] = [
       const arquivo = (await catalogo()).produtos?.[0]?.foto?.arquivo;
       if (!arquivo) return ['o catálogo não tem foto para conferir'];
       const r = await pedir(urlWebp(arquivo, 400));
-      return [...status(r, 200), ...(r.status === 200 ? cache(r, IMUTAVEL) : [])];
+      // O painel pede a foto recém-publicada antes de o build terminar e recebe 404: se o 404 também saísse com o cache de um ano,
+      // o navegador de quem publicou guardaria o 404 e a foto ficaria "Processando" até limpar o cache.
+      const ausente = await pedir(urlWebp('conferencia-00000000.jpg', 400));
+      const cacheDoAusente = ausente.headers.get('cache-control') ?? '';
+      return [
+        ...status(r, 200),
+        ...(r.status === 200 ? cache(r, IMUTAVEL) : []),
+        ...(ausente.status === 404 && /immutable|max-age=[1-9]/.test(cacheDoAusente)
+          ? [`uma foto que ainda não existe respondeu 404 com Cache-Control "${cacheDoAusente}": o navegador guardaria o 404 por um ano e a foto recém-publicada ficaria "Processando" até limpar o cache`]
+          : []),
+      ];
     },
   ],
   [
