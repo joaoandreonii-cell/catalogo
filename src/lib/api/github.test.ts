@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { conteudoExemplo } from '../conteudo/exemplo';
 import type { FetchApi } from './ambiente';
-import { configGithub, criarClienteGithub, ErroGithub, erroDeGithub, viaGithub, type ConfigGithub } from './github';
+import { configGithub, criarClienteGithub, ErroGithub, erroDeGithub, linhaDoErro, viaGithub, type ConfigGithub } from './github';
 import { ErroApi } from './respostas';
 import { arquivosDeConteudo, criarGithubFalso } from './teste-github';
 
@@ -247,7 +247,9 @@ describe('erros do GitHub', () => {
   });
 
   it('as mensagens para a pessoa da loja estão em português e dizem o que fazer', () => {
-    expect(erroDeGithub(new ErroGithub('autenticacao', 401, 'x')).message).toContain('A conexão com o GitHub expirou');
+    expect(erroDeGithub(new ErroGithub('autenticacao', 401, 'x')).message).toBe(
+      'A conexão com o GitHub expirou. Avise quem cuida do site: o token do GitHub precisa ser renovado (passo a passo em docs/operacao.md).',
+    );
     expect(erroDeGithub(new ErroGithub('indisponivel', 500, 'x')).message).toContain('Tente de novo');
     expect(erroDeGithub(new ErroGithub('entrada-invalida', 422, 'x')).codigo).toBe('foto-nao-enviada');
   });
@@ -256,5 +258,50 @@ describe('erros do GitHub', () => {
     await expect(viaGithub(async () => Promise.reject(new ErroGithub('limite', 429, 'x')))).rejects.toMatchObject({ status: 503, codigo: 'github-limite' });
     await expect(viaGithub(async () => Promise.reject(new RangeError('outro')))).rejects.toBeInstanceOf(RangeError);
     await expect(viaGithub(async () => 7)).resolves.toBe(7);
+  });
+});
+
+describe('o log dos erros do GitHub (o que a Cloudflare mostra em tempo real, para calibrar as mensagens)', () => {
+  /** Roda as chamadas como a API roda (por `viaGithub`) e devolve o que foi para o log. */
+  async function logDe(chamadas: () => Promise<unknown>): Promise<string[]> {
+    const espiao = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await viaGithub(chamadas).catch(() => {});
+      return espiao.mock.calls.map((argumentos) => argumentos.join(' '));
+    } finally {
+      espiao.mockRestore();
+    }
+  }
+
+  it('uma linha com a operação, o status, o tipo e o que o GitHub disse', async () => {
+    const cliente = criarClienteGithub(CONFIG, falhaComStatus(422, { message: 'Changes must be made through a pull request.' }));
+    expect(await logDe(() => cliente.atualizarRamo('a'.repeat(40)))).toEqual([
+      'Erro do GitHub em PATCH git/refs/heads/main: HTTP 422 (branch-protegida) — Changes must be made through a pull request.',
+    ]);
+  });
+
+  it('a operação sai sem o dono, o nome do repositório e os parâmetros da URL', async () => {
+    const cliente = criarClienteGithub(CONFIG, falhaComStatus(404, { message: 'Not Found' }));
+    expect(await logDe(() => cliente.historicoDoConteudo(20))).toEqual(['Erro do GitHub em GET commits: HTTP 404 (nao-encontrado) — Not Found']);
+    expect(await logDe(() => cliente.lerEstado())).toEqual(['Erro do GitHub em POST graphql: HTTP 404 (nao-encontrado) — Not Found']);
+  });
+
+  it('o token nunca vai para o log, nem quando o GitHub o repete na mensagem', async () => {
+    const cliente = criarClienteGithub(CONFIG, falhaComStatus(401, { message: 'Bad credentials token-falso-so-para-testes' }));
+    const log = await logDe(() => cliente.lerCabeca());
+    expect(log).toEqual(['Erro do GitHub em GET git/ref/heads/main: HTTP 401 (autenticacao) — Bad credentials [token]']);
+    expect(log.join('\n')).not.toContain('token-falso');
+  });
+
+  it('sem resposta (rede), a mensagem diz isso; e o que não é do GitHub não vai para este log', async () => {
+    const semRede = criarClienteGithub(CONFIG, () => Promise.reject(new TypeError('fetch failed')));
+    expect(await logDe(() => semRede.lerCabeca())).toEqual(['Erro do GitHub em GET git/ref/heads/main: sem resposta (indisponivel)']);
+    expect(await logDe(() => Promise.reject(new RangeError('outro')))).toEqual([]);
+  });
+
+  it('a mensagem do GitHub vai numa linha só, cortada em 300 caracteres', () => {
+    const linha = linhaDoErro(new ErroGithub('entrada-invalida', 422, 'x', `primeira\nsegunda ${'y'.repeat(400)}`, 'POST git/trees'));
+    expect(linha).toMatch(/^Erro do GitHub em POST git\/trees: HTTP 422 \(entrada-invalida\) — primeira segunda y+$/);
+    expect(linha.length).toBe('Erro do GitHub em POST git/trees: HTTP 422 (entrada-invalida) — '.length + 300);
   });
 });
