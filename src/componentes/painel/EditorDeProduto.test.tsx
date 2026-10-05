@@ -64,6 +64,14 @@ describe('EditorDeProduto', () => {
       expect(produtoAtual(central).categoria).toBe('bainhas');
     });
 
+    it('trocar a linha ou a categoria manda o produto para o fim da categoria nova (não fica empatado com quem já estava lá)', async () => {
+      const { central } = await renderizarNoPainel(<EditorDeProduto />);
+      escrever('Linha', 'profissional');
+      expect(produtoAtual(central)).toMatchObject({ categoria: 'cintos-carpinteiro', ordem: 20 });
+      escrever('Categoria', 'bainhas');
+      expect(produtoAtual(central)).toMatchObject({ categoria: 'bainhas', ordem: 20 });
+    });
+
     it('a linha "em breve", sem categorias, não é oferecida', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
       expect(within(screen.getByLabelText('Linha')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Linha Profissional', 'Linha Pet']);
@@ -185,8 +193,11 @@ describe('EditorDeProduto', () => {
     it('lista o que pode estourar a página', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
       escrever('Nome', 'a'.repeat(100));
-      const lista = screen.getAllByRole('status').find((el) => el.tagName === 'UL')!;
-      expect(within(lista).getByText('O nome tem 100 caracteres. Acima de 86, o PDF pode estourar a página.')).toBeInTheDocument();
+      const aviso = screen.getByText('O nome tem 100 caracteres. Acima de 86, o PDF pode estourar a página.');
+      // Um item de uma lista de verdade (a `ul` sem `role`), dentro da região ao vivo.
+      expect(aviso.tagName).toBe('LI');
+      expect(aviso.closest('ul')).not.toHaveAttribute('role');
+      expect(aviso.closest('[role="status"]')).not.toBeNull();
     });
   });
 

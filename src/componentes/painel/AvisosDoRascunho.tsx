@@ -18,7 +18,10 @@ export function AvisosDoRascunho() {
       {painel.alteracoes > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-marinho bg-white px-4 py-3 text-sm">
           <p>
-            O rascunho tem {painel.alteracoes} {plural(painel.alteracoes, 'alteração', 'alterações')}, guardada{painel.alteracoes === 1 ? '' : 's'} neste navegador.
+            O rascunho tem {painel.alteracoes} {plural(painel.alteracoes, 'alteração', 'alterações')},{' '}
+            {painel.persistente
+              ? `guardada${painel.alteracoes === 1 ? '' : 's'} neste navegador.`
+              : `que se ${painel.alteracoes === 1 ? 'perde' : 'perdem'} se você fechar a página.`}
           </p>
           <button type="button" onClick={() => setDescartando(true)} className={BOTAO_SECUNDARIO}>
             Descartar rascunho
@@ -58,9 +61,10 @@ export function AvisosDoRascunho() {
       )}
       {painel.conflitos.length > 0 && (
         <section aria-labelledby="titulo-conflitos" className={ERRO}>
-          <h2 id="titulo-conflitos" className="texto-secao text-lg text-marinho">
+          {/* Não é um título: o aviso fica acima do h1 da tela. A seção leva o nome dele (aria-labelledby). */}
+          <p id="titulo-conflitos" className="texto-secao text-lg text-marinho">
             {plural(painel.conflitos.length, 'Um item mudou', `${painel.conflitos.length} itens mudaram`)} no catálogo publicado
-          </h2>
+          </p>
           <p className="mt-1">Resolva antes de publicar:</p>
           <ul className="mt-3 grid gap-4">
             {painel.conflitos.map((conflito) => {

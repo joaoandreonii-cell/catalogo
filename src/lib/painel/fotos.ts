@@ -47,9 +47,15 @@ export function qualidadesDeTentativa(): number[] {
 
 const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1).replace('.', ',');
 
+const NAO_ABRE = 'Este navegador não consegue abrir esta foto (um HEIC do iPhone, por exemplo). Exporte a foto como JPG e envie de novo.';
+
 /** Recusa o que nem vale tentar: não é imagem, ou passa dos 25 MB (spec §9.4). */
 export function conferirArquivoDeFoto(arquivo: Blob & { name?: string }): void {
-  if (!arquivo.type.startsWith('image/')) throw new ErroDeFoto('Este arquivo não é uma imagem. Envie uma foto em JPG ou PNG.');
+  if (!arquivo.type.startsWith('image/')) {
+    // O Windows não conhece o tipo do .heic e o entrega vazio: é foto, só que num formato que o navegador não abre.
+    if (/\.(heic|heif)$/i.test(arquivo.name ?? '')) throw new ErroDeFoto(NAO_ABRE);
+    throw new ErroDeFoto('Este arquivo não é uma imagem. Envie uma foto em JPG ou PNG.');
+  }
   if (arquivo.size > LIMITE_DO_ARQUIVO_DE_ORIGEM) {
     throw new ErroDeFoto(`A foto tem ${megabytes(arquivo.size)} MB e o limite é de 25 MB. Reduza a foto antes de enviar.`);
   }
@@ -62,7 +68,7 @@ export async function reduzirFoto(arquivo: Blob, codificador: Codificador): Prom
   try {
     aberta = await codificador.abrir(arquivo);
   } catch {
-    throw new ErroDeFoto('Este navegador não consegue abrir esta foto (um HEIC do iPhone, por exemplo). Exporte a foto como JPG e envie de novo.');
+    throw new ErroDeFoto(NAO_ABRE);
   }
   try {
     let tamanho = dimensoesReduzidas(aberta.largura, aberta.altura);

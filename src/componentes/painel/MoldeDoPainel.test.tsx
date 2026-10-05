@@ -148,6 +148,18 @@ describe('MoldeDoPainel', () => {
     vi.unstubAllGlobals();
   });
 
+  it('"Sair" sem rede avisa que a sessão continua aberta, e não leva para a entrada', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+    try {
+      await renderizarNoPainel(tela);
+      fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível sair: confira a internet e tente de novo. Enquanto isso, a sessão continua aberta neste navegador.');
+      expect(substituir).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('tem o atalho para pular para o conteúdo', async () => {
     await renderizarNoPainel(tela);
     expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute('href', '#conteudo-do-painel');

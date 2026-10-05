@@ -290,6 +290,41 @@ describe('publicar', () => {
       await aguardarFase(central, 'no-ar');
     });
 
+    it('um commit mais novo no ar também serve, se for a cabeça da branch: ele já contém a publicação', async () => {
+      const { s, central } = await montar({ entrarNoSite: () => false });
+      editarColeira(central, 'Coleira Dupla');
+      const resultado = await central.publicar();
+      const nosso = resultado.tipo === 'ok' ? resultado.sha : '';
+      // Outra pessoa commita logo depois, e o build que entra no ar é o dela, que já tem o nosso commit dentro.
+      const dela = mudarForaDoPainel(s, 'cinto-teste', 'Cinto da Outra Pessoa');
+      s.versaoNoAr.commit = dela;
+      await aguardarFase(central, 'no-ar');
+      expect(central.obter().publicacao).toEqual({ fase: 'no-ar', sha: nosso, tipo: 'publicacao' });
+    });
+
+    it('um commit no ar que não é a cabeça da branch não basta (pode ser de antes da publicação), e é conferido uma vez só', async () => {
+      const { s, central, esperas } = await montar({ entrarNoSite: () => false });
+      const anterior = s.github.cabeca();
+      editarColeira(central, 'Coleira Dupla');
+      await central.publicar();
+      const estado = vi.spyOn(s.api, 'estado');
+      // O build do commit de antes terminou depois da publicação: o site ainda não tem a alteração.
+      s.versaoNoAr.commit = anterior;
+      await aguardarFase(central, 'expirou');
+      expect(esperas()).toBe(60);
+      expect(estado).toHaveBeenCalledTimes(1);
+    });
+
+    it('se não der para perguntar qual é a cabeça da branch, tenta de novo na próxima consulta', async () => {
+      const { s, central } = await montar({ entrarNoSite: () => false });
+      editarColeira(central, 'Coleira Dupla');
+      await central.publicar();
+      const dela = mudarForaDoPainel(s, 'cinto-teste', 'Cinto da Outra Pessoa');
+      vi.spyOn(s.api, 'estado').mockRejectedValueOnce(new ErroDaApi(0, 'rede', 'Sem conexão.'));
+      s.versaoNoAr.commit = dela;
+      await aguardarFase(central, 'no-ar');
+    });
+
     it('"No ar" e a falha podem ser dispensados', async () => {
       const { central } = await montar();
       editarColeira(central, 'Coleira Dupla');

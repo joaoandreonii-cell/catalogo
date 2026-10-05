@@ -37,6 +37,21 @@ test.describe('SEO e índices', () => {
     expect(xml).not.toContain('pecuaria');
   });
 
+  test('o site tem ícone: as páginas apontam para ele, e /favicon.ico existe para quem pede direto', async ({ page, request }) => {
+    await page.goto('/');
+    const icone = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
+    expect(icone).toMatch(/^\/icon\.svg/);
+    const svg = await request.get(icone!);
+    expect(svg.status()).toBe(200);
+    expect(svg.headers()['content-type']).toBe('image/svg+xml');
+    const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+    expect(apple).toMatch(/^\/apple-icon\.png/);
+    expect((await request.get(apple!)).headers()['content-type']).toBe('image/png');
+    const ico = await request.get('/favicon.ico');
+    expect(ico.status()).toBe(200);
+    expect(ico.headers()['content-type']).toBe('image/x-icon');
+  });
+
   test('robots.txt libera o site e aponta o sitemap', async ({ request }) => {
     const texto = await (await request.get('/robots.txt')).text();
     expect(texto).toContain('Allow: /');

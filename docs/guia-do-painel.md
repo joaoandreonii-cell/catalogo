@@ -1,0 +1,137 @@
+# Guia do painel do catálogo
+
+O painel é onde a loja cuida do catálogo: produtos, fotos, grades, linhas, cores e os dados de contato. Tudo o que você muda fica num **rascunho** até você clicar em **Publicar**. Aí o site e os PDFs se atualizam sozinhos em alguns minutos.
+
+As imagens deste guia usam um produto de exemplo ("Guia de exemplo"), que não existe no catálogo.
+
+## 1. Entrar
+
+Abra o endereço do painel (o site com `/admin` no fim) e digite a senha.
+
+![A tela de entrada do painel, com o campo de senha](guia-do-painel/01-entrar.png)
+
+- Errou a senha? Aparece "Senha incorreta". Depois de 5 tentativas erradas, o painel pede para esperar alguns minutos.
+- Você continua dentro por 7 dias, mesmo fechando o navegador. Para sair, use **Sair** no alto da tela.
+
+## 2. A lista de produtos
+
+A primeira tela mostra todos os produtos, separados por linha e categoria.
+
+![A lista de produtos, com busca, filtros e os botões de cada produto](guia-do-painel/02-produtos.png)
+
+- **Buscar:** por nome, REF ou algo da ficha técnica.
+- **Ativo:** desligado, o produto some do site e dos PDFs, mas continua guardado aqui.
+- **↑ e ↓:** mudam a ordem do produto dentro da categoria (é a ordem do site e do PDF).
+- **Duplicar:** cria uma cópia desligada, boa para cadastrar um produto parecido.
+- **Excluir:** pede confirmação e diz quais fotos saem junto.
+- **A revisar:** marca o que ainda precisa ser conferido (aparece só aqui, nunca no site).
+
+## 3. Cadastrar um produto
+
+Clique em **Novo produto**, escreva o nome e escolha a linha e a categoria.
+
+![A janela de produto novo, com nome, linha e categoria](guia-do-painel/03-novo-produto.png)
+
+Depois, preencha os dados básicos. O **resumo** aparece nos cartões do site e no PDF (até 180 caracteres); a **descrição** aparece na página do produto (deixe uma linha em branco entre os parágrafos).
+
+![A seção Básico do editor, com nome, linha, categoria, REF, resumo e descrição](guia-do-painel/04-dados-basicos.png)
+
+Os contadores ao lado dos campos ("15/86") avisam quando um texto pode não caber na página do PDF. É só um aviso: dá para publicar mesmo assim.
+
+## 4. Fotos
+
+Clique em **Escolher fotos** (ou, no celular, **Tirar foto**). O painel diminui as fotos sozinho antes de guardá-las.
+
+![A seção de fotos, com a foto nova, o texto alternativo e os botões de ordem](guia-do-painel/05-fotos.png)
+
+- A **primeira foto é a capa** (a do cartão e do PDF). Use ↑ e ↓ para mudar a ordem.
+- O **texto alternativo** descreve a foto para quem não consegue vê-la. É obrigatório.
+- Fotos de até 25 MB. Foto do iPhone em HEIC que o navegador não abre: exporte como JPG e envie de novo.
+- Uma foto nova fica marcada como "Nova, ainda não publicada" até você publicar. Logo depois de publicar, ela aparece como "Processando" por alguns minutos.
+
+## 5. Pontos de anatomia
+
+Os pontos explicam detalhes do produto sobre a foto (até 6 por foto). Abra **Pontos de anatomia**, toque na foto onde quer o ponto e escreva a legenda.
+
+![O editor de pontos, com um ponto A sobre a foto e a legenda "Costura dupla"](guia-do-painel/06-pontos.png)
+
+Para mudar um ponto de lugar, arraste-o, use as setas do teclado com ele selecionado, ou mude os números de posição.
+
+## 6. Ficha técnica
+
+Pares de rótulo e valor, como "Material: Couro". Use **Adicionar item**, e ↑ e ↓ para a ordem.
+
+![A ficha técnica com dois itens: Material e Comprimento](guia-do-painel/07-ficha.png)
+
+## 7. Grade
+
+A grade é a tabela que o lojista preenche com as quantidades.
+
+![A grade com um eixo "Tamanho" e os valores P, M e G](guia-do-painel/08-grade.png)
+
+1. **Forma:** *Sem variação* (o lojista só escolhe a quantidade), *Um eixo* (por exemplo, só os tamanhos) ou *Dois eixos* (por exemplo, tamanho × cor).
+2. **Eixo principal:** dê o nome (por exemplo, "Tamanho") e crie os valores. **Colar lista** cria vários de uma vez: escreva "P, M, G" e clique em **Criar valores da lista**. Cada valor pode ter medida e REF própria.
+3. **Eixo secundário:** quando é de cor, marque as cores da paleta.
+4. **Combinações que não existem:** clique numa combinação para dizer que ela não é fabricada (por exemplo, Nº 02 em lilás).
+
+## 8. Ver como vai ficar
+
+No computador, a pré-visualização fica ao lado do editor e acompanha o que você digita. No celular, use **Ver como vai ficar**.
+
+![A pré-visualização do cartão do produto](guia-do-painel/09-previa.png)
+
+## 9. Publicar
+
+O alto da tela diz quantas alterações estão no rascunho. Quando terminar, clique em **Publicar**: a janela mostra o que vai e se falta corrigir algo.
+
+![A janela de publicar, com a lista do que muda](guia-do-painel/10-publicar.png)
+
+Clique em **Publicar agora**. Em alguns minutos aparece **No ar ✓**: o site e os PDFs já têm as alterações.
+
+![A mensagem "No ar ✓ (site e PDFs atualizados)"](guia-do-painel/11-no-ar.png)
+
+- Pode fechar a janela e seguir trabalhando enquanto o site atualiza: o andamento aparece no botão do alto da tela.
+- **O rascunho fica neste navegador.** Outro computador ou o celular não veem o que você não publicou. Não limpe os dados do navegador antes de publicar.
+- Junte as alterações e publique de uma vez: cada publicação atualiza o site inteiro.
+
+## 10. Voltar uma versão
+
+Em **Histórico** estão as últimas 20 publicações.
+
+![O histórico, com "Desfazer a última publicação" e "Voltar para esta versão"](guia-do-painel/12-historico.png)
+
+- **Desfazer a última publicação:** volta o catálogo para como estava antes dela.
+- **Voltar para esta versão:** volta o catálogo para uma publicação mais antiga.
+
+As duas pedem confirmação e só funcionam sem rascunho pendente: publique ou descarte o rascunho antes.
+
+## 11. Linhas, cores e configurações
+
+- **Linhas e categorias:** o texto de abertura e a foto de cada linha, a ordem e as categorias. Uma categoria só sai quando está vazia.
+- **Cores:** a paleta das grades. Uma cor em uso não sai: a tela mostra onde ela está.
+- **Configurações:** o **WhatsApp que recebe os pedidos**, telefone, e-mail, endereço, redes sociais, os textos da página inicial e o produto em destaque.
+
+## 12. Se aparecer um conflito
+
+Se alguém publicou o mesmo produto depois de você começar o rascunho, o painel mostra o item em conflito.
+
+![O aviso de conflito com as opções de manter a sua versão ou descartar as suas alterações](guia-do-painel/13-conflito.png)
+
+- **Manter a minha versão:** a sua alteração vale.
+- **Descartar minhas alterações neste item:** fica o que a outra publicação fez.
+
+## 13. Mensagens e o que fazer
+
+| Mensagem | O que fazer |
+|---|---|
+| "Sem conexão com o servidor. Confira a internet e tente de novo." | Confira a internet e use **Tentar de novo**. O rascunho continua guardado. |
+| "Este navegador não permite guardar o rascunho" | O navegador está em janela anônima ou bloqueando dados: publique antes de fechar a página, ou use uma janela normal. |
+| "A publicação não entrou no ar" | O site continua na versão anterior. Avise quem cuida do site. |
+| "A conexão com o GitHub expirou" | Avise quem cuida do site: é uma renovação anual. |
+| O painel pede a senha no meio do trabalho | A sessão terminou. Entre de novo: o rascunho continua lá. |
+
+## 14. No celular
+
+O painel funciona no celular: o menu fica embaixo, e a pré-visualização abre pelo botão **Ver como vai ficar**.
+
+![O editor de produto no celular, com o menu embaixo](guia-do-painel/14-celular.png)

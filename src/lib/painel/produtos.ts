@@ -45,6 +45,15 @@ export function duplicarProduto(conteudo: Conteudo, original: Produto): Produto 
   return { ...JSON.parse(JSON.stringify(original)), id: idParaProduto(nome, conteudo), nome, ordem: proximaOrdem(conteudo, original.categoria), ativo: false };
 }
 
+/**
+ * O produto troca de categoria (e talvez de linha) e vai para o fim da categoria nova: a `ordem` que ele tinha era a da
+ * categoria antiga e o deixaria empatado ou no meio da nova. Escolher a mesma categoria não muda nada.
+ */
+export function mudarDeCategoria(conteudo: Conteudo, produto: Produto, linha: string, categoria: string): Produto {
+  if (produto.linha === linha && produto.categoria === categoria) return produto;
+  return { ...produto, linha, categoria, ordem: proximaOrdem(conteudo, categoria) };
+}
+
 /** Os produtos de uma categoria na ordem do catálogo (a mesma do site: `ordem`, depois o nome). */
 export function produtosDaCategoria(conteudo: Conteudo, categoria: string): Produto[] {
   return conteudo.produtos.filter((p) => p.categoria === categoria).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'));

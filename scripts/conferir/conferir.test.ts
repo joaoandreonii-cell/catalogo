@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { conferirSite, formatarConferencias, type Buscar, type Conferencia } from './conferir';
+
+const BASE = 'https://catalogo.exemplo.dev';
+const SHA = '0123456789abcdef0123456789abcdef01234567';
+const HTML = { 'content-type': 'text/html; charset=utf-8' };
+const JSON_ = { 'content-type': 'application/json; charset=utf-8' };
+const PAINEL = { ...HTML, 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' };
+
+type Resposta = { status?: number; cabecalhos?: Record<string, string>; corpo?: string };
+
+/** O site publicado como deve estar: a resposta de cada pedido que a conferência faz. */
+function siteCerto(): Record<string, Resposta> {
+  return {
+    'GET /': { cabecalhos: { ...HTML, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' }, corpo: '<html></html>' },
+    'GET /admin': { cabecalhos: PAINEL, corpo: '<html></html>' },
+    'GET /admin/produto?id=conferencia': { cabecalhos: PAINEL, corpo: '<html></html>' },
+    'GET /p/pagina-que-nao-existe': { status: 404, cabecalhos: HTML, corpo: 'Produto não encontrado' },
+    'GET /versao.json': { cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ commit: SHA, geradoEm: '2026-10-05T12:00:00.000Z' }) },
+    'GET /catalogo.json': {
+      cabecalhos: { ...JSON_, 'cache-control': 'no-cache' },
+      corpo: JSON.stringify({ produtos: [{ id: 'coleira', foto: { arquivo: 'coleira-0a1b2c3d.jpg', alt: 'Coleira' } }], pdfs: [] }),
+    },
+    'HEAD /pdf/catalogo-completo.pdf': { cabecalhos: { 'content-type': 'application/pdf', 'content-length': '1782579', 'cache-control': 'no-cache' } },
+    'GET /img/coleira-0a1b2c3d-400.webp': { cabecalhos: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable' }, corpo: 'webp' },
+    'GET /robots.txt': { cabecalhos: { 'content-type': 'text/plain' }, corpo: `User-Agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n` },
+    'GET /sitemap.xml': { cabecalhos: { 'content-type': 'application/xml' }, corpo: `<urlset><url><loc>${BASE}/</loc></url></urlset>` },
+    'GET /api/estado': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
+    'POST /api/login': { status: 403, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'origem-invalida', mensagem: 'Requisição de outra origem.' }) },
+  };
+}
+
+/** Um `fetch` que responde com o site dado, e guarda o que foi pedido. */
+function buscarDe(site: Record<string, Resposta>, pedidos: string[] = []): Buscar {
+  return async (url, init) => {
+    const { pathname, search } = new URL(url);
+    const chave = `${init?.method ?? 'GET'} ${pathname}${search}`;
+    pedidos.push(`${chave}${init?.redirect === 'manual' ? '' : ' (segue redirecionamentos)'}`);
+    const resposta = site[chave];
+    if (!resposta) return new Response('Não encontrado', { status: 404, headers: HTML });
+    return new Response(init?.method === 'HEAD' ? null : (resposta.corpo ?? ''), { status: resposta.status ?? 200, headers: resposta.cabecalhos });
+  };
+}
+
+async function conferir(mudar: (site: Record<string, Resposta>) => void = () => {}): Promise<Conferencia[]> {
+  const site = siteCerto();
+  mudar(site);
+  return conferirSite(BASE, buscarDe(site));
+}
+
+const falhas = (lista: Conferencia[]) => lista.filter((c) => !c.ok).map((c) => `${c.item}: ${c.detalhe}`);
+
+describe('conferirSite', () => {
+  it('um site publicado certo passa em tudo, e o detalhe diz o que foi visto', async () => {
+    const lista = await conferir();
+    expect(falhas(lista)).toEqual([]);
+    expect(lista.map((c) => c.item)).toEqual([
+      'Página inicial',
+      'Painel fora dos buscadores',
+      'Editor do painel (/admin/produto?id=…)',
+      'Página que não existe',
+      'Versão no ar (versao.json)',
+      'Catálogo (catalogo.json)',
+      'PDF completo',
+      'Fotos guardadas por um ano',
+      'SITE_URL no sitemap e no robots.txt',
+      'API (Pages Functions)',
+      'Variáveis do painel na Cloudflare',
+    ]);
+    expect(lista.find((c) => c.item === 'Versão no ar (versao.json)')?.detalhe).toBe('commit 0123456 (gerado em 2026-10-05T12:00:00.000Z)');
+    expect(lista.find((c) => c.item === 'PDF completo')?.detalhe).toBe('1,7 MB (o critério é até 8 MB)');
+  });
+
+  it('não segue redirecionamentos: o endereço tem de responder ele mesmo', async () => {
+    const pedidos: string[] = [];
+    await conferirSite(BASE, buscarDe(siteCerto(), pedidos));
+    expect(pedidos.filter((p) => p.endsWith('(segue redirecionamentos)'))).toEqual([]);
+  });
+
+  it.each<[string, (site: Record<string, Resposta>) => void, string]>([
+    ['sem o X-Robots-Tag no painel', (s) => void (s['GET /admin'].cabecalhos = HTML), 'Painel fora dos buscadores: falta X-Robots-Tag: noindex; falta X-Frame-Options: DENY'],
+    ['o editor que cai num redirecionamento', (s) => void (s['GET /admin/produto?id=conferencia'] = { status: 308, cabecalhos: { location: '/admin/produto' } }), 'Editor do painel (/admin/produto?id=…): respondeu 308, esperado 200'],
+    ['página inexistente com 200 (sem o 404.html, o Pages trata como aplicação de uma página só)', (s) => void (s['GET /p/pagina-que-nao-existe'].status = 200), 'Página que não existe: respondeu 200, esperado 404'],
+    ['versao.json sem commit (não foi o build da Cloudflare)', (s) => void (s['GET /versao.json'].corpo = JSON.stringify({ commit: null, geradoEm: 'x' })), 'Versão no ar (versao.json): sem commit: o build não rodou na Cloudflare (CF_PAGES_COMMIT_SHA)'],
+    ['catálogo ainda com max-age', (s) => void (s['GET /catalogo.json'].cabecalhos = { ...JSON_, 'cache-control': 'public, max-age=60' }), 'Catálogo (catalogo.json): Cache-Control "public, max-age=60", esperado "no-cache"'],
+    ['PDF completo acima de 8 MB', (s) => void (s['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'] = String(9 * 1024 * 1024)), 'PDF completo: 9,0 MB, acima dos 8 MB do critério'],
+    ['fotos sem o cache longo', (s) => void (s['GET /img/coleira-0a1b2c3d-400.webp'].cabecalhos = { 'content-type': 'image/webp' }), 'Fotos guardadas por um ano: Cache-Control "(nenhum)", esperado "public, max-age=31536000, immutable"'],
+    [
+      'foto que ainda não existe com 404 guardado por um ano (a foto recém-publicada ficaria "Processando" no navegador de quem publicou)',
+      (s) => void (s['GET /img/conferencia-00000000-400.webp'] = { status: 404, cabecalhos: { ...HTML, 'cache-control': 'public, max-age=31536000, immutable' } }),
+      'Fotos guardadas por um ano: uma foto que ainda não existe respondeu 404 com Cache-Control "public, max-age=31536000, immutable": o navegador guardaria o 404 por um ano e a foto recém-publicada ficaria "Processando" até limpar o cache',
+    ],
+    ['sitemap com o endereço de teste', (s) => void (s['GET /sitemap.xml'].corpo = '<urlset><url><loc>http://localhost:4173/</loc></url></urlset>'), `SITE_URL no sitemap e no robots.txt: o sitemap não cita ${BASE}/ (confira SITE_URL no build)`],
+    ['API sem as Pages Functions (404 do site)', (s) => void delete s['GET /api/estado'], 'API (Pages Functions): respondeu 404 sem JSON: as Pages Functions não estão no ar (confira a pasta functions/ e o _routes.json)'],
+    ['variáveis faltando', (s) => void (s['POST /api/login'] = { status: 500, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'configuracao', mensagem: 'Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.' }) }), 'Variáveis do painel na Cloudflare: Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.'],
+  ])('%s', async (_caso, mudar, esperado) => {
+    expect(falhas(await conferir(mudar))).toEqual([esperado]);
+  });
+
+  it('uma conferência que não tem resposta (rede) falha sozinha; as outras seguem', async () => {
+    const site = siteCerto();
+    const buscar = buscarDe(site);
+    const lista = await conferirSite(BASE, async (url, init) => {
+      if (new URL(url).pathname === '/robots.txt') throw new TypeError('fetch failed');
+      return buscar(url, init);
+    });
+    expect(falhas(lista)).toEqual(['SITE_URL no sitemap e no robots.txt: sem resposta (fetch failed)']);
+  });
+
+  it('aceita o endereço com barra no fim', async () => {
+    expect(falhas(await conferirSite(`${BASE}/`, buscarDe(siteCerto())))).toEqual([]);
+  });
+});
+
+describe('formatarConferencias', () => {
+  it('uma linha por conferência, com ✓ ou ✗, e a contagem no fim', () => {
+    expect(
+      formatarConferencias([
+        { item: 'Página inicial', ok: true, detalhe: '200' },
+        { item: 'PDF completo', ok: false, detalhe: '9,0 MB, acima dos 8 MB do critério' },
+      ]),
+    ).toBe('✓ Página inicial — 200\n✗ PDF completo — 9,0 MB, acima dos 8 MB do critério\n\n1 de 2 conferências passaram.');
+  });
+});

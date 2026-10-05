@@ -28,6 +28,17 @@ async function abrir(id = 'coleira-teste') {
 }
 
 describe('EditorDePontos (spec §9.4)', () => {
+  it('foto recém-publicada que o site ainda não gerou: em vez da foto quebrada, o editor explica, e os pontos seguem editáveis pelos campos', async () => {
+    const { foto, detalhes } = await abrir('cinto-teste');
+    fireEvent.error(foto());
+    expect(within(detalhes).queryByRole('img', { name: /^Foto para marcar os pontos/ })).toBeNull();
+    expect(within(detalhes).queryByRole('button', { name: /^Ponto A:/ })).toBeNull();
+    expect(
+      within(detalhes).getByText('A foto ainda está sendo preparada pelo site, o que leva alguns minutos depois de publicar. Até ela aparecer, ajuste os pontos pelos campos de posição.'),
+    ).toBeInTheDocument();
+    expect(within(detalhes).getByLabelText('Legenda do ponto A')).toHaveValue('Porta-pregos');
+  });
+
   it('mostra quantos pontos a foto tem, e os pontos que já existem, na posição certa', async () => {
     const { detalhes } = await abrir('cinto-teste');
     expect(within(detalhes).getByText('Pontos de anatomia (1/6)')).toBeInTheDocument();
@@ -53,7 +64,8 @@ describe('EditorDePontos (spec §9.4)', () => {
     const { tocar, pontos } = await abrir();
     for (let i = 0; i < 6; i += 1) tocar(20 + i * 10, 40);
     expect(pontos()).toHaveLength(6);
-    expect(screen.getByRole('status')).toHaveTextContent('Esta foto já tem os 6 pontos permitidos. Remova um para criar outro.');
+    // Os contadores dos campos do editor também têm uma região ao vivo (vazia): por isso a busca é pelo texto.
+    expect(screen.getByText('Esta foto já tem os 6 pontos permitidos. Remova um para criar outro.')).toHaveAttribute('role', 'status');
     tocar(100, 60);
     expect(pontos()).toHaveLength(6);
   });
@@ -119,6 +131,6 @@ describe('EditorDePontos (spec §9.4)', () => {
     tocar(110, 70);
     expect(screen.getByRole('button', { name: 'Ponto A: sem legenda, em 50% × 50%' })).toBeInTheDocument();
     const { validarTrabalho } = await import('@/lib/painel/validar');
-    expect(validarTrabalho(central.obter().base!, central.obter().rascunho!).map((p) => p.mensagem)).toContain('Fotos, foto 1, pontos, ponto 1, legenda: Campo obrigatório');
+    expect(validarTrabalho(central.obter().base!, central.obter().rascunho!).map((p) => p.mensagem)).toContain('Fotos, foto 1, ponto 1, legenda: Campo obrigatório');
   });
 });

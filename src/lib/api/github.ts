@@ -29,8 +29,10 @@ export class ErroGithub extends Error {
     readonly tipo: TipoErroGithub,
     readonly status: number,
     mensagem: string,
-    /** O `message` que o GitHub devolveu (nunca contém o token). */
+    /** O `message` que o GitHub devolveu, com o token trocado por `[token]` se ele aparecer. */
     readonly detalhe = '',
+    /** A chamada que falhou, sem o dono e o nome do repositório (`PATCH git/refs/heads/main`). */
+    readonly operacao = '',
   ) {
     super(mensagem);
     this.name = 'ErroGithub';
@@ -41,7 +43,7 @@ export class ErroGithub extends Error {
 export function erroDeGithub(erro: ErroGithub): ErroApi {
   switch (erro.tipo) {
     case 'autenticacao':
-      return new ErroApi(502, 'github-token', 'A conexão com o GitHub expirou. Siga o passo a passo de renovação do token.');
+      return new ErroApi(502, 'github-token', 'A conexão com o GitHub expirou. Avise quem cuida do site: o token do GitHub precisa ser renovado (passo a passo em docs/operacao.md).');
     case 'limite':
       return new ErroApi(503, 'github-limite', 'O GitHub pediu uma pausa. Tente de novo em alguns minutos.');
     case 'nao-encontrado':
@@ -57,12 +59,25 @@ export function erroDeGithub(erro: ErroGithub): ErroApi {
   }
 }
 
-/** Roda chamadas ao GitHub e troca `ErroGithub` pelo erro da API que vai para o painel. */
+/**
+ * A linha que vai para o log das Pages Functions (a Cloudflare a mostra em tempo real): a chamada, o status, o tipo e o que o
+ * GitHub disse, numa linha só e sem o token. É por ela que se calibram as mensagens com a conta de verdade.
+ */
+export function linhaDoErro(erro: ErroGithub): string {
+  const onde = erro.operacao ? ` em ${erro.operacao}` : '';
+  const status = erro.status === 0 ? 'sem resposta' : `HTTP ${erro.status}`;
+  const detalhe = erro.detalhe.replace(/\s+/g, ' ').trim().slice(0, 300);
+  return `Erro do GitHub${onde}: ${status} (${erro.tipo})${detalhe ? ` — ${detalhe}` : ''}`;
+}
+
+/** Roda chamadas ao GitHub e troca `ErroGithub` pelo erro da API que vai para o painel, deixando a linha do erro no log. */
 export async function viaGithub<T>(chamadas: () => Promise<T>): Promise<T> {
   try {
     return await chamadas();
   } catch (e) {
-    throw e instanceof ErroGithub ? erroDeGithub(e) : e;
+    if (!(e instanceof ErroGithub)) throw e;
+    console.error(linhaDoErro(e));
+    throw erroDeGithub(e);
   }
 }
 
@@ -129,9 +144,9 @@ type RespostaEstado = {
   errors?: { message: string }[];
 };
 
-function classificar(status: number, mensagem: string, cabecalhos: Headers): ErroGithub {
+function classificar(status: number, mensagem: string, cabecalhos: Headers, operacao: string): ErroGithub {
   const texto = `GitHub respondeu ${status}`;
-  const erro = (tipo: TipoErroGithub) => new ErroGithub(tipo, status, texto, mensagem);
+  const erro = (tipo: TipoErroGithub) => new ErroGithub(tipo, status, texto, mensagem, operacao);
   if (status === 401) return erro('autenticacao');
   if (status === 429) return erro('limite');
   if ((status === 403 || status === 422) && /protected branch|protected ref|required status check|branch protection|repository rule|through a pull request|approving review/i.test(mensagem)) {
@@ -157,12 +172,17 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
     'user-agent': 'catalogo-real-acessorios-painel',
   };
 
+  /** A chamada sem o endereço da API, o dono, o nome do repositório e os parâmetros da URL: `PATCH git/refs/heads/main`. */
+  const operacaoDe = (metodo: string, url: string) => `${metodo} ${url.split('?')[0].replace(`${repo}/`, '').replace(`${config.urlApi}/`, '')}`;
+  /** O GitHub não repete o token nas mensagens, mas se um dia repetir, ele não sai daqui. */
+  const semToken = (texto: string) => (config.token ? texto.split(config.token).join('[token]') : texto);
+
   async function pedir(metodo: string, url: string, corpo?: BodyInit | null, extras: Record<string, string> = {}): Promise<{ resposta: Response; texto: string }> {
     let resposta: Response;
     try {
       resposta = await buscar(url, { method: metodo, headers: { ...cabecalhosBase, ...extras }, body: corpo, ...(corpo && typeof corpo !== 'string' ? { duplex: 'half' as const } : {}) });
     } catch {
-      throw new ErroGithub('indisponivel', 0, 'Sem resposta do GitHub');
+      throw new ErroGithub('indisponivel', 0, 'Sem resposta do GitHub', '', operacaoDe(metodo, url));
     }
     const texto = await resposta.text();
     return { resposta, texto };
@@ -177,7 +197,7 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
       } catch {
         mensagem = '';
       }
-      throw classificar(resposta.status, mensagem, resposta.headers);
+      throw classificar(resposta.status, semToken(mensagem), resposta.headers, operacaoDe(metodo, url));
     }
     try {
       return { status: resposta.status, dados: JSON.parse(texto) as T };
@@ -242,7 +262,7 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
 
     async criarBlob(corpo) {
       const { resposta, texto } = await pedir('POST', `${repo}/git/blobs`, corpo as unknown as BodyInit, { 'content-type': 'application/json' });
-      if (!resposta.ok) throw classificar(resposta.status, texto, resposta.headers);
+      if (!resposta.ok) throw classificar(resposta.status, semToken(texto), resposta.headers, operacaoDe('POST', `${repo}/git/blobs`));
       try {
         return sha((JSON.parse(texto) as { sha?: string }).sha);
       } catch (e) {
@@ -270,7 +290,7 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
           if (/fast.?forward/i.test(e.detalhe)) return 'nao-fast-forward';
           // É no PATCH da ref que as regras da branch (revisão, verificações) agem: um 422 que não é fast-forward e não
           // é "objeto inexistente" (erro nosso) não tem nada a ver com fotos, e sim com a proteção da branch.
-          if (!/does not exist/i.test(e.detalhe)) throw new ErroGithub('branch-protegida', e.status, e.message, e.detalhe);
+          if (!/does not exist/i.test(e.detalhe)) throw new ErroGithub('branch-protegida', e.status, e.message, e.detalhe, e.operacao);
         }
         throw e;
       }

@@ -44,6 +44,17 @@ describe('PreVisualizacao — o cartão (spec §8.3)', () => {
     expect(within(cartao).queryByText('Natural')).toBeNull();
   });
 
+  it('foto recém-publicada que o site ainda não gerou: "Processando" no lugar da imagem quebrada, no cartão e na página', async () => {
+    await previa(produtoExemplo({ ref: null, grade: gradeTamanhoCor() }));
+    const cartao = screen.getByRole('article', { name: 'Cartão do produto' });
+    fireEvent.error(within(cartao).getByRole('img', { name: 'Coleira de teste' }));
+    expect(within(cartao).getByRole('img', { name: 'Coleira de teste (processando)' })).toHaveTextContent('Processando');
+    fireEvent.click(screen.getByRole('button', { name: 'Página do produto' }));
+    const pagina = screen.getByRole('article', { name: 'Página do produto' });
+    fireEvent.error(within(pagina).getAllByRole('img', { name: 'Coleira de teste' })[0]);
+    expect(within(pagina).getByRole('img', { name: 'Coleira de teste (processando)' })).toHaveTextContent('Processando');
+  });
+
   it('sem foto e sem nome, avisa em vez de quebrar', async () => {
     await previa(produtoExemplo({ nome: '', fotos: [] }));
     const cartao = screen.getByRole('article', { name: 'Cartão do produto' });

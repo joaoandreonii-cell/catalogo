@@ -15,6 +15,7 @@ import {
   coordenada,
 } from '@/lib/painel/pontos';
 import { AVISO, BOTAO_PERIGO, CAMPO, ROTULO } from './classes';
+import { useImagemQuebrada } from './useImagemQuebrada';
 import { useUrlDaFoto } from './useUrlDaFoto';
 import { useChavesEstaveis } from './useChavesEstaveis';
 
@@ -30,10 +31,11 @@ type Props = {
  */
 export function EditorDePontos({ foto, mudar }: Props) {
   const src = useUrlDaFoto(foto.arquivo, 800);
+  const { quebrada, aoFalhar } = useImagemQuebrada(src);
   const pontos = foto.pontos;
   const imagem = useRef<HTMLImageElement>(null);
   const arrastando = useRef<number | null>(null);
-  const { chaves, aoAdicionar, aoRemover } = useChavesEstaveis(pontos.length);
+  const { chaves, aoAdicionar, aoRemover, refDoRemover, refSeVazia } = useChavesEstaveis(pontos.length);
   const [ativo, setAtivo] = useState<number | null>(null);
   const [focarUltimo, setFocarUltimo] = useState(false);
   const cheio = pontos.length >= LIMITE_DE_PONTOS;
@@ -86,7 +88,7 @@ export function EditorDePontos({ foto, mudar }: Props) {
 
   return (
     <details className="mt-3 border border-borda bg-white">
-      <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-xs uppercase text-marinho">
+      <summary ref={refSeVazia} className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-xs uppercase text-marinho">
         Pontos de anatomia ({pontos.length}/{LIMITE_DE_PONTOS})
       </summary>
       <div className="grid gap-3 p-3">
@@ -97,11 +99,18 @@ export function EditorDePontos({ foto, mudar }: Props) {
           </p>
         )}
         <div className="relative mx-auto w-full max-w-md bg-fundo-foto">
-          {src && (
-            // Sem o recorte quadrado: a imagem aparece inteira e as coordenadas valem para ela, como na página do produto.
-            <img ref={imagem} src={src} alt={`Foto para marcar os pontos: ${foto.alt}`} onClick={criar} className="block h-auto w-full cursor-crosshair select-none mix-blend-multiply" draggable={false} />
+          {quebrada ? (
+            // Foto recém-publicada que o site ainda não gerou: sem ela não dá para tocar nem arrastar, mas os campos de posição seguem valendo.
+            <p role="status" className="p-4 text-center text-sm text-cinza">
+              A foto ainda está sendo preparada pelo site, o que leva alguns minutos depois de publicar. Até ela aparecer, ajuste os pontos pelos campos de posição.
+            </p>
+          ) : (
+            src && (
+              // Sem o recorte quadrado: a imagem aparece inteira e as coordenadas valem para ela, como na página do produto.
+              <img ref={imagem} src={src} alt={`Foto para marcar os pontos: ${foto.alt}`} onClick={criar} onError={aoFalhar} className="block h-auto w-full cursor-crosshair select-none mix-blend-multiply" draggable={false} />
+            )
           )}
-          {pontos.map((ponto, i) => (
+          {!quebrada && pontos.map((ponto, i) => (
             <button
               key={chaves[i]}
               type="button"
@@ -122,13 +131,15 @@ export function EditorDePontos({ foto, mudar }: Props) {
         </div>
 
         {pontos.length > 0 && (
-          <ul className="grid gap-3">
+          // As colunas da linha dependem da largura do editor (container), não da janela: no computador, ao lado da
+          // pré-visualização, a coluna é estreita e a legenda sumia.
+          <ul className="@container grid gap-3">
             {pontos.map((ponto, i) => (
-              <li key={chaves[i]} className="grid gap-2 border-t border-borda pt-3 sm:grid-cols-[auto_minmax(0,1fr)_5.5rem_5.5rem_auto] sm:items-end">
-                <span className="hidden sm:flex sm:min-h-11 sm:items-center">
+              <li key={chaves[i]} className="grid grid-cols-2 gap-2 border-t border-borda pt-3 @md:grid-cols-[auto_minmax(0,1fr)_5.5rem_5.5rem_auto] @md:items-end">
+                <span className="hidden @md:flex @md:min-h-11 @md:items-center">
                   <Marcador indice={i} tamanho="pequeno" ativo={ativo === i} />
                 </span>
-                <div>
+                <div className="col-span-2 @md:col-span-1">
                   <label htmlFor={`ponto-${chaves[i]}-texto`} className={ROTULO}>
                     Legenda do ponto {letraPonto(i)}
                   </label>
@@ -164,7 +175,7 @@ export function EditorDePontos({ foto, mudar }: Props) {
                     className={`${CAMPO} font-mono`}
                   />
                 </div>
-                <button type="button" aria-label={`Remover o ponto ${letraPonto(i)}`} onClick={() => remover(i)} className={`${BOTAO_PERIGO} px-3`}>
+                <button ref={refDoRemover(chaves[i])} type="button" aria-label={`Remover o ponto ${letraPonto(i)}`} onClick={() => remover(i)} className={`${BOTAO_PERIGO} col-span-2 px-3 @md:col-span-1`}>
                   Remover
                 </button>
               </li>

@@ -11,7 +11,7 @@ import { useChavesEstaveis } from './useChavesEstaveis';
 
 /** Seção "Ficha técnica" (spec §9.3): pares rótulo/valor que se adicionam, removem e reordenam. */
 export function SecaoFicha({ produto, alterar }: PropsDaSecao) {
-  const { chaves, aoAdicionar, aoRemover, aoMover } = useChavesEstaveis(produto.ficha.length);
+  const { chaves, aoAdicionar, aoRemover, aoMover, refDoRemover, refSeVazia } = useChavesEstaveis(produto.ficha.length);
   const limiteDoValor = usaPaginaInteira(produto) ? LIMITES_PDF.valorDaFichaPaginaInteira : LIMITES_PDF.valorDaFicha;
 
   return (
@@ -68,6 +68,7 @@ export function SecaoFicha({ produto, alterar }: PropsDaSecao) {
               />
               <button
                 type="button"
+                ref={refDoRemover(chaves[i])}
                 aria-label={`Remover o item ${i + 1} da ficha`}
                 onClick={() => {
                   alterar((p) => ({ ...p, ficha: semItem(p.ficha, i) }));
@@ -87,6 +88,7 @@ export function SecaoFicha({ produto, alterar }: PropsDaSecao) {
           alterar((p) => ({ ...p, ficha: [...p.ficha, { rotulo: '', valor: '' }] }));
           aoAdicionar();
         }}
+        ref={refSeVazia}
         className={`${BOTAO_SECUNDARIO} mt-4`}
       >
         Adicionar item

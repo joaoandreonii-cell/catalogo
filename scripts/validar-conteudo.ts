@@ -1,7 +1,9 @@
 import path from 'node:path';
-import { formatarProblemas, lerConteudo } from '../src/lib/conteudo/carregar';
+import { diretorioConteudo, formatarProblemas, lerConteudo } from '../src/lib/conteudo/carregar';
 
-const dir = path.resolve(process.argv[2] ?? 'content');
+// Sem argumento, a pasta do build: content/ ou a de PASTA_DO_CONTEUDO (no build de teste). Na Cloudflare, a variável derruba o build aqui.
+const dir = process.argv[2] ? path.resolve(process.argv[2]) : diretorioConteudo();
+if (!process.argv[2] && process.env.PASTA_DO_CONTEUDO) console.log(`Build de teste: conteúdo de ${process.env.PASTA_DO_CONTEUDO}, não de content/.`);
 const { conteudo, problemas } = lerConteudo(dir);
 if (problemas.length > 0) console.log(formatarProblemas(problemas));
 const erros = problemas.filter((p) => p.nivel === 'erro').length;

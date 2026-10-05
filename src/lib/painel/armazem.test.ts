@@ -7,32 +7,53 @@ const base = baseDeConteudo();
 const coleira = base.conteudo.produtos.find((p) => p.id === 'coleira-teste')!;
 const comAlteracao = definirProduto(rascunhoVazio(base, new Date('2026-10-03T12:00:00Z')), base, { ...coleira, nome: 'Coleira Nova' });
 
-/** Um IndexedDB de mentira com o mínimo que o armazém usa: uma loja, `get`, `put` e `delete` assíncronos. */
-function fabricaFalsa(opcoes: { falhaAoAbrir?: boolean; falhaNoGet?: boolean } = {}) {
+/**
+ * Um IndexedDB de mentira com o mínimo que o armazém usa: uma loja, `get`, `put` e `delete` assíncronos, e a transação, que
+ * termina (ou é abortada) só depois dos pedidos, como no navegador. `eventos` guarda a ordem em que tudo aconteceu.
+ */
+function fabricaFalsa(opcoes: { falhaAoAbrir?: boolean; falhaNoGet?: boolean; abortaAoGravar?: boolean } = {}) {
   const dados = new Map<IDBValidKey, unknown>();
-  const requisicao = <T>(fazer: () => T): IDBRequest<T> => {
-    const r = {} as IDBRequest<T>;
-    queueMicrotask(() => {
-      try {
-        (r as { result: T }).result = fazer();
-        r.onsuccess?.(new Event('success'));
-      } catch (e) {
-        (r as { error: unknown }).error = e;
-        r.onerror?.(new Event('error'));
-      }
-    });
-    return r;
+  const eventos: string[] = [];
+  const transacao = (modo: IDBTransactionMode) => {
+    const t = { error: null } as unknown as { -readonly [K in keyof IDBTransaction]: IDBTransaction[K] };
+    const requisicao = <T>(nome: string, fazer: () => T): IDBRequest<T> => {
+      const r = {} as IDBRequest<T>;
+      queueMicrotask(() => {
+        try {
+          (r as { result: T }).result = fazer();
+          eventos.push(`${nome}:sucesso`);
+          r.onsuccess?.(new Event('success'));
+        } catch (e) {
+          (r as { error: unknown }).error = e;
+          r.onerror?.(new Event('error'));
+        }
+        // A transação só termina depois que os pedidos dela terminam; com a cota cheia, ela é abortada mesmo com o pedido aceito.
+        setTimeout(() => {
+          if (modo === 'readwrite' && opcoes.abortaAoGravar) {
+            t.error = new DOMException('Sem espaço para guardar', 'QuotaExceededError');
+            eventos.push(`${nome}:transação abortada`);
+            t.onabort?.(new Event('abort'));
+            return;
+          }
+          eventos.push(`${nome}:transação completa`);
+          t.oncomplete?.(new Event('complete'));
+        }, 0);
+      });
+      return r;
+    };
+    const loja = {
+      get: (chave: IDBValidKey) =>
+        requisicao('get', () => {
+          if (opcoes.falhaNoGet) throw new Error('get falhou');
+          return dados.get(chave);
+        }),
+      put: (valor: unknown, chave: IDBValidKey) => requisicao('put', () => (dados.set(chave, valor), chave)),
+      delete: (chave: IDBValidKey) => requisicao('delete', () => void dados.delete(chave)),
+    };
+    t.objectStore = () => loja as unknown as IDBObjectStore;
+    return t;
   };
-  const loja = {
-    get: (chave: IDBValidKey) =>
-      requisicao(() => {
-        if (opcoes.falhaNoGet) throw new Error('get falhou');
-        return dados.get(chave);
-      }),
-    put: (valor: unknown, chave: IDBValidKey) => requisicao(() => (dados.set(chave, valor), chave)),
-    delete: (chave: IDBValidKey) => requisicao(() => void dados.delete(chave)),
-  };
-  const banco = { transaction: () => ({ objectStore: () => loja }), createObjectStore: () => loja };
+  const banco = { transaction: (_loja: string, modo: IDBTransactionMode) => transacao(modo), createObjectStore: () => ({}) };
   const fabrica = {
     open: () => {
       const r = {} as IDBOpenDBRequest;
@@ -49,7 +70,7 @@ function fabricaFalsa(opcoes: { falhaAoAbrir?: boolean; falhaNoGet?: boolean } =
       return r;
     },
   } as unknown as IDBFactory;
-  return { fabrica, dados };
+  return { fabrica, dados, eventos };
 }
 
 describe('rascunhoLido', () => {
@@ -117,6 +138,21 @@ describe('abrirArmazem (IndexedDB)', () => {
       if (original) Object.defineProperty(globalThis, 'indexedDB', original);
       else Reflect.deleteProperty(globalThis, 'indexedDB');
     }
+  });
+
+  it('gravar e limpar só terminam quando a transação termina, não quando o pedido é aceito', async () => {
+    const { fabrica, eventos } = fabricaFalsa();
+    const armazem = await abrirArmazem(fabrica);
+    await armazem.gravar(comAlteracao);
+    expect(eventos.at(-1)).toBe('put:transação completa');
+    await armazem.limpar();
+    expect(eventos.at(-1)).toBe('delete:transação completa');
+  });
+
+  it('a transação abortada depois do pedido aceito (cota cheia) é uma gravação que falhou: o painel avisa que o rascunho não foi guardado', async () => {
+    const armazem = await abrirArmazem(fabricaFalsa({ abortaAoGravar: true }).fabrica);
+    await expect(armazem.gravar(comAlteracao)).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    await expect(armazem.limpar()).rejects.toMatchObject({ name: 'QuotaExceededError' });
   });
 
   it('sem IndexedDB, ou com ele falhando (modo privado), cai para a memória sem erro', async () => {

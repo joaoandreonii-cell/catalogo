@@ -40,11 +40,14 @@ export function SecaoPdf({ produto, alterar }: PropsDaSecao) {
       </p>
       <p className="mt-2 font-mono text-xs uppercase text-marinho">{inteira ? 'Neste produto, o PDF usa a página inteira.' : 'Neste produto, o PDF usa meia página.'}</p>
       {avisos.length > 0 && (
-        <ul role="status" className={`${AVISO} mt-3 grid list-disc gap-1 pl-8`}>
-          {avisos.map((aviso) => (
-            <li key={aviso.mensagem}>{aviso.mensagem}</li>
-          ))}
-        </ul>
+        // A região ao vivo fica em volta da lista: com o `role` na própria `ul`, ela deixa de ser lista e os itens ficam soltos.
+        <div role="status" className={`${AVISO} mt-3`}>
+          <ul className="grid list-disc gap-1 pl-4">
+            {avisos.map((aviso) => (
+              <li key={aviso.mensagem}>{aviso.mensagem}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

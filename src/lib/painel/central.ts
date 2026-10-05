@@ -260,15 +260,31 @@ export function criarCentral({
     }
   }
 
+  /**
+   * O site já mostra a publicação quando o `versao.json` tem o commit dela, ou um commit mais novo que a contém: se alguém
+   * commitar logo depois, o build que entra no ar pode ser o dessa pessoa. Depois da publicação a branch só anda para a frente,
+   * então um commit no ar que é a cabeça da branch agora (a API diz qual é) já tem a publicação dentro. Cada commit que não é o
+   * da publicação é conferido uma vez só; se a pergunta falhar, ele volta a ser conferido na próxima consulta.
+   */
+  async function estaNoAr(sha: string, conferidos: Set<string>): Promise<boolean> {
+    const { commit } = await api.versao();
+    if (commit === sha) return true;
+    if (!commit || conferidos.has(commit)) return false;
+    const cabeca = (await api.estado()).sha;
+    conferidos.add(commit);
+    return cabeca === commit;
+  }
+
   function aguardarSite(sha: string, tipo: 'publicacao' | 'restauracao', desde: number) {
     geracao += 1;
     const minha = geracao;
     memoria.gravar({ sha, tipo, desde });
     definir({ publicacao: { fase: 'aguardando', sha, tipo } });
+    const conferidos = new Set<string>();
     void (async () => {
       while (minha === geracao) {
         try {
-          if ((await api.versao()).commit === sha) {
+          if (await estaNoAr(sha, conferidos)) {
             if (minha !== geracao) return;
             memoria.limpar();
             return definir({ publicacao: { fase: 'no-ar', sha, tipo } });

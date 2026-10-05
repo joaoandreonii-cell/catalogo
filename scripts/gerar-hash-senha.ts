@@ -1,5 +1,6 @@
 import readline from 'node:readline';
-import { erroDaSenhaNova, gerarHashSenha, ITERACOES_PADRAO, TAMANHO_MINIMO_SENHA } from '../src/lib/api/senha';
+import { TAMANHO_MINIMO_SENHA } from '../src/lib/api/senha';
+import { linhaDoHash, senhaDaEntrada } from './senha/linha-do-hash';
 
 /**
  * Gera o valor de `ADMIN_SENHA_HASH` (spec §13) a partir da senha do painel. A senha não vai na linha de comando, para não
@@ -8,15 +9,10 @@ import { erroDaSenhaNova, gerarHashSenha, ITERACOES_PADRAO, TAMANHO_MINIMO_SENHA
  *   npm run gerar-hash-senha
  *   npm run gerar-hash-senha -- --iteracoes 20000
  */
-function iteracoesPedidas(): number {
-  const posicao = process.argv.indexOf('--iteracoes');
-  return posicao === -1 ? ITERACOES_PADRAO : Number(process.argv[posicao + 1]);
-}
-
 async function lerDaEntradaPadrao(): Promise<string> {
   const pedacos: Buffer[] = [];
   for await (const pedaco of process.stdin) pedacos.push(pedaco as Buffer);
-  return Buffer.concat(pedacos).toString('utf8').replace(/\r?\n$/, '');
+  return senhaDaEntrada(Buffer.concat(pedacos).toString('utf8'));
 }
 
 function lerDigitando(): Promise<string> {
@@ -37,18 +33,7 @@ function lerDigitando(): Promise<string> {
 }
 
 const senha = process.stdin.isTTY ? await lerDigitando() : await lerDaEntradaPadrao();
-const erro = erroDaSenhaNova(senha);
-if (erro) {
-  console.error(erro);
-  process.exit(1);
-}
-
-let hash: string;
-try {
-  hash = await gerarHashSenha(senha, iteracoesPedidas());
-} catch (e) {
-  console.error(e instanceof Error ? e.message : String(e));
-  process.exit(1);
-}
-console.log(`ADMIN_SENHA_HASH=${hash}`);
-console.error('\nCadastre esse valor como segredo (Secret) do projeto na Cloudflare. Não o grave no repositório.');
+const { codigo, saida, erros } = await linhaDoHash(senha, process.argv.slice(2));
+process.stdout.write(saida);
+process.stderr.write(erros);
+process.exitCode = codigo;

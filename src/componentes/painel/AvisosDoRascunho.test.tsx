@@ -71,6 +71,13 @@ describe('AvisosDoRascunho', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Este navegador não permite guardar o rascunho: ele se perde se você fechar a página.');
   });
 
+  it('sem armazenamento, a contagem não diz "guardada neste navegador" (não está): diz que se perde ao fechar', async () => {
+    const { central } = await renderizarNoPainel(<AvisosDoRascunho />, { armazem: criarArmazemEmMemoria() });
+    act(() => central.editar((r, base) => definirProduto(r, base, { ...base.conteudo.produtos[0], nome: 'Outro' })));
+    expect(screen.getByText('O rascunho tem 1 alteração, que se perde se você fechar a página.')).toBeInTheDocument();
+    expect(screen.queryByText(/guardada neste navegador/)).toBeNull();
+  });
+
   it('avisa quando a gravação do rascunho falhou', async () => {
     const armazem = { ...criarArmazemEmMemoria(), persistente: true, gravar: () => Promise.reject(new Error('cota cheia')) };
     const { central } = await renderizarNoPainel(<AvisosDoRascunho />, { armazem });
@@ -101,9 +108,15 @@ describe('AvisosDoRascunho', () => {
     await reabrirDepoisDeMudarPorFora((s) => mudarProdutoPorFora(s, 'cinto-teste', 'Cinto Novo'));
     const aviso = screen.getByText(/O catálogo publicado mudou desde o início deste rascunho/);
     expect(aviso).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /mudou.*no catálogo publicado/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: /mudou.*no catálogo publicado/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Entendi' }));
     expect(screen.queryByText(/O catálogo publicado mudou desde o início/)).toBeNull();
+  });
+
+  it('o aviso de conflito não é um título: ele aparece acima do h1 da tela, e um h2 antes do h1 bagunça o mapa de títulos', async () => {
+    await reabrirDepoisDeMudarPorFora((s) => mudarProdutoPorFora(s, 'coleira-teste', 'Coleira da Outra Pessoa'));
+    expect(screen.getByRole('region', { name: 'Um item mudou no catálogo publicado' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 
   it('o mesmo arquivo mudou nos dois lados: lista o conflito, com as duas saídas, e "manter a minha" resolve', async () => {
@@ -136,7 +149,7 @@ describe('AvisosDoRascunho', () => {
     mudarProdutoPorFora(servidor, a.id, 'Dela A');
     mudarProdutoPorFora(servidor, b.id, 'Dela B');
     await act(() => central.iniciar());
-    expect(screen.getByRole('heading', { name: '2 itens mudaram no catálogo publicado' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '2 itens mudaram no catálogo publicado' })).toBeInTheDocument();
   });
 
   it('o que já estava publicado igual sai do rascunho e é dito', async () => {
