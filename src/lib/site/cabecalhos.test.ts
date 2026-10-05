@@ -29,10 +29,21 @@ describe('public/_headers (spec §13)', () => {
     }
   });
 
-  it('não guarda versao.json em cache e guarda pouco o catálogo e os PDFs', () => {
+  it('versao.json nunca vai para o cache; o catálogo e os PDFs, que mudam a cada publicação com o mesmo nome, sempre conferem a versão', () => {
     expect(r.get('/versao.json')).toEqual({ 'Cache-Control': 'no-store' });
-    expect(r.get('/catalogo.json')).toEqual({ 'Cache-Control': 'public, max-age=60' });
-    expect(r.get('/pdf/*')).toEqual({ 'Cache-Control': 'public, max-age=300' });
+    // Com max-age, uma página recarregada logo depois de um deploy reconciliava o pedido com o catálogo velho e tirava dele o produto novo.
+    expect(r.get('/catalogo.json')).toEqual({ 'Cache-Control': 'no-cache' });
+    expect(r.get('/pdf/*')).toEqual({ 'Cache-Control': 'no-cache' });
+  });
+
+  it('o que tem hash no nome (scripts, estilos e fontes do Next, e as fotos) fica guardado por um ano', () => {
+    for (const caminho of ['/_next/static/*', '/img/*']) {
+      expect(r.get(caminho), caminho).toEqual({ 'Cache-Control': 'public, max-age=31536000, immutable' });
+    }
+  });
+
+  it('só estas regras: as outras páginas e arquivos ficam com o padrão da Cloudflare (revalidar sempre)', () => {
+    expect([...r.keys()]).toEqual(['/*', '/admin', '/admin/*', '/versao.json', '/catalogo.json', '/pdf/*', '/_next/static/*', '/img/*']);
   });
 });
 
