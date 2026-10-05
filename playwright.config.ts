@@ -5,6 +5,8 @@ const ENV_DO_PAINEL = { PAINEL_SENHA: SENHA_DO_PAINEL, PAINEL_ROTAS_DE_TESTE: '1
 
 export default defineConfig({
   testDir: 'e2e',
+  // O out/ tem de ter saído da cópia fixa do conteúdo inicial (npm run build:teste): o content/ de verdade muda pelo painel.
+  globalSetup: './e2e/preparar.ts',
   fullyParallel: true,
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173' },

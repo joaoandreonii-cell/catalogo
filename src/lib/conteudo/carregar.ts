@@ -76,8 +76,16 @@ export function lerConteudo(dir: string): { conteudo: Conteudo | null; problemas
   return { conteudo, problemas };
 }
 
-export function diretorioConteudo(): string {
-  return path.join(process.cwd(), 'content');
+/**
+ * A pasta que o build lê: `content/` ou, para o build de teste, a de `PASTA_DO_CONTEUDO` (a cópia fixa do conteúdo inicial).
+ * No build da Cloudflare a variável é recusada: o site publicado sai sempre do `content/` do repositório.
+ */
+export function diretorioConteudo(env: Record<string, string | undefined> = process.env): string {
+  const pasta = env.PASTA_DO_CONTEUDO?.trim();
+  if (pasta && env.CF_PAGES === '1') {
+    throw new Error('PASTA_DO_CONTEUDO não vale no build da Cloudflare: o site publicado sai sempre de content/. Apague a variável do projeto.');
+  }
+  return path.resolve(process.cwd(), pasta || 'content');
 }
 
 const cache = new Map<string, Conteudo>();

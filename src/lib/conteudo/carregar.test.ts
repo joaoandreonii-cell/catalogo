@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ErroConteudo, lerConteudo, obterConteudo } from './carregar';
+import { diretorioConteudo, ErroConteudo, lerConteudo, obterConteudo } from './carregar';
 import { serializarJson } from './escrever';
 import { conteudoExemplo, produtoExemplo } from './exemplo';
 import { criarDiretorioTemporario, escreverConteudoComFotos } from './teste-disco';
@@ -73,6 +73,24 @@ describe('obterConteudo', () => {
     fs.rmSync(path.join(dir, 'fotos', 'cinto-teste-11111111.jpg'));
     expect(() => obterConteudo(dir)).toThrow(ErroConteudo);
     expect(() => obterConteudo(dir)).toThrow(/Foto não encontrada: cinto-teste-11111111\.jpg/);
+  });
+});
+
+describe('diretorioConteudo', () => {
+  it('é o content/ da pasta do projeto quando PASTA_DO_CONTEUDO não está definida', () => {
+    expect(diretorioConteudo({})).toBe(path.resolve('content'));
+    expect(diretorioConteudo({ PASTA_DO_CONTEUDO: '  ' })).toBe(path.resolve('content'));
+  });
+
+  it('PASTA_DO_CONTEUDO troca a pasta (o build de teste usa a cópia fixa do conteúdo inicial)', () => {
+    expect(diretorioConteudo({ PASTA_DO_CONTEUDO: 'scripts/fixtures/conteudo-inicial' })).toBe(path.resolve('scripts/fixtures/conteudo-inicial'));
+  });
+
+  it('no build da Cloudflare, PASTA_DO_CONTEUDO é recusada: o site publicado sai sempre de content/', () => {
+    expect(() => diretorioConteudo({ CF_PAGES: '1', PASTA_DO_CONTEUDO: 'scripts/fixtures/conteudo-inicial' })).toThrow(
+      'PASTA_DO_CONTEUDO não vale no build da Cloudflare',
+    );
+    expect(diretorioConteudo({ CF_PAGES: '1' })).toBe(path.resolve('content'));
   });
 });
 

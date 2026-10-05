@@ -12,6 +12,7 @@
     "indices": "tsx scripts/gerar-indices.ts",
     "dev": "npm run preparar && next dev",
     "build": "npm run preparar && next build",
+    "build:teste": "tsx scripts/build-de-teste.ts",
     "servir": "tsx scripts/servir-estatico.ts out 4173",
     "painel:local": "tsx scripts/servir-painel.ts out 4175",
     "gerar-hash-senha": "tsx scripts/gerar-hash-senha.ts",
