@@ -28,6 +28,17 @@ async function abrir(id = 'coleira-teste') {
 }
 
 describe('EditorDePontos (spec §9.4)', () => {
+  it('foto recém-publicada que o site ainda não gerou: em vez da foto quebrada, o editor explica, e os pontos seguem editáveis pelos campos', async () => {
+    const { foto, detalhes } = await abrir('cinto-teste');
+    fireEvent.error(foto());
+    expect(within(detalhes).queryByRole('img', { name: /^Foto para marcar os pontos/ })).toBeNull();
+    expect(within(detalhes).queryByRole('button', { name: /^Ponto A:/ })).toBeNull();
+    expect(
+      within(detalhes).getByText('A foto ainda está sendo preparada pelo site, o que leva alguns minutos depois de publicar. Até ela aparecer, ajuste os pontos pelos campos de posição.'),
+    ).toBeInTheDocument();
+    expect(within(detalhes).getByLabelText('Legenda do ponto A')).toHaveValue('Porta-pregos');
+  });
+
   it('mostra quantos pontos a foto tem, e os pontos que já existem, na posição certa', async () => {
     const { detalhes } = await abrir('cinto-teste');
     expect(within(detalhes).getByText('Pontos de anatomia (1/6)')).toBeInTheDocument();

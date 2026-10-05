@@ -69,6 +69,16 @@ describe('conferirArquivoDeFoto', () => {
     expect(() => conferirArquivoDeFoto(new Blob(['x']))).toThrow(ErroDeFoto);
   });
 
+  it('HEIC ou HEIF sem tipo (o Windows não conhece o tipo do .heic) leva a mensagem do HEIC, não a de "não é uma imagem"', () => {
+    for (const nome of ['IMG_0001.HEIC', 'foto.heif', 'retrato.heic']) {
+      const arquivo = Object.assign(new Blob(['x']), { name: nome });
+      expect(() => conferirArquivoDeFoto(arquivo), nome).toThrowError(
+        'Este navegador não consegue abrir esta foto (um HEIC do iPhone, por exemplo). Exporte a foto como JPG e envie de novo.',
+      );
+    }
+    expect(() => conferirArquivoDeFoto(Object.assign(new Blob(['x']), { name: 'notas.txt' }))).toThrowError('Este arquivo não é uma imagem.');
+  });
+
   it('recusa acima de 25 MB, dizendo o tamanho', () => {
     expect(() => conferirArquivoDeFoto(comTamanho(25 * 1024 * 1024 + 1))).toThrowError('A foto tem 25,0 MB e o limite é de 25 MB. Reduza a foto antes de enviar.');
   });

@@ -15,6 +15,7 @@ import {
   coordenada,
 } from '@/lib/painel/pontos';
 import { AVISO, BOTAO_PERIGO, CAMPO, ROTULO } from './classes';
+import { useImagemQuebrada } from './useImagemQuebrada';
 import { useUrlDaFoto } from './useUrlDaFoto';
 import { useChavesEstaveis } from './useChavesEstaveis';
 
@@ -30,6 +31,7 @@ type Props = {
  */
 export function EditorDePontos({ foto, mudar }: Props) {
   const src = useUrlDaFoto(foto.arquivo, 800);
+  const { quebrada, aoFalhar } = useImagemQuebrada(src);
   const pontos = foto.pontos;
   const imagem = useRef<HTMLImageElement>(null);
   const arrastando = useRef<number | null>(null);
@@ -97,11 +99,18 @@ export function EditorDePontos({ foto, mudar }: Props) {
           </p>
         )}
         <div className="relative mx-auto w-full max-w-md bg-fundo-foto">
-          {src && (
-            // Sem o recorte quadrado: a imagem aparece inteira e as coordenadas valem para ela, como na página do produto.
-            <img ref={imagem} src={src} alt={`Foto para marcar os pontos: ${foto.alt}`} onClick={criar} className="block h-auto w-full cursor-crosshair select-none mix-blend-multiply" draggable={false} />
+          {quebrada ? (
+            // Foto recém-publicada que o site ainda não gerou: sem ela não dá para tocar nem arrastar, mas os campos de posição seguem valendo.
+            <p role="status" className="p-4 text-center text-sm text-cinza">
+              A foto ainda está sendo preparada pelo site, o que leva alguns minutos depois de publicar. Até ela aparecer, ajuste os pontos pelos campos de posição.
+            </p>
+          ) : (
+            src && (
+              // Sem o recorte quadrado: a imagem aparece inteira e as coordenadas valem para ela, como na página do produto.
+              <img ref={imagem} src={src} alt={`Foto para marcar os pontos: ${foto.alt}`} onClick={criar} onError={aoFalhar} className="block h-auto w-full cursor-crosshair select-none mix-blend-multiply" draggable={false} />
+            )
           )}
-          {pontos.map((ponto, i) => (
+          {!quebrada && pontos.map((ponto, i) => (
             <button
               key={chaves[i]}
               type="button"

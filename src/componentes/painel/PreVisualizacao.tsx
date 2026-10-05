@@ -12,6 +12,7 @@ import { medidasDaGrade } from '@/lib/grade/medidas';
 import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
 import { paragrafos } from '@/lib/texto/paragrafos';
 import { BOTAO_SECUNDARIO, ROTULO } from './classes';
+import { useImagemQuebrada } from './useImagemQuebrada';
 import { useUrlDaFoto } from './useUrlDaFoto';
 
 type Visao = 'cartao' | 'pagina';
@@ -21,12 +22,22 @@ const SEM_FOTO = (
   <p className="grid aspect-[4/3] place-items-center bg-fundo-foto p-3 text-center font-mono text-xs uppercase text-cinza">Sem foto ainda</p>
 );
 
+/** No lugar de uma foto publicada que o site ainda não gerou (o build não terminou). */
+function Processando({ alt }: { alt: string }) {
+  return (
+    <span role="img" aria-label={`${alt} (processando)`} className="absolute inset-0 grid place-items-center p-3 text-center font-mono text-xs uppercase text-cinza">
+      Processando
+    </span>
+  );
+}
+
 function FotoDoCartao({ foto }: { foto: Foto | undefined }) {
   const src = useUrlDaFoto(foto?.arquivo ?? '', 800);
+  const { quebrada, aoFalhar } = useImagemQuebrada(src);
   if (!foto) return SEM_FOTO;
   return (
     <div className="relative aspect-[4/3] overflow-hidden bg-fundo-foto">
-      {src && <img src={src} alt={foto.alt} className="absolute inset-0 size-full object-cover mix-blend-multiply" />}
+      {quebrada ? <Processando alt={foto.alt} /> : src && <img src={src} alt={foto.alt} onError={aoFalhar} className="absolute inset-0 size-full object-cover mix-blend-multiply" />}
     </div>
   );
 }
@@ -62,9 +73,10 @@ function Cartao({ produto, conteudo }: Props) {
 
 function FotoDaPagina({ foto }: { foto: Foto }) {
   const src = useUrlDaFoto(foto.arquivo, 800);
+  const { quebrada, aoFalhar } = useImagemQuebrada(src);
   return (
-    <div className="relative bg-fundo-foto">
-      {src && <img src={src} alt={foto.alt} className="block h-auto w-full mix-blend-multiply" />}
+    <div className={`relative bg-fundo-foto ${quebrada ? 'aspect-square' : ''}`}>
+      {quebrada ? <Processando alt={foto.alt} /> : src && <img src={src} alt={foto.alt} onError={aoFalhar} className="block h-auto w-full mix-blend-multiply" />}
       {foto.pontos.map((ponto, i) => (
         <span
           key={i}
