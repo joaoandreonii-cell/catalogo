@@ -86,11 +86,14 @@ export function SecaoGrade({ produto, conteudo, alterar }: PropsDaSecao) {
       )}
 
       {lembretes.length > 0 && (
-        <ul role="status" className={`${AVISO} mt-6 grid list-disc gap-1 pl-8`}>
-          {lembretes.map((lembrete) => (
-            <li key={lembrete}>{lembrete}</li>
-          ))}
-        </ul>
+        // A região ao vivo fica em volta da lista: com o `role` na própria `ul`, ela deixa de ser lista e os itens ficam soltos.
+        <div role="status" className={`${AVISO} mt-6`}>
+          <ul className="grid list-disc gap-1 pl-4">
+            {lembretes.map((lembrete) => (
+              <li key={lembrete}>{lembrete}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <DialogoConfirmacao

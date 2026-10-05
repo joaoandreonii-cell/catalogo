@@ -152,23 +152,26 @@ export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: P
         </div>
       </div>
 
+      {/* O `role` fica dentro de cada item: no próprio `li`, ele deixaria de ser item da lista. */}
       <ul className="mt-3 grid gap-2 empty:hidden">
-        {tarefas.map((t) =>
-          t.erro === null ? (
-            <li key={t.id} role="status" className={AVISO}>
-              Preparando {t.nome}…
-            </li>
-          ) : (
-            <li key={t.id} role="alert" className={`${ERRO} flex flex-wrap items-center justify-between gap-3`}>
-              <span>
-                <strong>{t.nome}:</strong> {t.erro}
-              </span>
-              <button type="button" onClick={() => setTarefas((lista) => lista.filter((x) => x.id !== t.id))} className={BOTAO_SECUNDARIO}>
-                Fechar aviso
-              </button>
-            </li>
-          ),
-        )}
+        {tarefas.map((t) => (
+          <li key={t.id}>
+            {t.erro === null ? (
+              <p role="status" className={AVISO}>
+                Preparando {t.nome}…
+              </p>
+            ) : (
+              <div role="alert" className={`${ERRO} flex flex-wrap items-center justify-between gap-3`}>
+                <span>
+                  <strong>{t.nome}:</strong> {t.erro}
+                </span>
+                <button type="button" onClick={() => setTarefas((lista) => lista.filter((x) => x.id !== t.id))} className={BOTAO_SECUNDARIO}>
+                  Fechar aviso
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
       </ul>
       {ocupado && <p className="sr-only">Aguarde: as fotos estão sendo preparadas.</p>}
     </section>

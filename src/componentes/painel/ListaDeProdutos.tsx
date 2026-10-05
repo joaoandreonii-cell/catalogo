@@ -161,7 +161,7 @@ export function ListaDeProdutos() {
                         <span aria-hidden="true" className={`block h-4 w-8 border-2 border-marinho p-px ${produto.ativo ? 'bg-marinho' : 'bg-white'}`}>
                           <span className={`block size-2.5 ${produto.ativo ? 'ml-4 bg-white' : 'bg-marinho'}`} />
                         </span>
-                        {produto.ativo ? 'Ativo' : 'Inativo'}
+                        Ativo
                       </button>
                       <BotaoDeOrdem sentido="subir" rotulo={`Subir ${produto.nome || produto.id}`} desabilitado={filtrando} naPonta={i === 0} aoClicar={() => mover(produto.id, -1)} />
                       <BotaoDeOrdem sentido="descer" rotulo={`Descer ${produto.nome || produto.id}`} desabilitado={filtrando} naPonta={i === grupo.produtos.length - 1} aoClicar={() => mover(produto.id, 1)} />

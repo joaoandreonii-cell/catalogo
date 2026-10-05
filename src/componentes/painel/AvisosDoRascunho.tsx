@@ -58,9 +58,10 @@ export function AvisosDoRascunho() {
       )}
       {painel.conflitos.length > 0 && (
         <section aria-labelledby="titulo-conflitos" className={ERRO}>
-          <h2 id="titulo-conflitos" className="texto-secao text-lg text-marinho">
+          {/* Não é um título: o aviso fica acima do h1 da tela. A seção leva o nome dele (aria-labelledby). */}
+          <p id="titulo-conflitos" className="texto-secao text-lg text-marinho">
             {plural(painel.conflitos.length, 'Um item mudou', `${painel.conflitos.length} itens mudaram`)} no catálogo publicado
-          </h2>
+          </p>
           <p className="mt-1">Resolva antes de publicar:</p>
           <ul className="mt-3 grid gap-4">
             {painel.conflitos.map((conflito) => {

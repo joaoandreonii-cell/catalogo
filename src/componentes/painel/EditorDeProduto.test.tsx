@@ -185,8 +185,11 @@ describe('EditorDeProduto', () => {
     it('lista o que pode estourar a página', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
       escrever('Nome', 'a'.repeat(100));
-      const lista = screen.getAllByRole('status').find((el) => el.tagName === 'UL')!;
-      expect(within(lista).getByText('O nome tem 100 caracteres. Acima de 86, o PDF pode estourar a página.')).toBeInTheDocument();
+      const aviso = screen.getByText('O nome tem 100 caracteres. Acima de 86, o PDF pode estourar a página.');
+      // Um item de uma lista de verdade (a `ul` sem `role`), dentro da região ao vivo.
+      expect(aviso.tagName).toBe('LI');
+      expect(aviso.closest('ul')).not.toHaveAttribute('role');
+      expect(aviso.closest('[role="status"]')).not.toBeNull();
     });
   });
 

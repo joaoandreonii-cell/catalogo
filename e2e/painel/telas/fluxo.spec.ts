@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { commitExterno, repositorio } from '../apoio';
@@ -151,6 +152,8 @@ test('uma alteração de outra pessoa no mesmo produto vira conflito, resolvido 
   const conflitos = page.getByRole('region', { name: /mudou no catálogo publicado|mudaram no catálogo publicado/ });
   await expect(conflitos).toBeVisible();
   await expect(conflitos.getByText('Outra publicação também alterou este item.')).toBeVisible();
+  // Com o conflito na tela, acima do título dela, o axe não acha nada.
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await conflitos.getByRole('button', { name: 'Manter a minha versão' }).click();
   await expect(conflitos).toHaveCount(0);
   await publicar(page);
@@ -165,6 +168,8 @@ test('o histórico desfaz a última publicação e o catálogo volta ao que era'
   await expect(page.getByText('Versão atual')).toBeVisible();
   await page.getByRole('button', { name: 'Desfazer a última publicação' }).click();
   const dialogo = page.getByRole('dialog', { name: 'Desfazer a última publicação?' });
+  await expect(dialogo).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialogo.getByRole('button', { name: 'Desfazer publicação' }).click();
   await expect(page.getByRole('main').getByText('No ar ✓ (site e PDFs atualizados)')).toBeVisible({ timeout: 45_000 });
 

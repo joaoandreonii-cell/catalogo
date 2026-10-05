@@ -53,7 +53,8 @@ describe('EditorDePontos (spec §9.4)', () => {
     const { tocar, pontos } = await abrir();
     for (let i = 0; i < 6; i += 1) tocar(20 + i * 10, 40);
     expect(pontos()).toHaveLength(6);
-    expect(screen.getByRole('status')).toHaveTextContent('Esta foto já tem os 6 pontos permitidos. Remova um para criar outro.');
+    // Os contadores dos campos do editor também têm uma região ao vivo (vazia): por isso a busca é pelo texto.
+    expect(screen.getByText('Esta foto já tem os 6 pontos permitidos. Remova um para criar outro.')).toHaveAttribute('role', 'status');
     tocar(100, 60);
     expect(pontos()).toHaveLength(6);
   });

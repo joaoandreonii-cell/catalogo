@@ -98,6 +98,14 @@ describe('ListaDeProdutos', () => {
     expect(central.obter().alteracoes).toBe(0);
   });
 
+  it('o interruptor sempre diz "Ativo" na tela, como no nome dele: ligado ou desligado é o aria-checked (e o selo "Inativo" da linha)', async () => {
+    await renderizarNoPainel(<ListaDeProdutos />);
+    const botao = screen.getByRole('switch', { name: 'Ativo: Bainha Teste' });
+    fireEvent.click(botao);
+    expect(botao).toHaveAttribute('aria-checked', 'false');
+    expect(botao).toHaveTextContent(/^Ativo$/);
+  });
+
   describe('ordem', () => {
     it('"Descer" e "Subir" trocam a posição com o vizinho, e as pontas ficam desabilitadas', async () => {
       const { central } = await renderizarNoPainel(<ListaDeProdutos />, { servidor: await servidorComColeiras() });
