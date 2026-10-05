@@ -37,7 +37,7 @@ const ROTULO_CAMPO: Record<string, string> = {
   arquivo: 'arquivo',
 };
 
-/** "ficha.0.valor" → "Ficha técnica, item 1, valor". */
+/** "ficha.0.valor" → "Ficha técnica, item 1, valor"; "fotos.0.pontos.1.x" → "Fotos, foto 1, ponto 2, x". */
 function descreverCaminho(caminho: readonly PropertyKey[]): string {
   const partes: string[] = [];
   caminho.forEach((parte, i) => {
@@ -45,7 +45,8 @@ function descreverCaminho(caminho: readonly PropertyKey[]): string {
       const anterior = caminho[i - 1];
       const nome = anterior === 'valores' ? 'valor' : anterior === 'ficha' ? 'item' : anterior === 'fotos' ? 'foto' : anterior === 'pontos' ? 'ponto' : 'item';
       partes.push(`${nome} ${parte + 1}`);
-    } else if (parte !== 'valores') {
+    } else if (parte !== 'valores' && !(parte === 'pontos' && typeof caminho[i + 1] === 'number')) {
+      // "pontos" só aparece quando o problema é da lista inteira ("No máximo 6 pontos"); antes de "ponto 2" seria repetido.
       partes.push(ROTULO_CAMPO[String(parte)] ?? String(parte));
     }
   });

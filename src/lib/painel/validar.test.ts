@@ -52,6 +52,20 @@ describe('validarTrabalho', () => {
     expect(erros(editar({ grade })).every((p) => p.href === '/admin/produto?id=coleira-teste#campo-grade')).toBe(true);
   });
 
+  it('pontos de anatomia: x e y fora de 0 a 100, e mais de 6 pontos numa foto', () => {
+    const comPontos = (pontos: Produto['fotos'][number]['pontos']) => editar({ fotos: [{ ...coleira.fotos[0], pontos }] });
+    const href = '/admin/produto?id=coleira-teste#campo-fotos';
+    expect(erros(comPontos([{ x: 101, y: 50, texto: 'Fivela' }]))).toEqual([
+      { nivel: 'erro', onde: 'Coleira Teste', mensagem: 'Fotos, foto 1, ponto 1, x: Demasiado grande: esperava que o número fosse <= 100', href },
+    ]);
+    expect(erros(comPontos([{ x: 50, y: -1, texto: 'Fivela' }]))).toEqual([
+      { nivel: 'erro', onde: 'Coleira Teste', mensagem: 'Fotos, foto 1, ponto 1, y: Demasiado pequeno: esperava que o número fosse >= 0', href },
+    ]);
+    const sete = Array.from({ length: 7 }, (_, i) => ({ x: i * 10, y: 50, texto: `Ponto ${i + 1}` }));
+    expect(erros(comPontos(sete))).toEqual([{ nivel: 'erro', onde: 'Coleira Teste', mensagem: 'Fotos, foto 1, pontos: No máximo 6 pontos por foto', href }]);
+    expect(erros(comPontos(sete.slice(0, 6)))).toEqual([]);
+  });
+
   it('foto citada que não existe é erro, a menos que os bytes estejam no rascunho', () => {
     const nova = { arquivo: 'coleira-teste-99999999.jpg', alt: 'Nova', pontos: [] };
     const semBytes = editar({ fotos: [...coleira.fotos, nova] });

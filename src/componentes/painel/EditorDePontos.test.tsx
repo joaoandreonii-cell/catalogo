@@ -131,6 +131,6 @@ describe('EditorDePontos (spec §9.4)', () => {
     tocar(110, 70);
     expect(screen.getByRole('button', { name: 'Ponto A: sem legenda, em 50% × 50%' })).toBeInTheDocument();
     const { validarTrabalho } = await import('@/lib/painel/validar');
-    expect(validarTrabalho(central.obter().base!, central.obter().rascunho!).map((p) => p.mensagem)).toContain('Fotos, foto 1, pontos, ponto 1, legenda: Campo obrigatório');
+    expect(validarTrabalho(central.obter().base!, central.obter().rascunho!).map((p) => p.mensagem)).toContain('Fotos, foto 1, ponto 1, legenda: Campo obrigatório');
   });
 });
