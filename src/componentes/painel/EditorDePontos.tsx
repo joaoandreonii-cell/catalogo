@@ -35,7 +35,7 @@ export function EditorDePontos({ foto, mudar }: Props) {
   const pontos = foto.pontos;
   const imagem = useRef<HTMLImageElement>(null);
   const arrastando = useRef<number | null>(null);
-  const { chaves, aoAdicionar, aoRemover } = useChavesEstaveis(pontos.length);
+  const { chaves, aoAdicionar, aoRemover, refDoRemover, refSeVazia } = useChavesEstaveis(pontos.length);
   const [ativo, setAtivo] = useState<number | null>(null);
   const [focarUltimo, setFocarUltimo] = useState(false);
   const cheio = pontos.length >= LIMITE_DE_PONTOS;
@@ -88,7 +88,7 @@ export function EditorDePontos({ foto, mudar }: Props) {
 
   return (
     <details className="mt-3 border border-borda bg-white">
-      <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-xs uppercase text-marinho">
+      <summary ref={refSeVazia} className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-xs uppercase text-marinho">
         Pontos de anatomia ({pontos.length}/{LIMITE_DE_PONTOS})
       </summary>
       <div className="grid gap-3 p-3">
@@ -173,7 +173,7 @@ export function EditorDePontos({ foto, mudar }: Props) {
                     className={`${CAMPO} font-mono`}
                   />
                 </div>
-                <button type="button" aria-label={`Remover o ponto ${letraPonto(i)}`} onClick={() => remover(i)} className={`${BOTAO_PERIGO} px-3`}>
+                <button ref={refDoRemover(chaves[i])} type="button" aria-label={`Remover o ponto ${letraPonto(i)}`} onClick={() => remover(i)} className={`${BOTAO_PERIGO} px-3`}>
                   Remover
                 </button>
               </li>

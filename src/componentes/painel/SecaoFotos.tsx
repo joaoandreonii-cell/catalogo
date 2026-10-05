@@ -23,7 +23,7 @@ const SELO = 'border border-current px-1.5 py-0.5 font-mono text-[10px] uppercas
 export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: Props) {
   const central = useCentral();
   const novas = usePainel().rascunho?.fotos ?? {};
-  const { chaves, aoAdicionar, aoRemover, aoMover } = useChavesEstaveis(produto.fotos.length);
+  const { chaves, aoAdicionar, aoRemover, aoMover, refDoRemover, refSeVazia } = useChavesEstaveis(produto.fotos.length);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [arrastando, setArrastando] = useState(false);
   const contador = useRef(0);
@@ -116,6 +116,7 @@ export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: P
               />
               <button
                 type="button"
+                ref={refDoRemover(chaves[i])}
                 aria-label={`Remover a foto ${i + 1}`}
                 onClick={() => {
                   alterar((p) => ({ ...p, fotos: semItem(p.fotos, i) }));
@@ -143,7 +144,7 @@ export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: P
         <div className="flex flex-wrap gap-2">
           <label className={`${BOTAO_SECUNDARIO} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-marinho focus-within:outline-offset-2`}>
             Escolher fotos
-            <input type="file" accept="image/*" multiple onChange={aoEscolher} className="sr-only" />
+            <input ref={refSeVazia} type="file" accept="image/*" multiple onChange={aoEscolher} className="sr-only" />
           </label>
           <label className={`${BOTAO_SECUNDARIO} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-marinho focus-within:outline-offset-2`}>
             Tirar foto

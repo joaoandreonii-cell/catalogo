@@ -36,7 +36,7 @@ const TITULO: Record<NomeDoEixo, string> = { principal: 'principal', secundario:
 export function EditorDeEixo({ nome, grade, eixo, cores, mudar }: Props) {
   const titulo = TITULO[nome];
   const comMedidaERef = nome === 'principal';
-  const { chaves, aoAdicionar, aoRemover, aoMover } = useChavesEstaveis(eixo.valores.length);
+  const { chaves, aoAdicionar, aoRemover, aoMover, refDoRemover, refSeVazia } = useChavesEstaveis(eixo.valores.length);
   const [novo, setNovo] = useState('');
   const [lista, setLista] = useState('');
   const [tipoPendente, setTipoPendente] = useState<TipoDoEixo | null>(null);
@@ -86,18 +86,21 @@ export function EditorDeEixo({ nome, grade, eixo, cores, mudar }: Props) {
         <fieldset>
           <legend className={ROTULO}>Cores do eixo {titulo} (da paleta)</legend>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
-            {cores.map((cor) => {
+            {cores.map((cor, posicao) => {
               const indice = eixo.valores.findIndex((v) => v.id === cor.id);
               return (
                 <li key={cor.id}>
                   <label className="flex min-h-11 items-center gap-3 text-sm">
                     <input
+                      // No eixo de cores não há campo de valor novo: com a lista vazia, o foco vai para a primeira caixa.
+                      ref={posicao === 0 ? refSeVazia : undefined}
                       type="checkbox"
                       checked={indice >= 0}
                       onChange={() => {
                         const marcada = indice >= 0;
                         mudar((g) => alternarCor(g, nome, cor.id));
-                        if (marcada) aoRemover(indice);
+                        // A caixa continua na tela: o foco fica nela.
+                        if (marcada) aoRemover(indice, false);
                         else aoAdicionar();
                       }}
                       className="size-5 accent-marinho"
@@ -177,6 +180,7 @@ export function EditorDeEixo({ nome, grade, eixo, cores, mudar }: Props) {
                   />
                   <button
                     type="button"
+                    ref={refDoRemover(chave)}
                     aria-label={`Remover o valor ${i + 1} do eixo ${titulo}`}
                     onClick={() => {
                       mudar((g) => removerValor(g, nome, i));
@@ -200,7 +204,7 @@ export function EditorDeEixo({ nome, grade, eixo, cores, mudar }: Props) {
               <label htmlFor={`eixo-${nome}-novo`} className={ROTULO}>
                 Novo valor do eixo {titulo}
               </label>
-              <input id={`eixo-${nome}-novo`} value={novo} onChange={(e) => setNovo(e.target.value)} className={CAMPO} />
+              <input ref={refSeVazia} id={`eixo-${nome}-novo`} value={novo} onChange={(e) => setNovo(e.target.value)} className={CAMPO} />
             </div>
             <button type="submit" className={BOTAO_SECUNDARIO}>
               Adicionar valor
