@@ -56,19 +56,32 @@ function abrirBanco(fabrica: IDBFactory): Promise<IDBDatabase> {
   });
 }
 
+/**
+ * Uma escrita só está guardada quando a transação inteira termina (`oncomplete`). O `onsuccess` do pedido vem antes, e a
+ * transação ainda pode ser abortada depois dele (cota cheia, por exemplo): aí a gravação falhou, e o painel tem de saber.
+ */
+function escrever(banco: IDBDatabase, fazer: (loja: IDBObjectStore) => void): Promise<void> {
+  return new Promise((resolver, rejeitar) => {
+    const transacao = banco.transaction(LOJA, 'readwrite');
+    transacao.oncomplete = () => resolver();
+    transacao.onabort = () => rejeitar(transacao.error ?? new Error('A gravação do rascunho foi abortada'));
+    transacao.onerror = () => rejeitar(transacao.error ?? new Error('A gravação do rascunho falhou'));
+    fazer(transacao.objectStore(LOJA));
+  });
+}
+
 /** O rascunho no IndexedDB, numa chave só. As fotos novas (`Blob`) vão junto, porque o IndexedDB as guarda como são. */
 export function criarArmazemIndexedDb(banco: IDBDatabase): ArmazemRascunho {
-  const loja = (modo: IDBTransactionMode) => banco.transaction(LOJA, modo).objectStore(LOJA);
   return {
     persistente: true,
     async ler() {
-      return rascunhoLido(await esperar(loja('readonly').get(CHAVE)));
+      return rascunhoLido(await esperar(banco.transaction(LOJA, 'readonly').objectStore(LOJA).get(CHAVE)));
     },
-    async gravar(rascunho) {
-      await esperar(loja('readwrite').put(rascunho, CHAVE));
+    gravar(rascunho) {
+      return escrever(banco, (loja) => loja.put(rascunho, CHAVE));
     },
-    async limpar() {
-      await esperar(loja('readwrite').delete(CHAVE));
+    limpar() {
+      return escrever(banco, (loja) => loja.delete(CHAVE));
     },
   };
 }
