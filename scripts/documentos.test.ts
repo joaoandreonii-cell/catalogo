@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /** Os documentos entregues (spec §15). Cada tarefa de documentação acrescenta o seu. */
-const DOCUMENTOS = ['docs/operacao.md'];
+const DOCUMENTOS = ['docs/operacao.md', 'docs/guia-do-painel.md'];
 
 const ler = (arquivo: string) => fs.readFileSync(path.resolve(arquivo), 'utf8');
 const scripts = Object.keys((JSON.parse(ler('package.json')) as { scripts: Record<string, string> }).scripts);

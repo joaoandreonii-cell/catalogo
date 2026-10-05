@@ -17,6 +17,7 @@
     "painel:local": "tsx scripts/servir-painel.ts out 4175",
     "gerar-hash-senha": "tsx scripts/gerar-hash-senha.ts",
     "conferir": "tsx scripts/conferir-site.ts",
+    "guia:capturas": "tsx scripts/guia/capturar.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
