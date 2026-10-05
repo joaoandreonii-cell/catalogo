@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { conteudoExemplo, produtoExemplo } from '../conteudo/exemplo';
 import type { Conteudo } from '../conteudo/esquemas';
 import { esquemaProduto } from '../conteudo/esquemas';
-import { agruparProdutos, duplicarProduto, efeitoDaExclusao, idParaProduto, moverProduto, novoProduto, produtosDaCategoria } from './produtos';
+import { agruparProdutos, duplicarProduto, efeitoDaExclusao, idParaProduto, moverProduto, mudarDeCategoria, novoProduto, produtosDaCategoria } from './produtos';
 
 /** Três coleiras na categoria "coleiras", com ordens 10, 20 e 30. */
 function conteudoComColeiras(ordens = [10, 20, 30]): Conteudo {
@@ -94,6 +94,26 @@ describe('moverProduto', () => {
   it('só mexe na própria categoria', () => {
     const c = conteudoComColeiras();
     expect(moverProduto(c, 'cinto-teste', 1)).toEqual([]);
+  });
+});
+
+describe('mudarDeCategoria', () => {
+  const coleira = (c: Conteudo) => c.produtos.find((p) => p.id === 'coleira-teste')!;
+
+  it('vai para o fim da categoria nova: a ordem de antes era da outra categoria e o deixaria empatado ou no meio', () => {
+    const c = conteudoExemplo();
+    expect(mudarDeCategoria(c, coleira(c), 'profissional', 'bainhas')).toEqual({ ...coleira(c), linha: 'profissional', categoria: 'bainhas', ordem: 20 });
+  });
+
+  it('numa categoria sem produtos, começa em 10', () => {
+    const c = conteudoExemplo();
+    c.categorias.push({ id: 'guias', linha: 'pet', nome: 'Guias', ordem: 2 });
+    expect(mudarDeCategoria(c, coleira(c), 'pet', 'guias')).toMatchObject({ categoria: 'guias', ordem: 10 });
+  });
+
+  it('escolher a mesma categoria não muda nada, nem a ordem', () => {
+    const c = conteudoExemplo();
+    expect(mudarDeCategoria(c, coleira(c), 'pet', 'coleiras')).toBe(coleira(c));
   });
 });
 

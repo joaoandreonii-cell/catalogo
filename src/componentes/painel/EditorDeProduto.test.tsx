@@ -64,6 +64,14 @@ describe('EditorDeProduto', () => {
       expect(produtoAtual(central).categoria).toBe('bainhas');
     });
 
+    it('trocar a linha ou a categoria manda o produto para o fim da categoria nova (não fica empatado com quem já estava lá)', async () => {
+      const { central } = await renderizarNoPainel(<EditorDeProduto />);
+      escrever('Linha', 'profissional');
+      expect(produtoAtual(central)).toMatchObject({ categoria: 'cintos-carpinteiro', ordem: 20 });
+      escrever('Categoria', 'bainhas');
+      expect(produtoAtual(central)).toMatchObject({ categoria: 'bainhas', ordem: 20 });
+    });
+
     it('a linha "em breve", sem categorias, não é oferecida', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
       expect(within(screen.getByLabelText('Linha')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Linha Profissional', 'Linha Pet']);

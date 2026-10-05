@@ -2,6 +2,7 @@
 
 import type { Conteudo, Produto } from '@/lib/conteudo/esquemas';
 import { LIMITES_PDF } from '@/lib/painel/limites-pdf';
+import { mudarDeCategoria } from '@/lib/painel/produtos';
 import { CAMPO, CARTAO, ROTULO, TITULO_DE_SECAO } from './classes';
 import { Contador } from './Contador';
 
@@ -37,7 +38,7 @@ export function SecaoBasico({ produto, conteudo, alterar }: PropsDaSecao) {
               onChange={(e) => {
                 const linha = e.target.value;
                 const primeira = conteudo.categorias.find((c) => c.linha === linha);
-                alterar((p) => ({ ...p, linha, categoria: primeira?.id ?? p.categoria }));
+                alterar((p) => mudarDeCategoria(conteudo, p, linha, primeira?.id ?? p.categoria));
               }}
               className={CAMPO}
             >
@@ -54,7 +55,15 @@ export function SecaoBasico({ produto, conteudo, alterar }: PropsDaSecao) {
             <label htmlFor="campo-categoria" className={ROTULO}>
               Categoria
             </label>
-            <select id="campo-categoria" value={produto.categoria} onChange={(e) => alterar((p) => ({ ...p, categoria: e.target.value }))} className={CAMPO}>
+            <select
+              id="campo-categoria"
+              value={produto.categoria}
+              onChange={(e) => {
+                const categoria = e.target.value;
+                alterar((p) => mudarDeCategoria(conteudo, p, p.linha, categoria));
+              }}
+              className={CAMPO}
+            >
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
