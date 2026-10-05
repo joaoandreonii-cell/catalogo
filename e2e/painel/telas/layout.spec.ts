@@ -93,6 +93,17 @@ test.describe('acessibilidade e celular', () => {
     });
   }
 
+  test('no computador, ao lado da pré-visualização, a legenda do ponto de anatomia tem largura para escrever', async ({ page }) => {
+    await entrarNoPainel(page, '/admin/produto?id=cinto-para-carpinteiro-couro-cromo-e-polipropileno');
+    const foto = page.getByRole('region', { name: 'Fotos' }).getByRole('listitem').first();
+    await foto.getByText(/^Pontos de anatomia/).click();
+    const legenda = foto.getByLabel('Legenda do ponto A');
+    await expect(legenda).toBeVisible();
+    expect((await legenda.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(200);
+    const medidas = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: document.documentElement.clientWidth }));
+    expect(medidas.rolagem).toBeLessThanOrEqual(medidas.janela);
+  });
+
   test('no celular, os alvos de toque têm pelo menos 44 px de altura: logo, nome na lista, "← Produtos" e os links dos problemas', async ({ page }) => {
     const altura = async (alvo: Locator) => (await alvo.boundingBox())?.height ?? 0;
     await page.setViewportSize({ width: 390, height: 844 });

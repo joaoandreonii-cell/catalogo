@@ -131,13 +131,15 @@ export function EditorDePontos({ foto, mudar }: Props) {
         </div>
 
         {pontos.length > 0 && (
-          <ul className="grid gap-3">
+          // As colunas da linha dependem da largura do editor (container), não da janela: no computador, ao lado da
+          // pré-visualização, a coluna é estreita e a legenda sumia.
+          <ul className="@container grid gap-3">
             {pontos.map((ponto, i) => (
-              <li key={chaves[i]} className="grid gap-2 border-t border-borda pt-3 sm:grid-cols-[auto_minmax(0,1fr)_5.5rem_5.5rem_auto] sm:items-end">
-                <span className="hidden sm:flex sm:min-h-11 sm:items-center">
+              <li key={chaves[i]} className="grid grid-cols-2 gap-2 border-t border-borda pt-3 @md:grid-cols-[auto_minmax(0,1fr)_5.5rem_5.5rem_auto] @md:items-end">
+                <span className="hidden @md:flex @md:min-h-11 @md:items-center">
                   <Marcador indice={i} tamanho="pequeno" ativo={ativo === i} />
                 </span>
-                <div>
+                <div className="col-span-2 @md:col-span-1">
                   <label htmlFor={`ponto-${chaves[i]}-texto`} className={ROTULO}>
                     Legenda do ponto {letraPonto(i)}
                   </label>
@@ -173,7 +175,7 @@ export function EditorDePontos({ foto, mudar }: Props) {
                     className={`${CAMPO} font-mono`}
                   />
                 </div>
-                <button ref={refDoRemover(chaves[i])} type="button" aria-label={`Remover o ponto ${letraPonto(i)}`} onClick={() => remover(i)} className={`${BOTAO_PERIGO} px-3`}>
+                <button ref={refDoRemover(chaves[i])} type="button" aria-label={`Remover o ponto ${letraPonto(i)}`} onClick={() => remover(i)} className={`${BOTAO_PERIGO} col-span-2 px-3 @md:col-span-1`}>
                   Remover
                 </button>
               </li>
