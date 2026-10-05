@@ -100,8 +100,8 @@ function Estrutura({ children }: { children: ReactNode }) {
         Pular para o conteúdo
       </a>
       <header className="sticky top-0 z-40 bg-marinho text-papel">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6">
-          <Link href="/admin" aria-label="Painel do catálogo, página inicial" className="shrink-0">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6">
+          <Link href="/admin" aria-label="Painel do catálogo, página inicial" className="flex min-h-11 shrink-0 items-center">
             <Logo variante="clara" className="h-10 w-auto" />
           </Link>
           <span className="hidden font-mono text-xs uppercase sm:inline">Painel</span>

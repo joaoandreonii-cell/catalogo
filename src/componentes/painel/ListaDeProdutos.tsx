@@ -134,7 +134,7 @@ export function ListaDeProdutos() {
                   <li key={produto.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t border-borda py-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]">
                     {produto.fotos[0] ? <FotoDoPainel arquivo={produto.fotos[0].arquivo} alt={produto.fotos[0].alt} className="size-14" /> : <span className="grid size-14 place-items-center bg-fundo-foto font-mono text-[10px] uppercase text-cinza">Sem foto</span>}
                     <div className="min-w-0">
-                      <Link href={`/admin/produto?id=${encodeURIComponent(produto.id)}`} className="font-bold text-marinho [overflow-wrap:anywhere] hover:underline">
+                      <Link href={`/admin/produto?id=${encodeURIComponent(produto.id)}`} className="flex min-h-11 items-center font-bold text-marinho [overflow-wrap:anywhere] hover:underline">
                         {produto.nome || produto.id}
                       </Link>
                       <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase text-cinza">

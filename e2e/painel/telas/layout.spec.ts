@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { SENHA_DO_PAINEL } from '../apoio';
 import { entrarNoPainel, ipDeTeste } from './apoio-telas';
 
@@ -83,12 +83,36 @@ test.describe('acessibilidade e celular', () => {
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
 
-    test(`${tela.caminho}: em 320 px não rola para os lados`, async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 700 });
+    // 304 px: uma janela de 320 px com a barra de rolagem clássica (a do Windows) ocupando 16.
+    test(`${tela.caminho}: em 304 px não rola para os lados`, async ({ page }) => {
+      await page.setViewportSize({ width: 304, height: 700 });
       await entrarNoPainel(page, tela.caminho);
       await expect(page.getByRole('heading', { name: tela.titulo, level: 1 })).toBeVisible();
       const medidas = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: document.documentElement.clientWidth }));
       expect(medidas.rolagem).toBeLessThanOrEqual(medidas.janela);
     });
   }
+
+  test('no celular, os alvos de toque têm pelo menos 44 px de altura: logo, nome na lista, "← Produtos" e os links dos problemas', async ({ page }) => {
+    const altura = async (alvo: Locator) => (await alvo.boundingBox())?.height ?? 0;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await entrarNoPainel(page);
+    expect(await altura(page.getByRole('link', { name: 'Painel do catálogo, página inicial' }))).toBeGreaterThanOrEqual(44);
+    const nome = page.getByRole('link', { name: 'Coleira Dupla de Polipropileno', exact: true });
+    expect(await altura(nome)).toBeGreaterThanOrEqual(44);
+
+    await nome.click();
+    await expect(page.getByRole('heading', { name: 'Coleira Dupla de Polipropileno', level: 1 })).toBeVisible();
+    expect(await altura(page.getByRole('link', { name: '← Produtos' }))).toBeGreaterThanOrEqual(44);
+
+    // Sem descrição o produto não publica: o diálogo lista o erro (e o aviso "a revisar" que ele já tinha) com links para o produto.
+    await page.getByLabel(/^Descrição/).fill('');
+    await page.getByRole('banner').getByRole('button', { name: 'Publicar', exact: true }).click();
+    const dialogo = page.getByRole('dialog');
+    for (const lista of ['Corrija antes de publicar', 'Atenção (não impede de publicar)']) {
+      const link = dialogo.getByRole('region', { name: lista }).getByRole('link', { name: 'Coleira Dupla de Polipropileno' });
+      await expect(link).toBeVisible();
+      expect(await altura(link), lista).toBeGreaterThanOrEqual(44);
+    }
+  });
 });

@@ -46,7 +46,7 @@ export function EditorDeProduto({ reduzirFoto }: { reduzirFoto?: (arquivo: Blob)
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="grid min-w-0 grid-cols-1 gap-6">
         <div>
-          <Link href="/admin" className="font-mono text-xs uppercase text-marinho hover:underline">
+          <Link href="/admin" className="inline-flex min-h-11 items-center font-mono text-xs uppercase text-marinho hover:underline">
             ← Produtos
           </Link>
           <h1 className="texto-secao mt-1 text-3xl text-marinho [overflow-wrap:anywhere]">{produto.nome || 'Produto sem nome'}</h1>

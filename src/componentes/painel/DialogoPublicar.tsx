@@ -49,7 +49,7 @@ export function DialogoPublicar({ aberto, aoFechar }: Props) {
           <ul className="mt-2 grid gap-1">
             {erros.map((p) => (
               <li key={`${p.onde}|${p.mensagem}`}>
-                <Link href={p.href} onClick={aoFechar} className="font-semibold text-marinho underline">
+                <Link href={p.href} onClick={aoFechar} className="inline-flex min-h-11 items-center font-semibold text-marinho underline">
                   {p.onde}
                 </Link>
                 : {p.mensagem}
@@ -66,7 +66,7 @@ export function DialogoPublicar({ aberto, aoFechar }: Props) {
           <ul className="mt-2 grid gap-1">
             {avisos.map((p) => (
               <li key={`${p.onde}|${p.mensagem}`}>
-                <Link href={p.href} onClick={aoFechar} className="font-semibold text-marinho underline">
+                <Link href={p.href} onClick={aoFechar} className="inline-flex min-h-11 items-center font-semibold text-marinho underline">
                   {p.onde}
                 </Link>
                 : {p.mensagem}
