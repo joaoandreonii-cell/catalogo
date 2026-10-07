@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { conferirSite } from './conferir/conferir';
 
 /** Os documentos entregues (spec §15). Cada tarefa de documentação acrescenta o seu. */
 const DOCUMENTOS = ['docs/operacao.md', 'docs/guia-do-painel.md', 'README.md'];
@@ -31,5 +32,48 @@ describe.each(DOCUMENTOS)('%s', (arquivo) => {
     expect(texto).not.toMatch(/github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}/);
     expect(texto).not.toMatch(/pbkdf2\$\d+\$[A-Za-z0-9+/=]{16,}\$[A-Za-z0-9+/=]{20,}/);
     expect(texto).not.toMatch(/dash\.cloudflare\.com\/[0-9a-f]{32}/);
+  });
+
+  it('a contagem do "npm run conferir" citada ("N de N") é a que o script faz', async () => {
+    const total = (await conferirSite('https://exemplo.dev', () => Promise.reject(new TypeError('sem rede')))).length;
+    const citadas = [...ler(arquivo).matchAll(/\b(\d+) de \1\b/g)].map((m) => Number(m[1]));
+    expect(citadas.filter((n) => n !== total)).toEqual([]);
+  });
+});
+
+/** O texto de todo o código que roda (sem os testes), para conferir as mensagens que os documentos citam. */
+function textoDoCodigo(): string {
+  return ['src', 'scripts']
+    .flatMap((pasta) => (fs.readdirSync(pasta, { recursive: true }) as string[]).map((arquivo) => path.join(pasta, arquivo)))
+    .filter((arquivo) => /\.tsx?$/.test(arquivo) && !/\.test\.tsx?$/.test(arquivo))
+    .map((arquivo) => fs.readFileSync(arquivo, 'utf8'))
+    .join('\n');
+}
+
+describe('docs/operacao.md, "Problemas comuns"', () => {
+  it('toda mensagem citada entre aspas na coluna "O que aparece" é uma mensagem que o código mostra de verdade', () => {
+    const secao = ler('docs/operacao.md').split('## 10. Problemas comuns')[1] ?? '';
+    const primeiraColuna = secao
+      .split('\n')
+      .filter((linha) => linha.startsWith('| ') && !linha.startsWith('| O que aparece') && !linha.startsWith('|---'))
+      .map((linha) => linha.split('|')[1]);
+    const citadas = primeiraColuna.flatMap((celula) => [...celula.matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/…$/, '').trim()));
+    expect(citadas.length).toBeGreaterThan(5);
+    const codigo = textoDoCodigo();
+    expect(citadas.filter((mensagem) => !codigo.includes(mensagem))).toEqual([]);
+  });
+});
+
+describe('docs/operacao.md, conferência final (2.9)', () => {
+  it('o item do pedido grande cita as duas mensagens da mensagem longa: a do texto copiado e a de quando o navegador não deixa copiar', () => {
+    const item = ler('docs/operacao.md')
+      .split('\n')
+      .find((linha) => linha.startsWith('| 10 |'));
+    expect(item).toBeDefined();
+    const semCopia = 'Copie o texto abaixo e cole na conversa do WhatsApp.';
+    // A mensagem de quando a cópia falha existe de verdade no painel, e o item a cita.
+    expect(textoDoCodigo()).toContain(semCopia);
+    expect(item).toContain(semCopia);
+    expect(item).toContain('A mensagem ficou longa para ir direto no link. Ela já foi copiada: cole a mensagem na conversa do WhatsApp.');
   });
 });

@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorDeProduto } from './EditorDeProduto';
 import { PreVisualizacao } from './PreVisualizacao';
+import { ContextoDaCentral } from './ProvedorDoPainel';
 import { renderizarNoPainel } from './teste-central';
 import { gradeTamanhoCor, produtoExemplo } from '@/lib/conteudo/exemplo';
 import type { Produto } from '@/lib/conteudo/esquemas';
@@ -17,17 +18,22 @@ beforeEach(() => {
 async function previa(produto: Produto) {
   const painel = await renderizarNoPainel(<div />);
   const conteudo = painel.central.obter().conteudo!;
-  painel.resultado.rerender(<PreVisualizacao produto={produto} conteudo={conteudo} />);
+  // Dentro da central, como no painel: o endereço das fotos publicadas depende do commit que o site mostra.
+  painel.resultado.rerender(
+    <ContextoDaCentral.Provider value={painel.central}>
+      <PreVisualizacao produto={produto} conteudo={conteudo} />
+    </ContextoDaCentral.Provider>,
+  );
   return painel;
 }
 
 describe('PreVisualizacao — o cartão (spec §8.3)', () => {
   it('mostra o que o cartão do site mostra: referências, categoria, foto, nome, resumo da grade e o botão', async () => {
-    await previa(produtoExemplo({ ref: null, grade: gradeTamanhoCor() }));
+    const { servidor } = await previa(produtoExemplo({ ref: null, grade: gradeTamanhoCor() }));
     const cartao = screen.getByRole('article', { name: 'Cartão do produto' });
     expect(within(cartao).getByText('REFS. 1593–1595')).toBeInTheDocument();
     expect(within(cartao).getByText('Coleiras')).toBeInTheDocument();
-    expect(within(cartao).getByRole('img', { name: 'Coleira de teste' })).toHaveAttribute('src', '/img/coleira-teste-0a1b2c3d-800.webp');
+    expect(within(cartao).getByRole('img', { name: 'Coleira de teste' })).toHaveAttribute('src', `/img/coleira-teste-0a1b2c3d-800.webp?site=${servidor.github.cabeca().slice(0, 12)}`);
     expect(within(cartao).getByRole('heading', { name: 'Coleira Teste' })).toBeInTheDocument();
     expect(within(cartao).getByText('Nº 02 a Nº 04')).toBeInTheDocument();
     expect(within(cartao).getByLabelText('Cores: Preto, Azul')).toBeInTheDocument();
@@ -108,12 +114,12 @@ describe('PreVisualizacao — a página do produto (spec §8.4)', () => {
         { arquivo: 'coleira-teste-4e5f6a7b.jpg', alt: 'Verso', pontos: [{ x: 10, y: 20, texto: 'Argola' }] },
       ],
     });
-    await previa(produto);
+    const { servidor } = await previa(produto);
     abrirPagina();
     expect(screen.getByRole('img', { name: 'Frente' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Ponto A: Argola' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ver a foto 2 de 2' }));
-    expect(screen.getByRole('img', { name: 'Verso' })).toHaveAttribute('src', '/img/coleira-teste-4e5f6a7b-800.webp');
+    expect(screen.getByRole('img', { name: 'Verso' })).toHaveAttribute('src', `/img/coleira-teste-4e5f6a7b-800.webp?site=${servidor.github.cabeca().slice(0, 12)}`);
     expect(screen.getByRole('img', { name: 'Ponto A: Argola' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ver a foto 2 de 2' })).toHaveAttribute('aria-pressed', 'true');
   });
