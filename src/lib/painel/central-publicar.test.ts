@@ -7,9 +7,13 @@ import { criarMemoriaEmMemoria, type PublicacaoEmCurso } from './memoria';
 import { caminhoDoProduto, definirGlobal, definirProduto, guardarFoto } from './rascunho';
 import { criarServidorDeTeste } from './teste-painel';
 
-async function montar(opcoes: { memoria?: PublicacaoEmCurso | null; entrarNoSite?: (esperas: number) => boolean; segurarEspera?: (liberar: () => void) => void } = {}) {
+async function montar(
+  opcoes: { memoria?: PublicacaoEmCurso | null; entrarNoSite?: (esperas: number) => boolean; segurarEspera?: (liberar: () => void) => void; semVersaoAoAbrir?: boolean } = {},
+) {
   const s = await criarServidorDeTeste();
   await s.entrar();
+  // Só a leitura do abrir falha; as da espera pelo site funcionam.
+  if (opcoes.semVersaoAoAbrir) vi.spyOn(s.api, 'versao').mockRejectedValueOnce(new ErroDaApi(0, 'rede', 'Sem conexão com o servidor. Confira a internet e tente de novo.'));
   const armazem = criarArmazemEmMemoria();
   const memoria = criarMemoriaEmMemoria(opcoes.memoria ?? null);
   let relogio = 1_000_000;
@@ -269,6 +273,47 @@ describe('publicar', () => {
       await aguardarFase(central, 'no-ar');
       expect(central.obter().commitNoAr).toBe(s.github.cabeca());
       expect(central.obter().commitNoAr).not.toBe(antes);
+    });
+
+    it('"Recarregar o catálogo" durante a espera: o abrir que termina depois de a espera ler o commit novo não devolve as fotos ao endereço velho', async () => {
+      let soltarEspera!: () => void;
+      const { s, central } = await montar({ entrarNoSite: () => true, segurarEspera: (liberar) => (soltarEspera = liberar) });
+      const antes = s.github.cabeca();
+      editarColeira(central, 'Coleira Dupla');
+      await central.publicar();
+      await vi.waitFor(() => expect(soltarEspera).toBeTypeOf('function'));
+      expect(central.obter().commitNoAr).toBe(antes);
+      // O abrir lê o versao.json agora (o commit velho) e só termina de ler depois de a espera ver o site novo.
+      const original = s.api.versao.bind(s.api);
+      let soltarLeitura!: () => void;
+      vi.spyOn(s.api, 'versao').mockImplementationOnce(async () => {
+        const lido = await original();
+        await new Promise<void>((liberar) => (soltarLeitura = liberar));
+        return lido;
+      });
+      const reabrir = central.iniciar();
+      await vi.waitFor(() => expect(soltarLeitura).toBeTypeOf('function'));
+      soltarEspera();
+      await aguardarFase(central, 'no-ar');
+      const novo = s.github.cabeca();
+      expect(central.obter().commitNoAr).toBe(novo);
+      soltarLeitura();
+      await reabrir;
+      expect(central.obter().commitNoAr).toBe(novo);
+    });
+
+    it('sem o versao.json ao abrir, o commit do endereço das fotos não passa à frente do site: só muda quando a espera lê o versao.json', async () => {
+      const { s, central } = await montar({ semVersaoAoAbrir: true });
+      const antes = s.github.cabeca();
+      expect(central.obter().commitNoAr).toBe(antes);
+      editarColeira(central, 'Coleira Dupla');
+      await central.publicar();
+      // A base é a publicação nova, mas o site ainda mostra a de antes: pedir a foto nova em ?site=<commit novo> daria 404 sem sair mais dele.
+      expect(central.obter().base?.sha).toBe(s.github.cabeca());
+      expect(central.obter().base?.sha).not.toBe(antes);
+      expect(central.obter().commitNoAr).toBe(antes);
+      await aguardarFase(central, 'no-ar');
+      expect(central.obter().commitNoAr).toBe(s.github.cabeca());
     });
 
     it('consulta o versao.json de 10 em 10 segundos até o commit aparecer', async () => {

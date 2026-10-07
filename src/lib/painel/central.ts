@@ -205,14 +205,23 @@ export function criarCentral({
     if (antes && !igualJson(antes, depois)) agendarGravacao();
   }
 
-  /** Guarda o commit que o site mostra, se mudou (as telas das fotos dependem dele). */
-  function anotarCommitNoAr(commit: string | null) {
-    if (commit && commit !== estado.commitNoAr) definir({ commitNoAr: commit });
+  /**
+   * Guarda o commit que o site mostra, se mudou (as telas das fotos dependem dele). `leitura` é a ordem em que o pedido do
+   * `/versao.json` saiu: uma resposta que chega depois de a de um pedido mais novo ter sido aplicada é velha e não vale (o abrir
+   * de "Recarregar o catálogo", no meio da espera, não pode devolver as fotos ao endereço de antes).
+   */
+  let leiturasPedidas = 0;
+  let leituraAplicada = 0;
+  function anotarCommitNoAr(commit: string | null, leitura: number) {
+    if (!commit || leitura < leituraAplicada) return;
+    leituraAplicada = leitura;
+    if (commit !== estado.commitNoAr) definir({ commitNoAr: commit });
   }
 
   async function iniciar(): Promise<void> {
     definir({ fase: 'carregando', mensagemDeErro: null });
     // Junto com o estado, sem atrasar a abertura nem impedi-la: sem o versao.json, as fotos usam o commit do catálogo.
+    const leitura = (leiturasPedidas += 1);
     const versao = Promise.resolve()
       .then(() => api.versao())
       .then((v) => v.commit, () => null);
@@ -243,7 +252,9 @@ export function criarCentral({
     }
     const reconciliado = guardado ? reconciliar(guardado, base) : null;
     const rascunho = reconciliado?.rascunho ?? rascunhoVazio(base, agora());
-    anotarCommitNoAr(await versao);
+    // Sem o versao.json, o reserva é a base de agora (o catálogo de quando o painel abriu): ela não anda com as publicações, que
+    // chegam antes de o site; só as leituras do versao.json movem o commit depois disso.
+    anotarCommitNoAr((await versao) ?? base.sha, leitura);
     definirRascunho(rascunho, base, {
       fase: 'pronto',
       conflitos: reconciliado?.conflitos ?? [],
@@ -283,8 +294,9 @@ export function criarCentral({
    * da publicação é conferido uma vez só; se a pergunta falhar, ele volta a ser conferido na próxima consulta.
    */
   async function estaNoAr(sha: string, conferidos: Set<string>): Promise<boolean> {
+    const leitura = (leiturasPedidas += 1);
     const { commit } = await api.versao();
-    anotarCommitNoAr(commit);
+    anotarCommitNoAr(commit, leitura);
     if (commit === sha) return true;
     if (!commit || conferidos.has(commit)) return false;
     const cabeca = (await api.estado()).sha;
