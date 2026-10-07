@@ -65,6 +65,11 @@ function CatalogoInvalido() {
   );
 }
 
+/** A mensagem do servidor no meio de uma frase (depois dos dois-pontos) começa em minúscula, salvo sigla ou nome como "GitHub". */
+function seguindoODoisPontos(mensagem: string): string {
+  return /^\p{Lu}\p{Ll}*(?![\p{L}\p{N}])/u.test(mensagem) ? mensagem.charAt(0).toLowerCase() + mensagem.slice(1) : mensagem;
+}
+
 function Estrutura({ children }: { children: ReactNode }) {
   const painel = usePainel();
   const central = useCentral();
@@ -87,7 +92,7 @@ function Estrutura({ children }: { children: ReactNode }) {
     } catch (e) {
       // Sem resposta, ou com o servidor recusando, o cookie da sessão continua no navegador: a pessoa precisa saber que não saiu.
       // Só a falta de resposta é caso de conferir a internet; uma recusa traz a mensagem do servidor.
-      const recusa = e instanceof ErroDaApi && e.status !== 0 ? e.message : null;
+      const recusa = e instanceof ErroDaApi && e.status !== 0 ? seguindoODoisPontos(e.message) : null;
       setFalhaAoSair(recusa ?? 'confira a internet e tente de novo.');
       return;
     }
