@@ -13,6 +13,7 @@ type Resposta = { status?: number; cabecalhos?: Record<string, string>; corpo?: 
 function siteCerto(): Record<string, Resposta> {
   return {
     'GET /': { cabecalhos: { ...HTML, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' }, corpo: '<html></html>' },
+    'GET /__next.!KHNpdGUp.__PAGE__.txt': { cabecalhos: { 'content-type': 'text/plain; charset=utf-8' }, corpo: '0:{}' },
     'GET /admin': { cabecalhos: PAINEL, corpo: '<html></html>' },
     'GET /admin/produto?id=conferencia': { cabecalhos: PAINEL, corpo: '<html></html>' },
     'GET /p/pagina-que-nao-existe': { status: 404, cabecalhos: HTML, corpo: 'Produto não encontrado' },
@@ -56,6 +57,7 @@ describe('conferirSite', () => {
     expect(falhas(lista)).toEqual([]);
     expect(lista.map((c) => c.item)).toEqual([
       'Página inicial',
+      'Navegação entre páginas (segmentos do Next)',
       'Painel fora dos buscadores',
       'Editor do painel (/admin/produto?id=…)',
       'Página que não existe',
@@ -86,15 +88,49 @@ describe('conferirSite', () => {
     ['PDF completo acima de 8 MB', (s) => void (s['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'] = String(9 * 1024 * 1024)), 'PDF completo: 9,0 MB, acima dos 8 MB do critério'],
     ['fotos sem o cache longo', (s) => void (s['GET /img/coleira-0a1b2c3d-400.webp'].cabecalhos = { 'content-type': 'image/webp' }), 'Fotos guardadas por um ano: Cache-Control "(nenhum)", esperado "public, max-age=31536000, immutable"'],
     [
-      'foto que ainda não existe com 404 guardado por um ano (a foto recém-publicada ficaria "Processando" no navegador de quem publicou)',
-      (s) => void (s['GET /img/conferencia-00000000-400.webp'] = { status: 404, cabecalhos: { ...HTML, 'cache-control': 'public, max-age=31536000, immutable' } }),
-      'Fotos guardadas por um ano: uma foto que ainda não existe respondeu 404 com Cache-Control "public, max-age=31536000, immutable": o navegador guardaria o 404 por um ano e a foto recém-publicada ficaria "Processando" até limpar o cache',
+      'sem os arquivos de segmento do Next (o build do Windows os grava em subpastas)',
+      (s) => void delete s['GET /__next.!KHNpdGUp.__PAGE__.txt'],
+      'Navegação entre páginas (segmentos do Next): respondeu 404, esperado 200: sem os arquivos de segmento, cada clique carrega a página inteira (o site funciona, mais devagar); confira se o build foi o da Cloudflare',
+    ],
+    [
+      'PDF sem Content-Length que não baixa',
+      (s) => {
+        delete s['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'];
+        s['GET /pdf/catalogo-completo.pdf'] = { status: 503, cabecalhos: HTML, corpo: 'erro' };
+      },
+      'PDF completo: sem Content-Length, e baixar o PDF para medir respondeu 503',
     ],
     ['sitemap com o endereço de teste', (s) => void (s['GET /sitemap.xml'].corpo = '<urlset><url><loc>http://localhost:4173/</loc></url></urlset>'), `SITE_URL no sitemap e no robots.txt: o sitemap não cita ${BASE}/ (confira SITE_URL no build)`],
     ['API sem as Pages Functions (404 do site)', (s) => void delete s['GET /api/estado'], 'API (Pages Functions): respondeu 404 sem JSON: as Pages Functions não estão no ar (confira a pasta functions/ e o _routes.json)'],
     ['variáveis faltando', (s) => void (s['POST /api/login'] = { status: 500, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'configuracao', mensagem: 'Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.' }) }), 'Variáveis do painel na Cloudflare: Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.'],
   ])('%s', async (_caso, mudar, esperado) => {
     expect(falhas(await conferir(mudar))).toEqual([esperado]);
+  });
+
+  it('PDF sem Content-Length: baixa o PDF e mede, em vez de dizer "0 B" e passar', async () => {
+    const pedidos: string[] = [];
+    const site = siteCerto();
+    delete site['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'];
+    site['GET /pdf/catalogo-completo.pdf'] = { cabecalhos: { 'content-type': 'application/pdf', 'cache-control': 'no-cache' }, corpo: 'x'.repeat(3 * 1024) };
+    const lista = await conferirSite(BASE, buscarDe(site, pedidos));
+    expect(falhas(lista)).toEqual([]);
+    expect(lista.find((c) => c.item === 'PDF completo')?.detalhe).toBe('3 KB (o critério é até 8 MB)');
+    expect(pedidos).toContain('GET /pdf/catalogo-completo.pdf');
+  });
+
+  it('PDF sem Content-Length e acima de 8 MB, medido baixando, falha', async () => {
+    const site = siteCerto();
+    delete site['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'];
+    site['GET /pdf/catalogo-completo.pdf'] = { cabecalhos: { 'content-type': 'application/pdf' }, corpo: 'x'.repeat(9 * 1024 * 1024) };
+    expect(falhas(await conferirSite(BASE, buscarDe(site)))).toEqual(['PDF completo: 9,0 MB, acima dos 8 MB do critério']);
+  });
+
+  it('a foto que ainda não existe não é conferida: o painel pede as fotos publicadas com ?site=, e um 404 guardado não o atrapalha', async () => {
+    const pedidos: string[] = [];
+    const site = siteCerto();
+    site['GET /img/conferencia-00000000-400.webp'] = { status: 404, cabecalhos: { ...HTML, 'cache-control': 'public, max-age=31536000, immutable' } };
+    expect(falhas(await conferirSite(BASE, buscarDe(site, pedidos)))).toEqual([]);
+    expect(pedidos.filter((p) => p.includes('conferencia-00000000'))).toEqual([]);
   });
 
   it('uma conferência que não tem resposta (rede) falha sozinha; as outras seguem', async () => {

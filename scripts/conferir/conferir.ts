@@ -31,6 +31,17 @@ const CONFERENCIAS: [string, Conferir][] = [
     },
   ],
   [
+    'Navegação entre páginas (segmentos do Next)',
+    async ({ pedir }) => {
+      // Ao clicar num link, o navegador pede só o pedaço que muda: um arquivo com pontos no nome ("!KHNpdGUp" é o grupo "(site)"
+      // em base64). O build do Linux grava assim; o do Windows grava em subpastas, e aí cada clique carrega a página inteira.
+      const r = await pedir('/__next.!KHNpdGUp.__PAGE__.txt');
+      return r.status === 200
+        ? []
+        : [`${status(r, 200)[0]}: sem os arquivos de segmento, cada clique carrega a página inteira (o site funciona, mais devagar); confira se o build foi o da Cloudflare`];
+    },
+  ],
+  [
     'Painel fora dos buscadores',
     async ({ pedir }) => {
       const r = await pedir('/admin');
@@ -71,7 +82,13 @@ const CONFERENCIAS: [string, Conferir][] = [
     async ({ pedir }) => {
       const r = await pedir('/pdf/catalogo-completo.pdf', { method: 'HEAD' });
       if (r.status !== 200) return status(r, 200);
-      const bytes = Number(r.headers.get('content-length'));
+      let bytes = Number(r.headers.get('content-length') ?? NaN);
+      if (!Number.isFinite(bytes)) {
+        // Sem Content-Length no HEAD (resposta comprimida ou em partes): mede baixando o arquivo, em vez de ler "0".
+        const inteiro = await pedir('/pdf/catalogo-completo.pdf');
+        if (inteiro.status !== 200) return [`sem Content-Length, e baixar o PDF para medir respondeu ${inteiro.status}`];
+        bytes = (await inteiro.arrayBuffer()).byteLength;
+      }
       const erros = [
         ...(r.headers.get('content-type') === 'application/pdf' ? [] : [`tipo "${cabecalho(r, 'content-type')}", esperado "application/pdf"`]),
         ...(bytes > LIMITE_DO_PDF ? [`${tamanhoArquivo(bytes)}, acima dos 8 MB do critério`] : []),
@@ -85,18 +102,10 @@ const CONFERENCIAS: [string, Conferir][] = [
     async ({ pedir, catalogo }) => {
       const arquivo = (await catalogo()).produtos?.[0]?.foto?.arquivo;
       if (!arquivo) return ['o catálogo não tem foto para conferir'];
+      // Só a foto que existe: a que ainda não existe (logo depois de publicar) o painel pede com `?site=<commit>`, então um 404
+      // guardado por um ano fica num endereço que ninguém pede de novo (veja useUrlDaFoto).
       const r = await pedir(urlWebp(arquivo, 400));
-      // O painel pede a foto recém-publicada antes de o build terminar e recebe 404: se o 404 também saísse com o cache de um ano,
-      // o navegador de quem publicou guardaria o 404 e a foto ficaria "Processando" até limpar o cache.
-      const ausente = await pedir(urlWebp('conferencia-00000000.jpg', 400));
-      const cacheDoAusente = ausente.headers.get('cache-control') ?? '';
-      return [
-        ...status(r, 200),
-        ...(r.status === 200 ? cache(r, IMUTAVEL) : []),
-        ...(ausente.status === 404 && /immutable|max-age=[1-9]/.test(cacheDoAusente)
-          ? [`uma foto que ainda não existe respondeu 404 com Cache-Control "${cacheDoAusente}": o navegador guardaria o 404 por um ano e a foto recém-publicada ficaria "Processando" até limpar o cache`]
-          : []),
-      ];
+      return [...status(r, 200), ...(r.status === 200 ? cache(r, IMUTAVEL) : [])];
     },
   ],
   [
