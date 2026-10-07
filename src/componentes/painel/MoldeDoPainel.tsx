@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/componentes/marca/Logo';
-import { criarClienteApi } from '@/lib/painel/api';
+import { criarClienteApi, ErroDaApi } from '@/lib/painel/api';
 import { enderecoDeEntrada, ROTA_DE_ENTRADA, TELAS, telaDoCaminho } from '@/lib/painel/navegacao';
 import { plural } from '@/lib/texto/plural';
 import { AvisosDoRascunho } from './AvisosDoRascunho';
@@ -73,19 +73,22 @@ function Estrutura({ children }: { children: ReactNode }) {
   const parametros = useSearchParams().toString();
   const atual = parametros ? `${caminho}?${parametros}` : caminho;
   const tela = telaDoCaminho(caminho);
-  const [falhaAoSair, setFalhaAoSair] = useState(false);
+  /** Por que o "Sair" não saiu (`null` enquanto não falhou). */
+  const [falhaAoSair, setFalhaAoSair] = useState<string | null>(null);
 
   useEffect(() => {
     if (painel.fase === 'sem-sessao') router.replace(enderecoDeEntrada(atual));
   }, [painel.fase, atual, router]);
 
   async function sair() {
-    setFalhaAoSair(false);
+    setFalhaAoSair(null);
     try {
       await criarClienteApi().logout();
-    } catch {
-      // Sem resposta, o cookie da sessão continua no navegador: a pessoa precisa saber que não saiu.
-      setFalhaAoSair(true);
+    } catch (e) {
+      // Sem resposta, ou com o servidor recusando, o cookie da sessão continua no navegador: a pessoa precisa saber que não saiu.
+      // Só a falta de resposta é caso de conferir a internet; uma recusa traz a mensagem do servidor.
+      const recusa = e instanceof ErroDaApi && e.status !== 0 ? e.message : null;
+      setFalhaAoSair(recusa ?? 'confira a internet e tente de novo.');
       return;
     }
     router.replace(ROTA_DE_ENTRADA);
@@ -147,7 +150,7 @@ function Estrutura({ children }: { children: ReactNode }) {
         <main id="conteudo-do-painel" className="min-w-0 flex-1 px-4 pb-24 pt-4 sm:px-6 md:px-0 md:pb-10 md:pt-6">
           {falhaAoSair && (
             <p role="alert" className={`${ERRO} mb-3`}>
-              Não foi possível sair: confira a internet e tente de novo. Enquanto isso, a sessão continua aberta neste navegador.
+              Não foi possível sair: {falhaAoSair} Enquanto isso, a sessão continua aberta neste navegador.
             </p>
           )}
           {painel.fase === 'pronto' || painel.fase === 'conteudo-invalido' ? <AvisosDoRascunho /> : null}

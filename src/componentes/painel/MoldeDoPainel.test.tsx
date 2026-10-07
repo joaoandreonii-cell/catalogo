@@ -160,6 +160,21 @@ describe('MoldeDoPainel', () => {
     }
   });
 
+  it('"Sair" recusado pelo servidor mostra o que o servidor disse, e não manda conferir a internet', async () => {
+    const recusa = { erro: 'origem-invalida', mensagem: 'Requisição de outra origem.' };
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(recusa), { status: 403, headers: { 'content-type': 'application/json' } }));
+    try {
+      await renderizarNoPainel(tela);
+      fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+      const alerta = await screen.findByRole('alert');
+      expect(alerta).toHaveTextContent('Não foi possível sair: Requisição de outra origem. Enquanto isso, a sessão continua aberta neste navegador.');
+      expect(alerta).not.toHaveTextContent('internet');
+      expect(substituir).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('tem o atalho para pular para o conteúdo', async () => {
     await renderizarNoPainel(tela);
     expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute('href', '#conteudo-do-painel');
