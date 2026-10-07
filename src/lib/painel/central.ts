@@ -220,7 +220,8 @@ export function criarCentral({
 
   async function iniciar(): Promise<void> {
     definir({ fase: 'carregando', mensagemDeErro: null });
-    // Junto com o estado, sem atrasar a abertura nem impedi-la: sem o versao.json, as fotos usam o commit do catálogo.
+    // O pedido sai junto com o do estado (os tempos não se somam), mas a abertura espera a resposta ou o erro dele: é um arquivo
+    // estático da mesma origem, mais rápido que a API. Um erro não impede a abertura: as fotos usam o commit do catálogo.
     const leitura = (leiturasPedidas += 1);
     const versao = Promise.resolve()
       .then(() => api.versao())

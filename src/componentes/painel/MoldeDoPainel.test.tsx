@@ -167,9 +167,21 @@ describe('MoldeDoPainel', () => {
       await renderizarNoPainel(tela);
       fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
       const alerta = await screen.findByRole('alert');
-      expect(alerta).toHaveTextContent('Não foi possível sair: Requisição de outra origem. Enquanto isso, a sessão continua aberta neste navegador.');
+      expect(alerta).toHaveTextContent('Não foi possível sair: requisição de outra origem. Enquanto isso, a sessão continua aberta neste navegador.');
       expect(alerta).not.toHaveTextContent('internet');
       expect(substituir).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('"Sair" recusado: a mensagem do servidor com sigla ou nome próprio no começo não perde a maiúscula', async () => {
+    const recusa = { erro: 'x', mensagem: 'GitHub fora do ar.' };
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(recusa), { status: 502, headers: { 'content-type': 'application/json' } }));
+    try {
+      await renderizarNoPainel(tela);
+      fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível sair: GitHub fora do ar. Enquanto isso');
     } finally {
       vi.unstubAllGlobals();
     }

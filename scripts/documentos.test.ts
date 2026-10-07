@@ -3,6 +3,17 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { conferirSite } from './conferir/conferir';
 
+/**
+ * Os números que um texto cita como contagem das conferências do `npm run conferir`: "N de N" e "N conferências", só nas linhas
+ * que falam do conferir (um "foto 2 de 2" de outro assunto não conta).
+ */
+function contagensDeConferencias(texto: string): number[] {
+  return texto
+    .split('\n')
+    .filter((linha) => /conferir|conferências/i.test(linha))
+    .flatMap((linha) => [...linha.matchAll(/\b(\d+) de \1\b|\b(\d+) conferências/g)].map((m) => Number(m[1] ?? m[2])));
+}
+
 /** Os documentos entregues (spec §15). Cada tarefa de documentação acrescenta o seu. */
 const DOCUMENTOS = ['docs/operacao.md', 'docs/guia-do-painel.md', 'README.md'];
 
@@ -36,8 +47,7 @@ describe.each(DOCUMENTOS)('%s', (arquivo) => {
 
   it('a contagem do "npm run conferir" citada ("N de N") é a que o script faz', async () => {
     const total = (await conferirSite('https://exemplo.dev', () => Promise.reject(new TypeError('sem rede')))).length;
-    const citadas = [...ler(arquivo).matchAll(/\b(\d+) de \1\b/g)].map((m) => Number(m[1]));
-    expect(citadas.filter((n) => n !== total)).toEqual([]);
+    expect(contagensDeConferencias(ler(arquivo)).filter((n) => n !== total)).toEqual([]);
   });
 });
 
@@ -61,6 +71,15 @@ describe('docs/operacao.md, "Problemas comuns"', () => {
     expect(citadas.length).toBeGreaterThan(5);
     const codigo = textoDoCodigo();
     expect(citadas.filter((mensagem) => !codigo.includes(mensagem))).toEqual([]);
+  });
+});
+
+describe('contagensDeConferencias (a guarda das contagens do "npm run conferir" nos documentos)', () => {
+  it('pega "N de N" e "N conferências" nas linhas que falam do conferir, e só nelas', () => {
+    expect(contagensDeConferencias('Tem de terminar em **"11 de 11 conferências passaram."**')).toEqual([11]);
+    expect(contagensDeConferencias('`npm run conferir -- <url>` tem de dar 12 de 12.')).toEqual([12]);
+    expect(contagensDeConferencias('confere o site, só lendo: 10 conferências')).toEqual([10]);
+    expect(contagensDeConferencias('Veja a foto 2 de 2 e a página 3 de 3.')).toEqual([]);
   });
 });
 

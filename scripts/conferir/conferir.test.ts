@@ -118,6 +118,15 @@ describe('conferirSite', () => {
     expect(pedidos).toContain('GET /pdf/catalogo-completo.pdf');
   });
 
+  it.each(['', '0'])('Content-Length "%s" (vazio ou zero) não é o tamanho do PDF: baixa e mede, em vez de aprovar "0 B"', async (valor) => {
+    const site = siteCerto();
+    site['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'] = valor;
+    site['GET /pdf/catalogo-completo.pdf'] = { cabecalhos: { 'content-type': 'application/pdf', 'cache-control': 'no-cache' }, corpo: 'x'.repeat(3 * 1024) };
+    const lista = await conferirSite(BASE, buscarDe(site));
+    expect(falhas(lista)).toEqual([]);
+    expect(lista.find((c) => c.item === 'PDF completo')?.detalhe).toBe('3 KB (o critério é até 8 MB)');
+  });
+
   it('PDF sem Content-Length e acima de 8 MB, medido baixando, falha', async () => {
     const site = siteCerto();
     delete site['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'];

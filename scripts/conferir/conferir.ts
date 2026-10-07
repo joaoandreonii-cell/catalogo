@@ -82,7 +82,9 @@ const CONFERENCIAS: [string, Conferir][] = [
     async ({ pedir }) => {
       const r = await pedir('/pdf/catalogo-completo.pdf', { method: 'HEAD' });
       if (r.status !== 200) return status(r, 200);
-      let bytes = Number(r.headers.get('content-length') ?? NaN);
+      // Ausente, vazio ou zero (`Number(null)` e `Number('')` dão 0) não é um tamanho: um PDF de verdade nunca tem 0 byte.
+      const declarado = Number(r.headers.get('content-length'));
+      let bytes = declarado > 0 ? declarado : NaN;
       if (!Number.isFinite(bytes)) {
         // Sem Content-Length no HEAD (resposta comprimida ou em partes): mede baixando o arquivo, em vez de ler "0".
         const inteiro = await pedir('/pdf/catalogo-completo.pdf');
