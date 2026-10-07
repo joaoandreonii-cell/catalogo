@@ -63,3 +63,17 @@ describe('docs/operacao.md, "Problemas comuns"', () => {
     expect(citadas.filter((mensagem) => !codigo.includes(mensagem))).toEqual([]);
   });
 });
+
+describe('docs/operacao.md, conferência final (2.9)', () => {
+  it('o item do pedido grande cita as duas mensagens da mensagem longa: a do texto copiado e a de quando o navegador não deixa copiar', () => {
+    const item = ler('docs/operacao.md')
+      .split('\n')
+      .find((linha) => linha.startsWith('| 10 |'));
+    expect(item).toBeDefined();
+    const semCopia = 'Copie o texto abaixo e cole na conversa do WhatsApp.';
+    // A mensagem de quando a cópia falha existe de verdade no painel, e o item a cita.
+    expect(textoDoCodigo()).toContain(semCopia);
+    expect(item).toContain(semCopia);
+    expect(item).toContain('A mensagem ficou longa para ir direto no link. Ela já foi copiada: cole a mensagem na conversa do WhatsApp.');
+  });
+});

@@ -169,7 +169,7 @@ Depois de 2.8 e antes de divulgar. Cada linha diz quem faz e o que tem de aconte
 |---|---|---|
 | 8 | No site, num produto com grade, tocar numa célula com "0" e digitar 3 | a célula fica com "3" (o 3 substitui o 0, não vira "03" nem "30"), principalmente no iPhone |
 | 9 | Um pedido pequeno, com **Enviar pelo WhatsApp** | o WhatsApp abre na conversa com o número da loja, com a mensagem pronta |
-| 10 | Um pedido grande: muitos tamanhos e cores, até a mensagem passar de 3.000 caracteres | aparece "A mensagem ficou longa para ir direto no link. Ela já foi copiada: cole a mensagem na conversa do WhatsApp."; o WhatsApp abre sem texto e, ao colar, vem a mensagem inteira |
+| 10 | Um pedido grande: muitos tamanhos e cores, até a mensagem passar de 3.000 caracteres | aparece "A mensagem ficou longa para ir direto no link. Ela já foi copiada: cole a mensagem na conversa do WhatsApp."; o WhatsApp abre sem texto e, ao colar, vem a mensagem inteira. Se o navegador não deixar copiar (acontece no Safari do iPhone), aparece no lugar "A mensagem ficou longa para ir direto no link. Copie o texto abaixo e cole na conversa do WhatsApp." com o texto para copiar à mão: também é o previsto, e a mensagem inteira tem de chegar na conversa |
 | 11 | No painel, num produto, **Tirar foto** | a câmera abre; a foto entra no produto já em pé |
 | 12 | No iPhone, escolher uma foto da galeria (as do iPhone são HEIC) | a foto entra normalmente (o iPhone a converte), ou aparece "Este navegador não consegue abrir esta foto (um HEIC do iPhone, por exemplo). Exporte a foto como JPG e envie de novo."; nunca uma foto quebrada |
 | 13 | No computador, uma foto com mais de 25 MB | "A foto tem N MB e o limite é de 25 MB. Reduza a foto antes de enviar." |
