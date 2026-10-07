@@ -102,8 +102,8 @@ Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se
 
 ### 2.6 Segredos, variáveis e KV das Functions
 
-1. **Workers & Pages** → **KV** → **Create namespace** → `catalogo-limites`.
-2. No projeto: **Settings** → **Bindings** → **Add** → **KV namespace**: *Variable name* `LIMITES`, namespace `catalogo-limites` (em **Production**).
+1. Abra a página **Workers KV** (no menu lateral; se não achar, digite "KV" na busca do painel da Cloudflare) → **Create instance** → nome `catalogo-limites` → **Create**.
+2. No projeto (**Workers & Pages** → o projeto): **Settings** → **Bindings** → **Add** → **KV namespace**: *Variable name* `LIMITES`, *KV namespace* `catalogo-limites` (em **Production**).
 3. **Settings** → **Variables and Secrets** → **Production** → **Add**:
 
    | Nome | Tipo | Valor |
@@ -115,7 +115,8 @@ Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se
    | `GITHUB_BRANCH` | Text | `main` |
    | `NEXT_PUBLIC_URL_DAS_IMPLANTACOES` | Text | o endereço da página **Deployments** do projeto (copie da barra do navegador) |
 
-   O último é o link "Ver as implantações na Cloudflare" que o painel mostra quando uma publicação não entra no ar.
+   - **Secret** é o valor guardado cifrado: no formulário, escolha o tipo *Secret* ou clique em **Encrypt** (o nome muda conforme a versão do painel). Depois de salvo, ninguém vê o valor, nem você. **Text** é o tipo comum (*Plaintext*).
+   - O último é o link "Ver as implantações na Cloudflare" que o painel mostra quando uma publicação não entra no ar.
 4. **Settings** → **Build** → **Build cache** → **Enable** (os builds ficam mais rápidos).
 5. Variáveis novas só valem para os próximos deploys: **Deployments** → o último de *Production* → **⋯** → **Retry deployment**.
 
@@ -125,7 +126,10 @@ Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se
 npm run conferir -- https://<projeto>.pages.dev
 ```
 
-Tem de terminar em **"11 de 11 conferências passaram."** Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam; se "API (Pages Functions)" falhar com 404, as Functions não foram publicadas (confira se a pasta `functions/` está no repositório e o log do build).
+Tem de terminar em **"12 de 12 conferências passaram."**
+- Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam.
+- Se "API (Pages Functions)" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` está no repositório e o log do build.
+- Se só "Navegação entre páginas (segmentos do Next)" falhar, o site funciona (cada clique carrega a página inteira, um pouco mais devagar): anote e siga; quem cuida do código vê depois.
 
 ### 2.7 Entrar no painel
 
@@ -141,9 +145,41 @@ Tem de terminar em **"11 de 11 conferências passaram."** Se "Variáveis do pain
 3. Confira o subtítulo novo na página inicial.
 4. Em **Histórico**, use **Desfazer a última publicação** e espere o "No ar ✓" outra vez.
 
-**Confira:** o site volta ao subtítulo de antes; o histórico do GitHub tem os dois commits ("Painel: altera Configurações" e "Painel: volta o catálogo para a versão…"). Guarde os dois tempos: a fase 6b usa.
+**Confira:** o site volta ao subtítulo de antes; o histórico do GitHub tem os dois commits ("Painel: altera Configurações" e "Painel: volta o catálogo para a versão…"). Guarde os dois tempos: a conferência final (2.9) usa.
 
-### 2.9 Antes de divulgar aos lojistas
+### 2.9 Conferência final (uma vez)
+
+Depois de 2.8 e antes de divulgar. Cada linha diz quem faz e o que tem de acontecer. Anote numa cópia desta lista o que sair diferente: é o que falta corrigir. Nada aqui pede senha ou token além de entrar no painel.
+
+**Os critérios de sucesso do catálogo:**
+
+| # | O que fazer | Quem | Tem de acontecer |
+|---|---|---|---|
+| 1 | Em https://pagespeed.web.dev/, com a opção **Celular** (*Mobile*), medir as 5 páginas: `/`, `/linha/pet`, `/p/coleira-dupla-de-polipropileno`, `/p/bainha-couro-para-facao` e `/pedido` (com o endereço `https://<projeto>.pages.dev` na frente) | quem cuida do site, ou o agente pelo navegador | **Desempenho** e **Acessibilidade** com 90 ou mais em todas. A medida varia uns pontos: se uma ficar abaixo, meça de novo e anote os dois números |
+| 2 | Os tempos de 2.8 | quem cuida do site | do clique em **Publicar agora** até o **No ar ✓**, até 5 minutos |
+| 3 | Cadastrar um produto de teste com uma foto e grade, publicar, ver no site e no PDF completo; depois excluir e publicar de novo | a pessoa da loja, só com o guia do painel | consegue sozinha; o produto aparece no site e no PDF em até 5 minutos; a foto mostra "Processando" logo depois de publicar e aparece sozinha quando chega o **No ar ✓** |
+| 4 | Montar e enviar um pedido de 3 produtos e 35 unidades, uma vez no celular e outra no computador | alguém de fora da loja (um lojista de confiança) | menos de 3 minutos em cada |
+| 5 | A linha "PDF completo" do `npm run conferir` | quem cuida do site | até 8 MB |
+| 6 | Custo: na Cloudflare, **Manage Account** → **Billing**; no GitHub, a organização → **Settings** → **Billing and licensing** (em telas antigas, *Billing and plans*) | quem cuida do site | as duas no plano **Free**, sem cartão cadastrado |
+| 7 | CPU das Functions: sair e entrar no painel umas 10 vezes e abrir as telas; no dia seguinte, **Workers & Pages** → o projeto → **Functions Metrics** | quem cuida do site | "CPU time per execution" com mediana até uns 8 ms e *Exceeded resources* em zero. Se passar, siga a seção 9 |
+
+**Em aparelho de verdade (um Android com o Chrome e um iPhone com o Safari), feito por quem cuida do site:**
+
+| # | O que fazer | Tem de acontecer |
+|---|---|---|
+| 8 | No site, num produto com grade, tocar numa célula com "0" e digitar 3 | a célula fica com "3" (o 3 substitui o 0, não vira "03" nem "30"), principalmente no iPhone |
+| 9 | Um pedido pequeno, com **Enviar pelo WhatsApp** | o WhatsApp abre na conversa com o número da loja, com a mensagem pronta |
+| 10 | Um pedido grande: muitos tamanhos e cores, até a mensagem passar de 3.000 caracteres | aparece "A mensagem ficou longa para ir direto no link. Ela já foi copiada: cole a mensagem na conversa do WhatsApp."; o WhatsApp abre sem texto e, ao colar, vem a mensagem inteira |
+| 11 | No painel, num produto, **Tirar foto** | a câmera abre; a foto entra no produto já em pé |
+| 12 | No iPhone, escolher uma foto da galeria (as do iPhone são HEIC) | a foto entra normalmente (o iPhone a converte), ou aparece "Este navegador não consegue abrir esta foto (um HEIC do iPhone, por exemplo). Exporte a foto como JPG e envie de novo."; nunca uma foto quebrada |
+| 13 | No computador, uma foto com mais de 25 MB | "A foto tem N MB e o limite é de 25 MB. Reduza a foto antes de enviar." |
+| 14 | No iPhone, o painel numa aba privada do Safari: entrar, editar um produto e recarregar a aba | o painel funciona e publica; ao recarregar, ou o rascunho continua, ou o painel avisa "Este navegador não permite guardar o rascunho: ele se perde se você fechar a página." Nunca perde a edição sem avisar |
+| 15 | Com o leitor de tela (TalkBack no Android, VoiceOver no iPhone): a lista de produtos do painel e a grade de um produto no site | cada item é lido com o nome; os botões ↑ e ↓ dizem o que fazem; cada célula da grade diz o tamanho e a cor |
+| 16 | O painel num celular de tela estreita (como um iPhone SE) | nada fica cortado e a página não rola para o lado |
+
+**Opcional, um conflito de verdade:** no painel, mude o nome de um produto sem publicar. Em outra aba, no GitHub, abra `content/produtos/<id>.json` desse produto → o lápis (*Edit*) → mude o `"resumo"` → **Commit changes**. Volte ao painel e recarregue: aparece o conflito, com "Manter a minha versão" e "Descartar minhas alterações neste item". Escolha uma, publique e, se quiser, use **Desfazer a última publicação**.
+
+### 2.10 Antes de divulgar aos lojistas
 
 - **Obrigatório:** a loja confirma que o WhatsApp **(49) 3555-2636** recebe mensagens (é para lá que os pedidos vão). Se for outro número, mude em **Configurações** pelo painel.
 - **Pode ser depois:** as pendências do spec §17 (cores reais das coleiras de polipropileno, referências por tamanho, cintos 16911 e 894, divergências das refs. 1547, 1690 e 1667, fotos novas). A loja resolve todas pelo painel; os marcadores "a revisar" só aparecem lá.
@@ -157,11 +193,13 @@ Tem de terminar em **"11 de 11 conferências passaram."** Se "Variáveis do pain
 - **Juntar alterações antes de publicar.** Cada publicação é um build, e o plano gratuito tem 500 por mês.
 - **Conflito se resolve item por item.** Se outra publicação mexeu num item que o rascunho também mexeu, o painel mostra o conflito com duas saídas: "Manter a minha versão" ou "Descartar minhas alterações neste item".
 - **Testes ponta a ponta:** rodam sobre a cópia fixa do conteúdo inicial (`npm run build:teste`), não sobre o `content/` de hoje.
-- **Logs da API:** **Workers & Pages** → projeto → **Deployments** → o deploy → **Functions** → **Begin log stream**. Os erros do GitHub aparecem como `Erro do GitHub em <operação>: HTTP <status> (<tipo>) — <mensagem do GitHub>`; o token nunca aparece no log.
+- **Logs da API:** **Workers & Pages** → projeto → **Deployments** → o deploy → **View details** → **Functions** → **Begin log stream**. O log não fica guardado: só aparece o que acontece com a página aberta, então abra o log e repita o que deu erro.
+  - Os erros do GitHub aparecem como `Erro do GitHub em <operação>: HTTP <status> (<tipo>) — <mensagem do GitHub>`; o token nunca aparece no log.
+  - Exemplos: `HTTP 401 (autenticacao) — Bad credentials` é o token vencido ou apagado (seção 4); `HTTP 403 (sem-permissao) — Resource not accessible by personal access token (permissões aceitas: contents=write)` é o token sem a permissão (seção 10); `HTTP 404 (nao-encontrado)` é o `GITHUB_REPO` errado ou o token sem o repositório.
 
 ## 4. Renovar o token do GitHub (todo ano)
 
-Quando o token vence, o painel abre mas não publica, e mostra "A conexão com o GitHub expirou. Avise quem cuida do site…". Renove uma semana antes:
+Quando o token vence, o painel não abre: mostra "Não foi possível abrir o painel" e "A conexão com o GitHub expirou. Avise quem cuida do site…". O site público continua no ar. Renove uma semana antes:
 
 1. Gere um token novo como no passo 2.3 (ou use **Regenerate token** no token atual).
 2. Na Cloudflare: **Settings** → **Variables and Secrets** → **Production** → `GITHUB_TOKEN` → **Edit** → cole o novo → **Save**.
@@ -187,7 +225,7 @@ Quando o token vence, o painel abre mas não publica, e mostra "A conexão com o
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
-3. `npm run conferir -- https://catalogo.realacessoriosloja.com.br` tem de dar 11 de 11.
+3. `npm run conferir -- https://catalogo.realacessoriosloja.com.br` tem de dar 12 de 12.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
    - *If incoming requests match:* **URI Path** *equals* `/api/login`;
@@ -220,6 +258,7 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 
 - **Onde ver:** **Workers & Pages** → projeto → **Functions Metrics**: "CPU time per execution" (mediana e percentis) e "Invocation Statuses" (*Exceeded Resources* tem de ficar em zero).
 - **A senha é a parte cara:** o PBKDF2 do login. O número de iterações vai dentro do hash (`pbkdf2$10000$…`, padrão 10.000).
+- **Por que 10.000:** no computador de desenvolvimento, o PBKDF2 com 10.000 iterações gasta de 2 a 3 ms; a Cloudflare usa a mesma criptografia nativa do navegador (WebCrypto), então o login deve ficar bem abaixo dos 10 ms do plano gratuito. A conferência final (2.9, item 7) confirma com o número de verdade.
 - **Se o login passar de uns 8 ms de mediana, ou aparecer *Exceeded Resources*,** gere o hash com menos iterações e troque o `ADMIN_SENHA_HASH` (seção 5):
 
   ```bash
@@ -232,6 +271,7 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | O que aparece | Causa provável | O que fazer |
 |---|---|---|
 | "A conexão com o GitHub expirou" | token vencido ou apagado | seção 4 |
+| "O token do GitHub não tem a permissão de que o painel precisa" | o token não tem *Contents: Read and write* (sem leitura, o painel não abre; só com leitura, abre mas não publica) | GitHub → **Settings** → **Developer settings** → **Fine-grained tokens** → `catalogo-painel` → **Edit** → *Contents: Read and write* → **Update**. O valor do token não muda: a Cloudflare não precisa de nada |
 | "Não encontramos o repositório ou a branch no GitHub" | `GITHUB_REPO` ou `GITHUB_BRANCH` errados, ou token sem acesso ao repositório | confira as variáveis e o token (seção 2.3) |
 | "O GitHub pediu uma pausa" | limite de requisições do GitHub | espere alguns minutos |
 | "A publicação não entrou no ar" (depois de 10 minutos) | o build falhou; o site continua na versão anterior | abra o link das implantações, leia o log do build e, se preciso, volte uma versão (seção 7) |

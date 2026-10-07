@@ -47,7 +47,7 @@ Clique em **Escolher fotos** (ou, no celular, **Tirar foto**). O painel diminui 
 - A **primeira foto é a capa** (a do cartão e do PDF). Use ↑ e ↓ para mudar a ordem.
 - O **texto alternativo** descreve a foto para quem não consegue vê-la. É obrigatório.
 - Fotos de até 25 MB. Foto do iPhone em HEIC que o navegador não abre: exporte como JPG e envie de novo.
-- Uma foto nova fica marcada como "Nova, ainda não publicada" até você publicar. Logo depois de publicar, ela aparece como "Processando" por alguns minutos.
+- Uma foto nova fica marcada como "Nova, ainda não publicada" até você publicar. Logo depois de publicar, ela aparece como "Processando" por alguns minutos, e volta sozinha quando aparece **No ar ✓**.
 
 ## 5. Pontos de anatomia
 
