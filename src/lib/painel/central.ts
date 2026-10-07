@@ -52,6 +52,11 @@ export type Instantaneo = {
   /** Depois de publicar (ou restaurar), não deu para ler o catálogo novo: o que a tela mostra pode ser o de antes. Recarregar resolve. */
   precisaRecarregar: boolean;
   publicacao: EstadoPublicacao;
+  /**
+   * O commit que o site publicado mostra (`/versao.json`), lido ao abrir e a cada consulta da espera; `null` se não deu para
+   * ler. As fotos publicadas vão com ele no endereço (`useUrlDaFoto`): quando o site troca de versão, elas são pedidas de novo.
+   */
+  commitNoAr: string | null;
 };
 
 export type ResultadoDaPublicacao =
@@ -118,6 +123,7 @@ export const INSTANTANEO_INICIAL: Instantaneo = {
   salvo: true,
   precisaRecarregar: false,
   publicacao: { fase: 'ociosa' },
+  commitNoAr: null,
 };
 
 const ACOMPANHAMENTO_PADRAO: NonNullable<DependenciasDaCentral['acompanhamento']> = {
@@ -199,8 +205,17 @@ export function criarCentral({
     if (antes && !igualJson(antes, depois)) agendarGravacao();
   }
 
+  /** Guarda o commit que o site mostra, se mudou (as telas das fotos dependem dele). */
+  function anotarCommitNoAr(commit: string | null) {
+    if (commit && commit !== estado.commitNoAr) definir({ commitNoAr: commit });
+  }
+
   async function iniciar(): Promise<void> {
     definir({ fase: 'carregando', mensagemDeErro: null });
+    // Junto com o estado, sem atrasar a abertura nem impedi-la: sem o versao.json, as fotos usam o commit do catálogo.
+    const versao = Promise.resolve()
+      .then(() => api.versao())
+      .then((v) => v.commit, () => null);
     let bruto;
     try {
       bruto = await api.estado();
@@ -228,6 +243,7 @@ export function criarCentral({
     }
     const reconciliado = guardado ? reconciliar(guardado, base) : null;
     const rascunho = reconciliado?.rascunho ?? rascunhoVazio(base, agora());
+    anotarCommitNoAr(await versao);
     definirRascunho(rascunho, base, {
       fase: 'pronto',
       conflitos: reconciliado?.conflitos ?? [],
@@ -268,6 +284,7 @@ export function criarCentral({
    */
   async function estaNoAr(sha: string, conferidos: Set<string>): Promise<boolean> {
     const { commit } = await api.versao();
+    anotarCommitNoAr(commit);
     if (commit === sha) return true;
     if (!commit || conferidos.has(commit)) return false;
     const cabeca = (await api.estado()).sha;

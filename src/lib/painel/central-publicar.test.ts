@@ -258,6 +258,19 @@ describe('publicar', () => {
   });
 
   describe('esperar o site', () => {
+    it('o commit que o site mostra acompanha a espera: muda quando o build novo entra no ar (as fotos publicadas tentam de novo)', async () => {
+      const { s, central } = await montar();
+      const antes = s.github.cabeca();
+      expect(central.obter().commitNoAr).toBe(antes);
+      editarColeira(central, 'Coleira Dupla');
+      await central.publicar();
+      // O commit entrou, mas o site ainda é o de antes.
+      expect(central.obter().commitNoAr).toBe(antes);
+      await aguardarFase(central, 'no-ar');
+      expect(central.obter().commitNoAr).toBe(s.github.cabeca());
+      expect(central.obter().commitNoAr).not.toBe(antes);
+    });
+
     it('consulta o versao.json de 10 em 10 segundos até o commit aparecer', async () => {
       const { central, esperas } = await montar({ entrarNoSite: (n) => n >= 3 });
       editarColeira(central, 'Coleira Dupla');

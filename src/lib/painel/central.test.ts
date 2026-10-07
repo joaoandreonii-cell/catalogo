@@ -39,6 +39,22 @@ describe('central do painel', () => {
       expect(e.conflitos).toEqual([]);
     });
 
+    it('abre sabendo qual commit o site mostra (o versao.json): é ele que vai no endereço das fotos publicadas', async () => {
+      const { central, s } = await montar();
+      s.versaoNoAr.commit = 'c'.repeat(40);
+      await central.iniciar();
+      expect(central.obter().commitNoAr).toBe('c'.repeat(40));
+    });
+
+    it('sem o versao.json (sem rede, ou o site fora do ar), o painel abre do mesmo jeito', async () => {
+      const s = await criarServidorDeTeste();
+      await s.entrar();
+      const api = { ...s.api, versao: () => Promise.reject(new ErroDaApi(0, 'rede', 'Sem conexão com o servidor. Confira a internet e tente de novo.')) };
+      const central = criarCentral({ api, armazem: criarArmazemEmMemoria(), atrasoDaGravacaoMs: 0 });
+      await central.iniciar();
+      expect(central.obter()).toMatchObject({ fase: 'pronto', commitNoAr: null });
+    });
+
     it('erro de rede: mensagem em português, vale tentar de novo, e tentar de novo funciona', async () => {
       const s = await criarServidorDeTeste();
       await s.entrar();
