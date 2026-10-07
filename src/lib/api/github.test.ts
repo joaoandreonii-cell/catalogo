@@ -225,6 +225,26 @@ describe('erros do GitHub', () => {
     expect(erro.tipo).toBe('limite');
   });
 
+  it.each(['Resource not accessible by personal access token', 'Resource not accessible by integration'])(
+    '403 "%s" é token sem a permissão (Contents só de leitura, por exemplo), e não "token expirado"',
+    async (message) => {
+      const erro = await lerCabeca(falhaComStatus(403, { message })).catch((e) => e);
+      expect(erro.tipo).toBe('sem-permissao');
+      const traduzido = erroDeGithub(erro);
+      expect([traduzido.status, traduzido.codigo]).toEqual([502, 'github-configuracao']);
+      expect(traduzido.message).toBe(
+        'O token do GitHub não tem a permissão de que o painel precisa no repositório. Avise quem cuida do site: confira as permissões do token (passo 2.3 de docs/operacao.md).',
+      );
+    },
+  );
+
+  it('lerEstado: o erro FORBIDDEN do GraphQL é token sem permissão; NOT_FOUND e os sem tipo, repositório não encontrado', async () => {
+    const consulta = (errors: unknown[]) => criarClienteGithub(CONFIG, falhaComStatus(200, { data: { repository: null }, errors })).lerEstado();
+    await expect(consulta([{ type: 'FORBIDDEN', message: 'Resource not accessible by personal access token' }])).rejects.toMatchObject({ tipo: 'sem-permissao' });
+    await expect(consulta([{ type: 'NOT_FOUND', message: "Could not resolve to a Repository with the name 'loja/catalogo'." }])).rejects.toMatchObject({ tipo: 'nao-encontrado' });
+    await expect(consulta([{ message: 'Something went wrong' }])).rejects.toMatchObject({ tipo: 'nao-encontrado' });
+  });
+
   it('falha de rede vira "indisponivel"', async () => {
     const erro = await lerCabeca(() => Promise.reject(new TypeError('fetch failed'))).catch((e) => e);
     expect(erro).toMatchObject({ tipo: 'indisponivel' });
@@ -297,6 +317,43 @@ describe('o log dos erros do GitHub (o que a Cloudflare mostra em tempo real, pa
     const semRede = criarClienteGithub(CONFIG, () => Promise.reject(new TypeError('fetch failed')));
     expect(await logDe(() => semRede.lerCabeca())).toEqual(['Erro do GitHub em GET git/ref/heads/main: sem resposta (indisponivel)']);
     expect(await logDe(() => Promise.reject(new RangeError('outro')))).toEqual([]);
+  });
+
+  it('o 403 de permissão leva as permissões que o GitHub aceitaria (X-Accepted-GitHub-Permissions)', async () => {
+    const cliente = criarClienteGithub(
+      CONFIG,
+      falhaComStatus(403, { message: 'Resource not accessible by personal access token' }, { 'x-accepted-github-permissions': 'contents=write' }),
+    );
+    expect(await logDe(() => cliente.criarCommit('x', 'a'.repeat(40), 'b'.repeat(40)))).toEqual([
+      'Erro do GitHub em POST git/commits: HTTP 403 (sem-permissao) — Resource not accessible by personal access token (permissões aceitas: contents=write)',
+    ]);
+  });
+
+  it('os erros do GraphQL vão para o log com o tipo e a mensagem de cada um', async () => {
+    const cliente = criarClienteGithub(
+      CONFIG,
+      falhaComStatus(200, { data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: "Could not resolve to a Repository with the name 'loja/catalogo'." }] }),
+    );
+    expect(await logDe(() => cliente.lerEstado())).toEqual([
+      "Erro do GitHub em POST graphql: HTTP 200 (nao-encontrado) — NOT_FOUND: Could not resolve to a Repository with the name 'loja/catalogo'.",
+    ]);
+  });
+
+  it.each<[string, FetchApi, (c: ReturnType<typeof criarClienteGithub>) => Promise<unknown>, string]>([
+    ['resposta que não é JSON', async () => new Response('<html>erro</html>', { status: 200 }), (c) => c.lerCabeca(), 'Erro do GitHub em GET git/ref/heads/main: HTTP 200 (resposta-invalida) — Resposta que não é JSON'],
+    ['SHA que não é SHA', falhaComStatus(200, { object: { sha: 'abc' } }), (c) => c.lerCabeca(), 'Erro do GitHub em GET git/ref/heads/main: HTTP 200 (resposta-invalida) — SHA ausente na resposta'],
+    ['blob sem SHA', falhaComStatus(201, { url: 'x' }), (c) => c.criarBlob(new Response('{}').body!), 'Erro do GitHub em POST git/blobs: HTTP 201 (resposta-invalida) — SHA ausente na resposta'],
+    ['blob que não é JSON', async () => new Response('ok', { status: 201 }), (c) => c.criarBlob(new Response('{}').body!), 'Erro do GitHub em POST git/blobs: HTTP 201 (resposta-invalida) — Resposta que não é JSON'],
+    ['árvore truncada', falhaComStatus(200, { tree: [], truncated: true }), (c) => c.lerArquivos('a'.repeat(40)), `Erro do GitHub em GET git/trees/${'a'.repeat(40)}: HTTP 200 (resposta-invalida) — Árvore incompleta`],
+    ['histórico que não é lista', falhaComStatus(200, { message: 'x' }), (c) => c.historicoDoConteudo(20), 'Erro do GitHub em GET commits: HTTP 200 (resposta-invalida) — Lista de commits inválida'],
+    [
+      'a pasta content/ que falta na branch',
+      falhaComStatus(200, { data: { repository: { ref: { target: { oid: 'a'.repeat(40), tree: { oid: 'b'.repeat(40) } } }, conteudo: null, produtos: null } } }),
+      (c) => c.lerEstado(),
+      'Erro do GitHub em POST graphql: HTTP 200 (resposta-invalida) — A pasta content/ não existe na branch',
+    ],
+  ])('%s: a linha diz a operação e o motivo', async (_caso, buscar, chamar, linha) => {
+    expect(await logDe(() => chamar(criarClienteGithub(CONFIG, buscar)))).toEqual([linha]);
   });
 
   it('a mensagem do GitHub vai numa linha só, cortada em 300 caracteres', () => {

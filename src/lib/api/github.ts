@@ -22,7 +22,15 @@ export function configGithub(env: Ambiente): ConfigGithub {
   return { token: env.GITHUB_TOKEN!, dono: repo[1], nome: repo[2], ramo, urlApi };
 }
 
-export type TipoErroGithub = 'autenticacao' | 'limite' | 'nao-encontrado' | 'branch-protegida' | 'indisponivel' | 'entrada-invalida' | 'resposta-invalida';
+export type TipoErroGithub =
+  | 'autenticacao'
+  | 'sem-permissao'
+  | 'limite'
+  | 'nao-encontrado'
+  | 'branch-protegida'
+  | 'indisponivel'
+  | 'entrada-invalida'
+  | 'resposta-invalida';
 
 export class ErroGithub extends Error {
   constructor(
@@ -44,6 +52,12 @@ export function erroDeGithub(erro: ErroGithub): ErroApi {
   switch (erro.tipo) {
     case 'autenticacao':
       return new ErroApi(502, 'github-token', 'A conexão com o GitHub expirou. Avise quem cuida do site: o token do GitHub precisa ser renovado (passo a passo em docs/operacao.md).');
+    case 'sem-permissao':
+      return new ErroApi(
+        502,
+        'github-configuracao',
+        'O token do GitHub não tem a permissão de que o painel precisa no repositório. Avise quem cuida do site: confira as permissões do token (passo 2.3 de docs/operacao.md).',
+      );
     case 'limite':
       return new ErroApi(503, 'github-limite', 'O GitHub pediu uma pausa. Tente de novo em alguns minutos.');
     case 'nao-encontrado':
@@ -141,12 +155,22 @@ type RespostaEstado = {
       produtos: { entries: EntradaGraphql[] } | null;
     } | null;
   };
-  errors?: { message: string }[];
+  errors?: { type?: string; message?: string }[];
 };
 
+/** Uma resposta do GitHub que não tem o que o painel precisa: o motivo vai para o log junto com a chamada. */
+const respostaInvalida = (status: number, motivo: string, operacao: string) => new ErroGithub('resposta-invalida', status, motivo, motivo, operacao);
+
+/**
+ * Os textos que o GitHub documenta para cada caso (calibrados na fase 6b): 401 "Bad credentials" é token vencido ou apagado;
+ * 403 "Resource not accessible by personal access token" é token sem a permissão (por exemplo, *Contents* só de leitura).
+ */
 function classificar(status: number, mensagem: string, cabecalhos: Headers, operacao: string): ErroGithub {
   const texto = `GitHub respondeu ${status}`;
-  const erro = (tipo: TipoErroGithub) => new ErroGithub(tipo, status, texto, mensagem, operacao);
+  // Num 403 de permissão, o GitHub diz quais permissões resolveriam (`contents=write`): vale ver isso no log.
+  const aceitas = cabecalhos.get('x-accepted-github-permissions');
+  const detalhe = aceitas ? `${mensagem} (permissões aceitas: ${aceitas})` : mensagem;
+  const erro = (tipo: TipoErroGithub) => new ErroGithub(tipo, status, texto, detalhe, operacao);
   if (status === 401) return erro('autenticacao');
   if (status === 429) return erro('limite');
   if ((status === 403 || status === 422) && /protected branch|protected ref|required status check|branch protection|repository rule|through a pull request|approving review/i.test(mensagem)) {
@@ -154,7 +178,8 @@ function classificar(status: number, mensagem: string, cabecalhos: Headers, oper
   }
   if (status === 403) {
     const esgotado = cabecalhos.get('x-ratelimit-remaining') === '0' || cabecalhos.has('retry-after') || /rate limit|abuse/i.test(mensagem);
-    return erro(esgotado ? 'limite' : 'autenticacao');
+    if (esgotado) return erro('limite');
+    return erro(/not accessible by/i.test(mensagem) ? 'sem-permissao' : 'autenticacao');
   }
   if (status === 404) return erro('nao-encontrado');
   if (status === 422) return erro('entrada-invalida');
@@ -188,7 +213,11 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
     return { resposta, texto };
   }
 
-  async function json<T>(metodo: string, url: string, corpo?: unknown, aceitar: number[] = []): Promise<{ status: number; dados: T }> {
+  /** O JSON de uma chamada, com o status e a operação (para o log, se o que veio não servir). */
+  type Lido<T> = { status: number; dados: T; operacao: string };
+
+  async function json<T>(metodo: string, url: string, corpo?: unknown, aceitar: number[] = []): Promise<Lido<T>> {
+    const operacao = operacaoDe(metodo, url);
     const { resposta, texto } = await pedir(metodo, url, corpo === undefined ? undefined : JSON.stringify(corpo), corpo === undefined ? {} : { 'content-type': 'application/json' });
     if (!resposta.ok && !aceitar.includes(resposta.status)) {
       let mensagem = '';
@@ -197,29 +226,30 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
       } catch {
         mensagem = '';
       }
-      throw classificar(resposta.status, semToken(mensagem), resposta.headers, operacaoDe(metodo, url));
+      throw classificar(resposta.status, semToken(mensagem), resposta.headers, operacao);
     }
     try {
-      return { status: resposta.status, dados: JSON.parse(texto) as T };
+      return { status: resposta.status, dados: JSON.parse(texto) as T, operacao };
     } catch {
-      throw new ErroGithub('resposta-invalida', resposta.status, 'Resposta que não é JSON');
+      throw respostaInvalida(resposta.status, 'Resposta que não é JSON', operacao);
     }
   }
 
-  const sha = (valor: unknown): string => {
-    if (typeof valor !== 'string' || !/^[0-9a-f]{40}$/.test(valor)) throw new ErroGithub('resposta-invalida', 200, 'SHA ausente na resposta');
+  /** O SHA que veio numa resposta; `lido` diz de qual chamada, para o log. */
+  const sha = (valor: unknown, lido: { status: number; operacao: string }): string => {
+    if (typeof valor !== 'string' || !/^[0-9a-f]{40}$/.test(valor)) throw respostaInvalida(lido.status, 'SHA ausente na resposta', lido.operacao);
     return valor;
   };
 
   async function lerCommit(commit: string): Promise<CommitLido> {
-    const { dados } = await json<{ tree?: { sha?: string }; message?: string; author?: { date?: string } }>('GET', `${repo}/git/commits/${commit}`);
-    return { sha: commit, arvore: sha(dados.tree?.sha), mensagem: dados.message ?? '', data: dados.author?.date ?? '' };
+    const lido = await json<{ tree?: { sha?: string }; message?: string; author?: { date?: string } }>('GET', `${repo}/git/commits/${commit}`);
+    return { sha: commit, arvore: sha(lido.dados.tree?.sha, lido), mensagem: lido.dados.message ?? '', data: lido.dados.author?.date ?? '' };
   }
 
   return {
     async lerCabeca() {
       const ref = await json<{ object?: { sha?: string } }>('GET', `${repo}/git/ref/heads/${config.ramo}`);
-      const commit = sha(ref.dados.object?.sha);
+      const commit = sha(ref.dados.object?.sha, ref);
       return { commit, arvore: (await lerCommit(commit)).arvore };
     },
 
@@ -231,53 +261,63 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
         conteudo: `refs/heads/${config.ramo}:content`,
         produtos: `refs/heads/${config.ramo}:content/produtos`,
       };
-      const { dados } = await json<RespostaEstado>('POST', `${config.urlApi}/graphql`, { query: CONSULTA_ESTADO, variables: variaveis });
+      const lido = await json<RespostaEstado>('POST', `${config.urlApi}/graphql`, { query: CONSULTA_ESTADO, variables: variaveis });
+      const { dados } = lido;
       const repositorio = dados.data?.repository;
-      if (dados.errors?.length || !repositorio?.ref) throw new ErroGithub('nao-encontrado', 200, 'Repositório ou branch não encontrados');
-      if (!repositorio.conteudo) throw new ErroGithub('resposta-invalida', 200, 'A pasta content/ não existe na branch');
+      if (dados.errors?.length || !repositorio?.ref) {
+        // O GraphQL responde 200 com a lista de erros: `FORBIDDEN` é o token sem acesso; `NOT_FOUND`, o repositório ou a branch.
+        const erros = dados.errors ?? [];
+        const detalhe = semToken(erros.map((e) => [e.type, e.message].filter(Boolean).join(': ')).join('; '));
+        const tipo = erros.some((e) => e.type === 'FORBIDDEN') ? 'sem-permissao' : 'nao-encontrado';
+        throw new ErroGithub(tipo, lido.status, 'Repositório ou branch não encontrados', detalhe, lido.operacao);
+      }
+      if (!repositorio.conteudo) throw respostaInvalida(lido.status, 'A pasta content/ não existe na branch', lido.operacao);
       const textos: Record<string, string> = {};
       const juntar = (entradas: EntradaGraphql[] | undefined, pasta: string) => {
         for (const entrada of entradas ?? []) {
           if (entrada.type !== 'blob' || !entrada.name.endsWith('.json')) continue;
           if (entrada.object?.isTruncated || typeof entrada.object?.text !== 'string') {
-            throw new ErroGithub('resposta-invalida', 200, `Arquivo grande demais ou binário: ${pasta}${entrada.name}`);
+            throw respostaInvalida(lido.status, `Arquivo grande demais ou binário: ${pasta}${entrada.name}`, lido.operacao);
           }
           textos[`${pasta}${entrada.name}`] = entrada.object.text;
         }
       };
       juntar(repositorio.conteudo.entries, 'content/');
       juntar(repositorio.produtos?.entries, 'content/produtos/');
-      return { commit: sha(repositorio.ref.target.oid), arvore: sha(repositorio.ref.target.tree?.oid), textos };
+      return { commit: sha(repositorio.ref.target.oid, lido), arvore: sha(repositorio.ref.target.tree?.oid, lido), textos };
     },
 
     async lerArquivos(arvore) {
-      const { dados } = await json<{ tree?: { path: string; type: string; sha: string }[]; truncated?: boolean }>('GET', `${repo}/git/trees/${arvore}?recursive=1`);
-      if (dados.truncated || !Array.isArray(dados.tree)) throw new ErroGithub('resposta-invalida', 200, 'Árvore incompleta');
+      const lido = await json<{ tree?: { path: string; type: string; sha: string }[]; truncated?: boolean }>('GET', `${repo}/git/trees/${arvore}?recursive=1`);
+      if (lido.dados.truncated || !Array.isArray(lido.dados.tree)) throw respostaInvalida(lido.status, 'Árvore incompleta', lido.operacao);
       const arquivos: Record<string, string> = {};
-      for (const item of dados.tree) {
-        if (item.type === 'blob' && item.path.startsWith('content/')) arquivos[item.path] = sha(item.sha);
+      for (const item of lido.dados.tree) {
+        if (item.type === 'blob' && item.path.startsWith('content/')) arquivos[item.path] = sha(item.sha, lido);
       }
       return arquivos;
     },
 
     async criarBlob(corpo) {
+      const operacao = operacaoDe('POST', `${repo}/git/blobs`);
       const { resposta, texto } = await pedir('POST', `${repo}/git/blobs`, corpo as unknown as BodyInit, { 'content-type': 'application/json' });
-      if (!resposta.ok) throw classificar(resposta.status, semToken(texto), resposta.headers, operacaoDe('POST', `${repo}/git/blobs`));
+      if (!resposta.ok) throw classificar(resposta.status, semToken(texto), resposta.headers, operacao);
+      let dados: { sha?: string };
       try {
-        return sha((JSON.parse(texto) as { sha?: string }).sha);
-      } catch (e) {
-        throw e instanceof ErroGithub ? e : new ErroGithub('resposta-invalida', resposta.status, 'Resposta que não é JSON');
+        dados = JSON.parse(texto) as { sha?: string };
+      } catch {
+        throw respostaInvalida(resposta.status, 'Resposta que não é JSON', operacao);
       }
+      return sha(dados.sha, { status: resposta.status, operacao });
     },
 
     async criarArvore(base, entradas) {
-      const { dados } = await json<{ sha?: string }>('POST', `${repo}/git/trees`, { base_tree: base, tree: entradas });
-      return sha(dados.sha);
+      const lido = await json<{ sha?: string }>('POST', `${repo}/git/trees`, { base_tree: base, tree: entradas });
+      return sha(lido.dados.sha, lido);
     },
 
     async criarCommit(mensagem, arvore, pai) {
-      const { dados } = await json<{ sha?: string }>('POST', `${repo}/git/commits`, { message: mensagem, tree: arvore, parents: [pai] });
-      return sha(dados.sha);
+      const lido = await json<{ sha?: string }>('POST', `${repo}/git/commits`, { message: mensagem, tree: arvore, parents: [pai] });
+      return sha(lido.dados.sha, lido);
     },
 
     async atualizarRamo(commit) {
@@ -299,18 +339,18 @@ export function criarClienteGithub(config: ConfigGithub, buscar: FetchApi): Clie
     lerCommit,
 
     async subarvoreDoConteudo(arvoreRaiz) {
-      const { dados } = await json<{ tree?: { path: string; type: string; sha: string }[] }>('GET', `${repo}/git/trees/${arvoreRaiz}`);
-      const entrada = dados.tree?.find((e) => e.path === 'content' && e.type === 'tree');
-      return entrada ? sha(entrada.sha) : null;
+      const lido = await json<{ tree?: { path: string; type: string; sha: string }[] }>('GET', `${repo}/git/trees/${arvoreRaiz}`);
+      const entrada = lido.dados.tree?.find((e) => e.path === 'content' && e.type === 'tree');
+      return entrada ? sha(entrada.sha, lido) : null;
     },
 
     async historicoDoConteudo(limite) {
-      const { dados } = await json<{ sha: string; commit: { message: string; author?: { date?: string } } }[]>(
+      const lido = await json<{ sha: string; commit: { message: string; author?: { date?: string } } }[]>(
         'GET',
         `${repo}/commits?sha=${encodeURIComponent(config.ramo)}&path=content&per_page=${limite}`,
       );
-      if (!Array.isArray(dados)) throw new ErroGithub('resposta-invalida', 200, 'Lista de commits inválida');
-      return dados.map((c) => ({ sha: sha(c.sha), mensagem: c.commit.message, data: c.commit.author?.date ?? '' }));
+      if (!Array.isArray(lido.dados)) throw respostaInvalida(lido.status, 'Lista de commits inválida', lido.operacao);
+      return lido.dados.map((c) => ({ sha: sha(c.sha, lido), mensagem: c.commit.message, data: c.commit.author?.date ?? '' }));
     },
   };
 }
