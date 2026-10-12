@@ -1,0 +1,26 @@
+{
+  "id": "criatura-estranha",
+  "nome": "Criatura estranha",
+  "linha": "pet",
+  "categoria": "coleiras",
+  "ordem": 70,
+  "ativo": true,
+  "ref": null,
+  "resumo": "",
+  "descricao": "NÃO DÊ NEM ÁGUA!",
+  "ficha": [],
+  "fotos": [
+    {
+      "arquivo": "criatura-estranha-6334d2e6.jpg",
+      "alt": "Criatura estranha",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": null,
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": []
+}
