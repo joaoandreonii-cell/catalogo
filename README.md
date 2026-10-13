@@ -101,7 +101,7 @@ npx playwright test --workers=4
 | `NEXT_PUBLIC_URL_DAS_IMPLANTACOES` | build | o link "ver as implantações" do painel, quando uma publicação não entra no ar |
 | `PASTA_DO_CONTEUDO` | build de teste | a pasta do conteúdo no lugar de `content/`; recusada no build da Cloudflare |
 | `ADMIN_SENHA_HASH`, `SESSAO_SEGREDO`, `GITHUB_TOKEN` | Functions (segredos) | senha do painel, sessão e acesso ao repositório |
-| `GITHUB_REPO`, `GITHUB_BRANCH` | Functions | `organizacao/catalogo` e `main` |
+| `GITHUB_REPO`, `GITHUB_BRANCH` | Functions | `<dono>/catalogo` (o dono é a conta ou a organização do GitHub) e `main` |
 | `LIMITES` | Functions (KV) | contagem de senhas erradas |
 | `PAINEL_SENHA`, `PAINEL_CONTEUDO`, `PAINEL_ATRASO_BUILD_MS`, `PAINEL_ROTAS_DE_TESTE` | painel local | só para `npm run painel:local` e os testes |
 
