@@ -21,32 +21,38 @@ Nada aqui pede programação. Os comandos rodam na pasta do projeto, num termina
 
 ## 1. Como o catálogo funciona
 
-- **GitHub:** um repositório **privado** na organização da loja guarda o código e o conteúdo. A branch `main` é o que está no ar. O conteúdo fica em `content/` (produtos, fotos, linhas, categorias, cores e configurações).
+- **GitHub:** um repositório **privado** (na conta de quem cuida do site ou numa organização da loja) guarda o código e o conteúdo. A branch `main` é o que está no ar. O conteúdo fica em `content/` (produtos, fotos, linhas, categorias, cores e configurações).
 - **Cloudflare Pages:** a cada commit na `main`, roda `npm run build` (valida o conteúdo, reduz as fotos, gera os 3 PDFs e o site) e publica a pasta `out/`. Se o build falhar, a versão anterior continua no ar.
 - **Pages Functions:** a API do painel (`functions/api/`, só em `/api/*`). É ela que guarda o token do GitHub e grava os commits.
 - **Workers KV `LIMITES`:** conta as senhas erradas (5 em 15 minutos por endereço de internet).
 - **Cada publicação do painel é um commit**, que dispara um build. O painel mostra "No ar ✓" quando o site já tem a publicação (em geral de 3 a 5 minutos).
+- **Dois tipos de endereço.** O endereço principal, `https://<projeto>.pages.dev`, é o site de verdade e sempre mostra a publicação mais recente. Cada build também ganha um link com um número na frente (`https://<número>.<projeto>.pages.dev`): é um retrato daquela versão e nunca se atualiza. Use e divulgue só o endereço principal. O `/versao.json` de cada endereço diz de qual commit ele é.
 
 ## 2. Primeira publicação: montar tudo do zero
 
 Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se não aparecer, não siga adiante. Este roteiro também serve para remontar o projeto, se um dia for preciso.
 
-### 2.1 Contas (em nome da loja)
+### 2.1 Contas
 
-1. Crie a conta da Cloudflare (plano **Free**) com o e-mail da loja e adicione quem cuida do site como administrador (Manage Account → Members).
-2. Crie uma **organização gratuita** no GitHub com o e-mail da loja e adicione quem cuida do site como **Owner**.
+O melhor é que as contas fiquem **em nome da loja**, para o catálogo não depender do login de uma pessoa. Se isso não for possível agora, crie as contas no e-mail de quem cuida do site (foi assim na primeira publicação) e passe para a loja depois (veja o fim desta seção).
 
-**Confira:** você entra nas duas contas com o seu usuário; na Cloudflare aparece "Workers & Pages"; na organização do GitHub, o seu papel é Owner. Nenhuma das duas pediu cartão de crédito.
+1. Crie a conta da Cloudflare (plano **Free**), de preferência com o e-mail da loja. Quem cuida do site entra como administrador (Manage Account → Members).
+2. No GitHub, o repositório pode ficar na conta de quem cuida do site ou numa **organização gratuita**, criada com o e-mail da loja e com quem cuida do site como **Owner**. Os dois jeitos funcionam; o que muda está indicado nos passos 2.2, 2.3, 2.5 e 2.6.
+
+**Confira:** você entra nas duas contas; na Cloudflare aparece "Workers & Pages"; se criou a organização, o seu papel nela é Owner. Nenhuma das duas pediu cartão de crédito.
+
+**Passar para a loja depois:** na Cloudflare, convide o e-mail da loja em Manage Account → Members, como administrador. No GitHub, o repositório pode ser transferido para uma organização, mas aí o dono muda: o token (2.3) e a conexão do projeto no Pages (2.5) podem ter de ser refeitos, e o `GITHUB_REPO` (2.6) passa a ter o novo dono.
 
 ### 2.2 Repositório
 
-1. Na organização, crie um repositório **privado** chamado `catalogo`, vazio (sem README, sem licença).
+1. Na conta (ou organização) escolhida em 2.1, crie um repositório **privado** chamado `catalogo`, vazio (sem README, sem licença).
 2. No computador, na pasta do projeto:
 
    ```bash
-   git remote add origin https://github.com/<organizacao>/catalogo.git
+   git remote add origin https://github.com/<dono>/catalogo.git
    git push -u origin main
    ```
+   (`<dono>` é o nome da conta ou da organização do GitHub.)
 3. Não crie regras de proteção (branch protection ou rulesets) na `main`: o painel grava direto nela.
 
 **Confira:** a página do repositório mostra "Private", os commits e as pastas `content/`, `functions/` e `src/`.
@@ -56,14 +62,14 @@ Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se
 1. GitHub → foto do perfil → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. Preencha:
    - **Token name:** `catalogo-painel`;
-   - **Resource owner:** a organização da loja;
-   - **Expiration:** 1 ano (o máximo que a organização permite, 366 dias);
+   - **Resource owner:** o dono do repositório (a sua conta ou a organização);
+   - **Expiration:** 1 ano (366 dias);
    - **Repository access:** *Only select repositories* → `catalogo`;
    - **Permissions** → **Repository permissions** → **Contents:** *Read and write* (o *Metadata: Read-only* entra sozinho).
 3. Clique em **Generate token** e deixe a página aberta: o token aparece **uma vez só** e vai direto para a Cloudflare no passo 2.6.
 4. Anote na agenda a data de vencimento, com uma semana de folga (seção 4).
 
-**Confira:** a lista de tokens mostra `catalogo-painel` com a data de vencimento; nas configurações da organização (Personal access tokens → Active tokens) ele aparece sem "pending" (token de Owner não precisa de aprovação).
+**Confira:** a lista de tokens mostra `catalogo-painel` com a data de vencimento. Se o dono é uma organização, nas configurações dela (Personal access tokens → Active tokens) o token aparece sem "pending" (token de Owner não precisa de aprovação); numa conta pessoal não há essa tela.
 
 ### 2.4 Senha do painel e segredo da sessão
 
@@ -84,21 +90,25 @@ Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se
 
 ### 2.5 Projeto no Cloudflare Pages
 
-1. **Workers & Pages** → **Create application** → **Pages** → **Connect to Git**. Autorize o app do Cloudflare Pages na organização da loja, só no repositório `catalogo`.
+> **Atenção: crie um projeto *Pages*, e não um *Worker*.** A tela de criação da Cloudflare mostra os dois. O formulário do Pages tem **Framework preset** e **Build output directory** e **não** tem *Deploy command*. Se o formulário pedir um *Deploy command* (`npx wrangler deploy`), ou se o log do build terminar falando em `Worker Name`, `OpenNext` e `wrangler deploy`, você criou um Worker: o build do catálogo passa, o deploy falha e nada é publicado. Apague o Worker (**Settings** → **Delete**) e recomece em **Create application** → **Pages** → **Connect to Git**.
+
+1. **Workers & Pages** → **Create application** → **Pages** → **Connect to Git**. Autorize o app do Cloudflare Pages na conta (ou organização) dona do repositório, só no repositório `catalogo`.
 2. Configure:
-   - **Project name:** por exemplo `realacessorios` (o site fica em `https://realacessorios.pages.dev`; se o nome estiver ocupado, escolha outro);
+   - **Project name:** por exemplo `realacessorios` (o site fica em `https://realacessorios.pages.dev`). Se o nome estiver ocupado, a Cloudflare sugere outro, com um sufixo (como `catalogo-3yn`): **anote o endereço final**, porque o `SITE_URL` tem de ser exatamente ele;
    - **Production branch:** `main`;
    - **Framework preset:** *None*;
    - **Build command:** `npm run build`;
    - **Build output directory:** `out`;
    - **Root directory:** em branco.
 3. Em **Environment variables**, antes do primeiro deploy:
-   - `SITE_URL` = `https://<projeto>.pages.dev` (o endereço do passo anterior, sem barra no fim);
+   - `SITE_URL` = `https://<projeto>.pages.dev` (o endereço final do passo anterior, e não o de exemplo; sem barra no fim);
    - `NODE_VERSION` = `22`.
 4. **Save and Deploy**.
 5. Depois, em **Settings** → **Variables and Secrets**, confira que `SITE_URL` e `NODE_VERSION` valem também para **Preview**: sem `SITE_URL`, o build de qualquer outra branch falha de propósito.
 
 **Confira:** o deploy termina com *Success* em poucos minutos; no log aparecem "Conteúdo válido: 16 produtos", "PDFs prontos: 3 arquivo(s)" e "Índices prontos"; `https://<projeto>.pages.dev` abre o catálogo. Se o log parar em "Defina a variável de build SITE_URL", cadastre a variável e use **Retry deployment**.
+
+Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) acusa no `robots.txt` e no sitemap, e os QR codes dos PDFs ficam apontando para o lugar errado: corrija a variável em Production e em Preview e use **Retry deployment**.
 
 ### 2.6 Segredos, variáveis e KV das Functions
 
@@ -111,7 +121,7 @@ Siga na ordem. Depois de cada passo, o **Confira** diz o que tem de aparecer; se
    | `ADMIN_SENHA_HASH` | Secret | o hash do passo 2.4 (cole como está, com os `$`) |
    | `SESSAO_SEGREDO` | Secret | o segredo do passo 2.4 |
    | `GITHUB_TOKEN` | Secret | o token do passo 2.3 |
-   | `GITHUB_REPO` | Text | `<organizacao>/catalogo` |
+   | `GITHUB_REPO` | Text | `<dono>/catalogo` (o dono da 2.2: a conta ou a organização) |
    | `GITHUB_BRANCH` | Text | `main` |
    | `NEXT_PUBLIC_URL_DAS_IMPLANTACOES` | Text | o endereço da página **Deployments** do projeto (copie da barra do navegador) |
 
@@ -147,6 +157,8 @@ Tem de terminar em **"12 de 12 conferências passaram."**
 
 **Confira:** o site volta ao subtítulo de antes; o histórico do GitHub tem os dois commits ("Painel: altera Configurações" e "Painel: volta o catálogo para a versão…"). Guarde os dois tempos: a conferência final (2.9) usa.
 
+**Atenção ao endereço:** para ver o site atualizado, abra sempre o endereço principal (`https://<projeto>.pages.dev`) e recarregue com Ctrl+F5. Os links com um número na frente (a Cloudflare os mostra na lista **Deployments**, e o check do commit no GitHub traz um deles) são retratos de uma versão antiga e não se atualizam: quem abre um deles vê o catálogo de quando aquele build foi feito.
+
 ### 2.9 Conferência final (uma vez)
 
 Depois de 2.8 e antes de divulgar. Cada linha diz quem faz e o que tem de acontecer. Anote numa cópia desta lista o que sair diferente: é o que falta corrigir. Nada aqui pede senha ou token além de entrar no painel.
@@ -160,7 +172,7 @@ Depois de 2.8 e antes de divulgar. Cada linha diz quem faz e o que tem de aconte
 | 3 | Cadastrar um produto de teste com uma foto e grade, publicar, ver no site e no PDF completo; depois excluir e publicar de novo | a pessoa da loja, só com o guia do painel | consegue sozinha; o produto aparece no site e no PDF em até 5 minutos; a foto mostra "Processando" logo depois de publicar e aparece sozinha quando chega o **No ar ✓** |
 | 4 | Montar e enviar um pedido de 3 produtos e 35 unidades, uma vez no celular e outra no computador | alguém de fora da loja (um lojista de confiança) | menos de 3 minutos em cada |
 | 5 | A linha "PDF completo" do `npm run conferir` | quem cuida do site | até 8 MB |
-| 6 | Custo: na Cloudflare, **Manage Account** → **Billing**; no GitHub, a organização → **Settings** → **Billing and licensing** (em telas antigas, *Billing and plans*) | quem cuida do site | as duas no plano **Free**, sem cartão cadastrado |
+| 6 | Custo: na Cloudflare, **Manage Account** → **Billing**; no GitHub, a conta (ou a organização) dona do repositório → **Settings** → **Billing and licensing** (em telas antigas, *Billing and plans*) | quem cuida do site | as duas no plano **Free**, sem cartão cadastrado |
 | 7 | CPU das Functions: sair e entrar no painel umas 10 vezes e abrir as telas; no dia seguinte, **Workers & Pages** → o projeto → **Functions Metrics** | quem cuida do site | "CPU time per execution" com mediana até uns 8 ms e *Exceeded resources* em zero. Se passar, siga a seção 9 |
 
 **Em aparelho de verdade (um Android com o Chrome e um iPhone com o Safari), feito por quem cuida do site:**
@@ -281,3 +293,7 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | Build falha com "PASTA_DO_CONTEUDO não vale no build da Cloudflare" | a variável do build de teste foi cadastrada no projeto | apague a variável e use **Retry deployment** |
 | Build falha na validação do conteúdo | alguém mexeu em `content/` fora do painel | corrija o arquivo ou volte uma versão pelo painel (seção 7) |
 | O painel fica em "Carregando o painel…" | JavaScript bloqueado ou navegador muito antigo | use um navegador atualizado |
+| O Publicar agora fica desabilitado | há erro de validação (o quadro vermelho Corrija antes de publicar), conflito ou nada alterado | siga o guia do painel, seção 9 |
+| O site mostra uma versão antiga (menos produtos, o produto novo não aparece) mesmo com o painel em No ar ✓ | você está num link de implantação (com um número na frente do endereço) ou numa aba antiga | abra o endereço principal e recarregue com Ctrl+F5; o `/versao.json` mostra o commit no ar, para comparar com o do GitHub |
+| O build passa, mas falha em `npx wrangler deploy` (o log fala em Worker e OpenNext) | o projeto foi criado como Worker, e não como Pages | apague o Worker e recrie pelo caminho do Pages (aviso da seção 2.5) |
+| O `npm run conferir` acusa o `SITE_URL` (o `robots.txt` e o sitemap citam outro endereço) | a variável tem um endereço diferente do real, ou o de exemplo | corrija o `SITE_URL` em Production e em Preview (seção 2.5) e use **Retry deployment** |

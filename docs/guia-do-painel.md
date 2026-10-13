@@ -32,7 +32,7 @@ Clique em **Novo produto**, escreva o nome e escolha a linha e a categoria.
 
 ![A janela de produto novo, com nome, linha e categoria](guia-do-painel/03-novo-produto.png)
 
-Depois, preencha os dados básicos. O **resumo** aparece nos cartões do site e no PDF (até 180 caracteres); a **descrição** aparece na página do produto (deixe uma linha em branco entre os parágrafos).
+Depois, preencha os dados básicos. O **resumo** aparece nos cartões do site e no PDF (até 180 caracteres); a **descrição** aparece na página do produto (deixe uma linha em branco entre os parágrafos). A descrição é **obrigatória**: sem ela o produto não pode ser publicado. O resumo pode ficar em branco.
 
 ![A seção Básico do editor, com nome, linha, categoria, REF, resumo e descrição](guia-do-painel/04-dados-basicos.png)
 
@@ -93,6 +93,23 @@ Clique em **Publicar agora**. Em alguns minutos aparece **No ar ✓**: o site e 
 - Pode fechar a janela e seguir trabalhando enquanto o site atualiza: o andamento aparece no botão do alto da tela.
 - **O rascunho fica neste navegador.** Outro computador ou o celular não veem o que você não publicou. Não limpe os dados do navegador antes de publicar.
 - Junte as alterações e publique de uma vez: cada publicação atualiza o site inteiro.
+
+### Se o "Publicar agora" não deixa clicar
+
+O botão fica desabilitado em três casos:
+
+- **Falta corrigir algo.** A janela mostra um quadro vermelho, **Corrija antes de publicar**, com uma linha para cada problema. Clique no nome do item para ir direto ao campo. Num produto novo, o que mais falta:
+  - a **descrição** (é obrigatória);
+  - pelo menos uma **foto**, com o **texto alternativo** preenchido;
+  - o **nome**, a **linha** e a **categoria**;
+  - na **grade**, quando há eixo: o nome do eixo e pelo menos um valor (se não quer variação, escolha *Sem variação*);
+  - na **ficha técnica**, nenhum item com o rótulo ou o valor em branco (preencha ou remova o item).
+- **Conflito.** A janela diz que há itens que mudaram no catálogo publicado: resolva antes (seção 12).
+- **Nada para publicar.** O título da janela diz "Publicar 0 alterações": o rascunho é igual ao que já está no ar.
+
+### Onde o produto aparece no site
+
+Um produto novo entra no **fim** da lista da sua linha e categoria. A página inicial mostra só os **4 primeiros** produtos de cada linha; os outros ficam na página da linha ("ver todos"). Para um produto novo aparecer na página inicial, suba-o com **↑** na lista de produtos até ficar entre os 4 primeiros. Depois do **No ar ✓**, recarregue o site (Ctrl+F5) e abra sempre o endereço principal do site, e não um link guardado de uma versão antiga.
 
 ## 10. Voltar uma versão
 
