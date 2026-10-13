@@ -1,0 +1,26 @@
+{
+  "id": "bainha-teste",
+  "nome": "Bainha Teste",
+  "linha": "profissional",
+  "categoria": "bainhas",
+  "ordem": 30,
+  "ativo": true,
+  "ref": null,
+  "resumo": "",
+  "descricao": "produto para teste",
+  "ficha": [],
+  "fotos": [
+    {
+      "arquivo": "bainha-teste-8cf7d888.jpg",
+      "alt": "Bainha Teste",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": null,
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": []
+}
