@@ -15,7 +15,7 @@
     },
     {
       "rotulo": "Compartimentos",
-      "valor": "3, reforçados"
+      "valor": "3"
     },
     {
       "rotulo": "Porta-pregos",
@@ -36,19 +36,24 @@
       "alt": "Cinto para Carpinteiro em Couro Cromo com Cinta de Polipropileno",
       "pontos": [
         {
-          "x": 72,
-          "y": 54,
-          "texto": "Porta-pregos · suporta mais de 1 kg"
+          "x": 23,
+          "y": 61.9,
+          "texto": "Porta-martelo e esquadro"
         },
         {
-          "x": 42,
-          "y": 51,
-          "texto": "3 compartimentos em couro cromo"
+          "x": 43.1,
+          "y": 56.4,
+          "texto": "Porta-trena e lápis"
         },
         {
-          "x": 55,
-          "y": 38,
-          "texto": "Cinta de polipropileno · 40 mm × 1,2 m"
+          "x": 58.7,
+          "y": 40.4,
+          "texto": "Cinta de polipropileno reforçado"
+        },
+        {
+          "x": 79.1,
+          "y": 61.9,
+          "texto": "Porta-pregos"
         }
       ]
     }
