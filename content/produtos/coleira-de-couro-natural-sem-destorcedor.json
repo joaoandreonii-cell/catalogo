@@ -1,6 +1,6 @@
 {
   "id": "coleira-de-couro-natural-sem-destorcedor",
-  "nome": "Coleira de Couro Natural Atanado sem Destorcedor",
+  "nome": "Coleira de Couro - Atanado",
   "linha": "pet",
   "categoria": "coleiras",
   "ordem": 50,
@@ -11,7 +11,7 @@
   "ficha": [
     {
       "rotulo": "Couro",
-      "valor": "Natural atanado"
+      "valor": "Atanado Natural"
     },
     {
       "rotulo": "Destorcedor",
@@ -21,7 +21,7 @@
   "fotos": [
     {
       "arquivo": "coleira-de-couro-natural-sem-destorcedor-ef0e1926.jpg",
-      "alt": "Coleira de Couro Natural Atanado sem Destorcedor",
+      "alt": "Coleira de Couro - Atanado",
       "pontos": []
     }
   ],
