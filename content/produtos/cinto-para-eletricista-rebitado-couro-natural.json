@@ -1,6 +1,6 @@
 {
   "id": "cinto-para-eletricista-rebitado-couro-natural",
-  "nome": "Cinto para Eletricista com Cinta de Couro Atanado Natural",
+  "nome": "Cinto para Eletricista com Cinta de Couro - Atanado Natural",
   "linha": "profissional",
   "categoria": "cintos-eletricista",
   "ordem": 10,
@@ -15,7 +15,7 @@
     },
     {
       "rotulo": "Divisórias externas",
-      "valor": "10"
+      "valor": "Para chaves de fenda , philips e alicates"
     },
     {
       "rotulo": "Bolso traseiro",
@@ -29,7 +29,7 @@
   "fotos": [
     {
       "arquivo": "cinto-para-eletricista-rebitado-couro-natural-98cd1037.jpg",
-      "alt": "Cinto para Eletricista com Cinta de Couro Atanado Natural",
+      "alt": "Cinto para Eletricista com Cinta de Couro Atanado ",
       "pontos": []
     }
   ],
