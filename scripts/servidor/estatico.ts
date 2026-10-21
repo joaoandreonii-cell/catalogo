@@ -46,10 +46,12 @@ export function resolverArquivo(raiz: string, url: string): string | null {
 
 /** Entrega o arquivo do `out/` que casa com a URL, ou a página 404 do site. Antes, como a Cloudflare, segue o `_redirects`. */
 export function servirEstatico(raiz: string, req: http.IncomingMessage, res: http.ServerResponse): void {
-  const caminho = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const caminho = decodeURIComponent(url.pathname);
   const regra = redirecionamentosDe(raiz).find((r) => r.origem === caminho);
   if (regra) {
-    res.writeHead(regra.status, { location: regra.destino });
+    // A Cloudflare leva a query string junto (um link antigo com ?ref= chega ao produto novo com ?ref=).
+    res.writeHead(regra.status, { location: regra.destino + url.search });
     res.end();
     return;
   }

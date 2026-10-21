@@ -7,7 +7,9 @@ import { converterDescricoes, ErroDaMescla, MESCLAS_DOS_CINTOS, mesclarProdutos 
 
 /**
  * Fase 7b, uma vez só: junta os 8 cintos em 4 produtos (a cinta vira variante) e converte as descrições para os estilos
- * fixos. Lê a pasta, confere tudo e só então grava; com qualquer problema, não grava nada.
+ * fixos. Lê a pasta, confere tudo e só então grava; com qualquer problema, não grava nada. Grava os produtos novos antes de
+ * apagar os absorvidos (cair no meio nunca perde produto). Se isso acontecer, a 2ª rodada para com "O id … já existe":
+ * desfaça com `git restore content` (apagando os 3 produtos novos que sobrarem) e rode de novo.
  *
  *   npx tsx scripts/mesclar-cintos.ts content
  *   npx tsx scripts/mesclar-cintos.ts scripts/fixtures/conteudo-inicial

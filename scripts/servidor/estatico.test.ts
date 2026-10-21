@@ -43,4 +43,10 @@ describe('servirEstatico', () => {
     expect(novo.status).toBe(200);
     expect(await novo.text()).toBe('<h1>Novo</h1>');
   });
+
+  it('o redirecionamento leva a query string junto (a Cloudflare faz o mesmo): ?ref= de um link antigo chega ao produto novo', async () => {
+    const velho = await fetch(`${base}/p/velho?ref=1690`, { redirect: 'manual' });
+    expect(velho.status).toBe(301);
+    expect(velho.headers.get('location')).toBe('/p/novo?ref=1690');
+  });
 });
