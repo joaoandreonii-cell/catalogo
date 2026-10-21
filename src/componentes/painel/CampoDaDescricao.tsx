@@ -8,7 +8,8 @@ import { BOTAO_SECUNDARIO, CAMPO, ROTULO } from './classes';
 
 type Props = { valor: string; aoMudar: (texto: string) => void };
 
-const BOTAO = `${BOTAO_SECUNDARIO} px-3`;
+/** O "I" é estreito: sem a largura mínima ele ficava com 40 px, abaixo dos 44 px de alvo de toque. */
+const BOTAO = `${BOTAO_SECUNDARIO} min-w-11`;
 
 /**
  * A descrição no painel (spec da 7b, §3.3): a caixa de texto com os botões B, I, Subtítulo e Lista (selecionar e clicar;

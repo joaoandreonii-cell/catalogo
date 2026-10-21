@@ -126,4 +126,17 @@ test.describe('acessibilidade e celular', () => {
       expect(await altura(link), lista).toBeGreaterThanOrEqual(44);
     }
   });
+
+  test('no celular, os botões da descrição (B, I, Subtítulo e Lista) têm pelo menos 44 px de largura e de altura', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await entrarNoPainel(page);
+    await page.getByRole('link', { name: 'Coleira Dupla de Polipropileno', exact: true }).click();
+    const barra = page.getByRole('group', { name: 'Formatação da descrição' });
+    await expect(barra).toBeVisible();
+    for (const nome of ['Negrito', 'Itálico', 'Subtítulo', 'Lista']) {
+      const caixa = await barra.getByRole('button', { name: nome }).boundingBox();
+      expect(caixa?.width ?? 0, `${nome}: largura`).toBeGreaterThanOrEqual(44);
+      expect(caixa?.height ?? 0, `${nome}: altura`).toBeGreaterThanOrEqual(44);
+    }
+  });
 });
