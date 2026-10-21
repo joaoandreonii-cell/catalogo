@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { lerConteudo } from '../../src/lib/conteudo/carregar';
 import { esquemaProduto, type Conteudo, type Produto } from '../../src/lib/conteudo/esquemas';
 import { validarConteudo } from '../../src/lib/conteudo/validar';
+import { MESCLAS_DOS_CINTOS } from '../conteudo/mesclar-cintos';
 import { curadoria, IDS_ESPERADOS } from './curadoria';
 
 function produtosDaCuradoria(): Produto[] {
@@ -78,19 +79,24 @@ describe('curadoria', () => {
 });
 
 describe('conteúdo inicial importado (cópia fixa em scripts/fixtures)', () => {
-  // O `content/` de hoje muda pelo painel; a cópia fixa é o que a importação gerou e é ela que tem de bater com a curadoria.
+  // O `content/` de hoje muda pelo painel; a cópia fixa é o que a importação gerou, mais a mescla dos cintos da fase 7b
+  // (scripts/mesclar-cintos.ts), e é ela que tem de bater com a curadoria.
+  const absorvidos = new Map(MESCLAS_DOS_CINTOS.flatMap((m) => m.variantes.map((v) => [v.produto, m] as const)));
+
   it('bate com a curadoria: textos, fichas, grades, pontos e marcadores', () => {
     const { conteudo, problemas } = lerConteudo(path.resolve('scripts/fixtures/conteudo-inicial'));
     expect(problemas.filter((p) => p.nivel === 'erro')).toEqual([]);
     const { config, linhas, categorias, cores, produtos } = conteudo!;
+    const destaque = absorvidos.get(curadoria.config.catalogo.destaqueInicio)?.id ?? curadoria.config.catalogo.destaqueInicio;
     expect({ config, linhas, categorias, cores }).toEqual({
-      config: curadoria.config,
+      config: { ...curadoria.config, catalogo: { ...curadoria.config.catalogo, destaqueInicio: destaque } },
       linhas: curadoria.linhas,
       categorias: curadoria.categorias,
       cores: curadoria.cores,
     });
-    expect(produtos.map((p) => p.id).sort()).toEqual([...IDS_ESPERADOS].sort());
+    expect(produtos.map((p) => p.id).sort()).toEqual([...IDS_ESPERADOS.filter((id) => !absorvidos.has(id)), ...MESCLAS_DOS_CINTOS.map((m) => m.id)].sort());
     for (const [id, cur] of Object.entries(curadoria.produtos)) {
+      if (absorvidos.has(id)) continue;
       const p = produtos.find((x) => x.id === id)!;
       expect(
         {
@@ -114,6 +120,18 @@ describe('conteúdo inicial importado (cópia fixa em scripts/fixtures)', () => 
         revisar: cur.revisar,
         pontos: cur.pontos ?? [],
       });
+    }
+  });
+
+  it('os cintos mesclados: a cinta virou variante, com a REF, a foto e os pontos de cada um', () => {
+    const { conteudo } = lerConteudo(path.resolve('scripts/fixtures/conteudo-inicial'));
+    for (const mescla of MESCLAS_DOS_CINTOS) {
+      const p = conteudo!.produtos.find((x) => x.id === mescla.id)!;
+      const primeira = curadoria.produtos[mescla.variantes[0].produto];
+      expect(p.grade.principal?.valores, mescla.id).toEqual(mescla.variantes.map((v) => ({ id: v.valor.id, rotulo: v.valor.rotulo, ref: v.ref })));
+      expect(p.fotos.map((f) => f.variante), mescla.id).toEqual(mescla.variantes.map((v) => v.valor.id));
+      expect(p.resumo, mescla.id).toBe(primeira.resumo);
+      expect(p.fotos[0].pontos, mescla.id).toEqual(primeira.pontos ?? []);
     }
   });
 });

@@ -1,11 +1,11 @@
 {
-  "id": "cinto-para-eletricista-rebitado",
-  "nome": "Cinto para Eletricista Rebitado",
+  "id": "cinto-para-eletricista-couro-atanado",
+  "nome": "Cinto para Eletricista em Couro Atanado",
   "linha": "profissional",
   "categoria": "cintos-eletricista",
-  "ordem": 40,
+  "ordem": 10,
   "ativo": true,
-  "ref": "894",
+  "ref": null,
   "resumo": "Cinto profissional rebitado em couro atanado natural, com divisórias externas e cinta de polipropileno.",
   "descricao": "Cinto em couro atanado natural, para uso profissional.\n\nConta com diversas divisórias externas, projetadas para acomodar alicates, chaves de fenda e outras ferramentas de uso frequente, além de um compartimento com profundidade, ideal para acomodar ferramentas, utensílios e materiais diversos.\n\nAcompanha cinta em polipropileno.\n\nA limpeza deve ser feita com pano levemente umedecido. Para reidratar o couro, recomenda-se a aplicação de ceras específicas, como pasta para calçados, óleos ou produtos similares. Armazene em local seco e arejado para maior durabilidade.",
   "ficha": [
@@ -24,27 +24,57 @@
     {
       "rotulo": "Compartimento",
       "valor": "1, com profundidade"
-    },
-    {
-      "rotulo": "Cinta",
-      "valor": "Polipropileno"
     }
   ],
   "fotos": [
     {
       "arquivo": "cinto-para-eletricista-rebitado-9a9fd194.jpg",
       "alt": "Cinto para Eletricista Rebitado",
-      "pontos": []
+      "pontos": [],
+      "variante": "polipropileno-com-fivela"
+    },
+    {
+      "arquivo": "cinto-para-eletricista-rebitado-couro-natural-98cd1037.jpg",
+      "alt": "Cinto para Eletricista com Cinta de Couro Atanado Natural",
+      "pontos": [],
+      "variante": "couro"
+    },
+    {
+      "arquivo": "cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno-bd324486.jpg",
+      "alt": "Cinto para Eletricista em Couro Atanado Cor Pinhão",
+      "pontos": [],
+      "variante": "polipropileno-com-fecho-cor-pinhao"
     }
   ],
   "grade": {
-    "principal": null,
+    "principal": {
+      "nome": "Cinta",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "polipropileno-com-fivela",
+          "rotulo": "Polipropileno com fivela",
+          "ref": "894"
+        },
+        {
+          "id": "couro",
+          "rotulo": "Couro",
+          "ref": "1548"
+        },
+        {
+          "id": "polipropileno-com-fecho-cor-pinhao",
+          "rotulo": "Polipropileno com fecho, cor pinhão",
+          "ref": "1549"
+        }
+      ]
+    },
     "secundario": null,
     "indisponiveis": []
   },
   "pdfPaginaInteira": false,
   "revisar": [
     "referencia",
-    "grade"
+    "grade",
+    "ficha"
   ]
 }

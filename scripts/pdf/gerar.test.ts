@@ -186,26 +186,30 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
 });
 
 describe('gerarPdfs com o conteúdo inicial (cópia fixa, não o content/ de hoje)', () => {
-  it('os 16 produtos iniciais: 3 PDFs, todas as páginas e o completo com no máximo 8 MB (spec §4)', { timeout: 120_000 }, async () => {
+  it('os 12 produtos da cópia fixa (16 iniciais, com os cintos mesclados): 3 PDFs, todas as páginas e o completo com no máximo 8 MB (spec §4)', { timeout: 120_000 }, async () => {
     const c = obterConteudo(CONTEUDO_INICIAL);
     const dir = criarDiretorioTemporario('pdfs-reais-');
     const recursos = await prepararRecursosPdf(path.join(CONTEUDO_INICIAL, 'fotos'),path.resolve('public/marca/logo-completo-clara.svg'), path.join(dir, 'cache'));
     const destinoDir = path.join(dir, 'pdf');
     const gerados = await gerarPdfs(c, { ...recursos, destinoDir, geradoEm: GERADO_EM, env: ENV });
     expect(gerados.map((g) => [g.arquivo, g.paginas])).toEqual([
-      ['catalogo-completo.pdf', 12],
-      ['linha-profissional.pdf', 8],
+      ['catalogo-completo.pdf', 10],
+      ['linha-profissional.pdf', 6],
       ['linha-pet.pdf', 6],
     ]);
     expect(gerados[0].bytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     for (const pdf of gerados) expect(avisoDePaginas(pdf), pdf.arquivo).toBeNull();
 
     const completo = await lerPdf(fs.readFileSync(path.join(destinoDir, 'catalogo-completo.pdf')));
-    expect(completo.paginas).toHaveLength(12);
+    expect(completo.paginas).toHaveLength(10);
     const texto = completo.paginas.join(' ');
     for (const produto of c.produtos) expect(texto, produto.id).toContain(produto.nome.toUpperCase());
     expect(texto).toContain('REFS. 1593–1782');
     expect(texto).toContain('Nº 14 1782 4 × 81 cm');
+    // O cinto mesclado sai com a tabela Cinta / Ref. (spec da 7b, §3.1); as fotos das variantes entram com o PDF novo (7c).
+    expect(texto).toContain('REFS. 1727 · 1690 CINTO PARA CARPINTEIRO EM COURO CROMO');
+    expect(texto).toContain('CINTA REF. Polipropileno 1727 Couro 1690');
+    expect(texto).toContain('COR Preto · Amarelo · Verde-musgo · Azul · Vermelho · Lilás · Rosa · Verde · ou sortidas');
   });
 });
 

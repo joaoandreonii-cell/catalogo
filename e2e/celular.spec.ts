@@ -9,9 +9,9 @@ const ITENS_DO_PEDIDO: ItemSalvo[] = [
     quantidades: { 'n-05|preto': 10, 'n-05|vermelho': 5, 'n-06|azul': 6 },
   },
   {
-    produtoId: 'cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
-    nome: 'Cinto para Eletricista',
-    quantidades: { _: 2 },
+    produtoId: 'cinto-para-eletricista-couro-atanado',
+    nome: 'Cinto para Eletricista em Couro Atanado',
+    quantidades: { 'polipropileno-com-fecho-cor-pinhao': 2 },
   },
 ];
 
@@ -24,8 +24,8 @@ test.describe('celular', () => {
       '/linha/profissional',
       '/linha/pet',
       '/p/coleira-dupla-de-polipropileno?ref=1596',
-      '/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno',
-      '/p/cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
+      '/p/cinto-para-carpinteiro-couro-cromo',
+      '/p/cinto-para-eletricista-couro-atanado?ref=1549',
       '/pedido',
     ]) {
       test(`${rota} não rola na horizontal com ${largura} px`, async ({ page }) => {
@@ -79,8 +79,21 @@ test.describe('celular', () => {
     }
   }
 
+  test('na grade com a miniatura das variantes, em 320 px o nome cabe inteiro e os botões descem para a linha de baixo', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/p/cinto-para-eletricista-couro-atanado');
+    const lista = page.getByRole('list', { name: 'Cinta' });
+    for (const rotulo of ['Polipropileno com fivela', 'Couro', 'Polipropileno com fecho, cor pinhão']) {
+      const nome = lista.getByText(rotulo, { exact: true });
+      expect(await nome.evaluate((el) => el.scrollWidth <= el.clientWidth), rotulo).toBe(true);
+      const caixaDoNome = (await nome.boundingBox())!;
+      const menos = (await lista.getByRole('button', { name: `Diminuir ${rotulo}` }).boundingBox())!;
+      expect(menos.y, rotulo).toBeGreaterThanOrEqual(caixaDoNome.y + caixaDoNome.height);
+    }
+  });
+
   test('na página de produto, trilha, pontos, busca, pedido e grade têm alvo de pelo menos 44 px', async ({ page }) => {
-    await page.goto('/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno');
+    await page.goto('/p/cinto-para-carpinteiro-couro-cromo');
     const trilha = page.getByRole('navigation', { name: 'Trilha' });
     const alvos = [
       trilha.getByRole('link', { name: 'Linha Profissional' }),
@@ -88,9 +101,10 @@ test.describe('celular', () => {
       page.getByRole('button', { name: /^Ponto A:/ }),
       page.getByRole('button', { name: 'Buscar produto ou REF' }),
       page.getByRole('link', { name: /^Pedido,/ }),
-      page.getByRole('button', { name: 'Diminuir Quantidade' }),
-      page.getByRole('textbox', { name: 'Quantidade' }),
-      page.getByRole('button', { name: 'Aumentar Quantidade' }),
+      page.getByRole('button', { name: 'Foto 2 de 2: Couro' }),
+      page.getByRole('button', { name: 'Diminuir Polipropileno' }),
+      page.getByRole('textbox', { name: 'Polipropileno' }),
+      page.getByRole('button', { name: 'Aumentar Polipropileno' }),
       page.getByRole('button', { name: /^Adicionar ao pedido/ }),
     ];
     for (const alvo of alvos) {

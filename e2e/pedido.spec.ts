@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { interceptarSaidas, linksAbertos, preencherAteValer, semearPedido, semViolacoesGraves } from './apoio-pedido';
 
-const CINTO = 'Cinto para Carpinteiro Rebitado em Couro Vermelho';
+const CINTO = 'Cinto para Carpinteiro em Couro Cromo';
 const COLEIRA = 'Coleira Dupla de Polipropileno';
 const COLEIRA_COURO = 'Coleira de Couro Natural Atanado sem Destorcedor';
 
@@ -11,20 +11,21 @@ const MENSAGEM = [
   'Loja: Pet Shop Exemplo Ltda · CNPJ 11.222.333/0001-81',
   'Cidade: Chapecó/SC · Contato: Maria',
   '',
-  `*1) ${CINTO}* (Ref. 1690)`,
-  'Quantidade: 6 un.',
+  `*1) ${CINTO}*`,
+  'Couro (Ref. 1690): 6 un.',
+  'Subtotal: 6 un.',
   '',
   `*2) ${COLEIRA}*`,
   'Nº 05 (Ref. 1596): Preto 10 · Vermelho 5',
   'Nº 06 (Ref. 1597): Preto 10 · Azul 6',
-  'Nº 08 (Ref. 1599): Rosa 4',
-  'Subtotal: 35 un.',
+  'Nº 08 (Ref. 1599): Rosa 4 · Sortidas 10',
+  'Subtotal: 45 un.',
   '',
   `*3) ${COLEIRA_COURO}* (Ref. 12)`,
   'Nº 08: 4 un.',
   'Subtotal: 4 un.',
   '',
-  '*Total: 45 un. em 3 produtos*',
+  '*Total: 55 un. em 3 produtos*',
   'Obs.: entregar junto com o pedido anterior',
 ].join('\n');
 
@@ -53,6 +54,9 @@ async function montarColeiraNaPlanilha(page: Page, grade: Locator) {
   await page.keyboard.press('Backspace');
   await expect(celula('Nº 08, Rosa')).toHaveValue('');
   await page.keyboard.type('4');
+  // A última coluna é a das Sortidas (spec da 7b, §3.2).
+  await celula('Nº 08, Sortidas').click();
+  await page.keyboard.type('10');
   // Clicar numa célula preenchida e digitar substitui o valor (8 → 6).
   await celula('Nº 06, Azul').click();
   await page.keyboard.type('6');
@@ -75,6 +79,9 @@ async function montarColeiraNaSanfona(grade: Locator) {
   await expect(campo('Nº 06, Azul')).toHaveValue('6');
   await faixa('Rosa').click();
   await campo('Nº 08, Rosa').fill('4');
+  // A última faixa é a das Sortidas (spec da 7b, §3.2).
+  await faixa('Sortidas').click();
+  await campo('Nº 08, Sortidas').fill('10');
 }
 
 test.describe('pedido do lojista', () => {
@@ -84,15 +91,15 @@ test.describe('pedido do lojista', () => {
     await page.clock.setFixedTime(new Date('2026-10-01T14:32:00-03:00'));
     await interceptarSaidas(page);
 
-    // Início → Linha Profissional → cinto sem eixos.
+    // Início → Linha Profissional → cinto com a cinta como variante (Polipropileno ou Couro).
     await page.goto('/');
     await page.getByRole('link', { name: 'Montar pedido →' }).click();
     await expect(page).toHaveURL(/\/linha\/profissional$/);
-    await page.getByRole('article').filter({ hasText: CINTO }).getByRole('link', { name: '+ Adicionar' }).click();
-    await expect(page).toHaveURL(/\/p\/cinto-para-carpinteiro-rebitado-em-couro-vermelho-escuro#grade$/);
+    await page.getByRole('article').filter({ hasText: CINTO }).getByRole('link', { name: '+ Montar grade' }).click();
+    await expect(page).toHaveURL(/\/p\/cinto-para-carpinteiro-couro-cromo#grade$/);
     let grade = gradeDe(page);
     const adicionarCinto = grade.getByRole('button', { name: 'Adicionar ao pedido (6 un.)' });
-    await preencherAteValer(grade.getByRole('textbox', { name: 'Quantidade' }), '6', adicionarCinto);
+    await preencherAteValer(grade.getByRole('textbox', { name: 'Couro' }), '6', adicionarCinto);
     await adicionarCinto.click();
     await expect(grade.getByRole('status')).toContainText('Adicionado ✓');
     await expect(page.getByRole('link', { name: 'Pedido, 1 produto', exact: true })).toBeVisible();
@@ -103,7 +110,7 @@ test.describe('pedido do lojista', () => {
     grade = gradeDe(page);
     if (isMobile) await montarColeiraNaSanfona(grade);
     else await montarColeiraNaPlanilha(page, grade);
-    await grade.getByRole('button', { name: 'Adicionar ao pedido (35 un.)' }).click();
+    await grade.getByRole('button', { name: 'Adicionar ao pedido (45 un.)' }).click();
     await expect(grade.getByRole('button', { name: 'Atualizar pedido' })).toBeDisabled();
 
     // Coleira de couro com um eixo: Nº 08 pelo botão "+".
@@ -117,7 +124,7 @@ test.describe('pedido do lojista', () => {
     await page.getByRole('link', { name: 'Pedido, 3 produtos', exact: true }).click();
     await expect(page).toHaveURL(/\/pedido$/);
     await expect(page.getByRole('heading', { level: 3 })).toHaveText([CINTO, COLEIRA, COLEIRA_COURO]);
-    await expect(page.getByText('3 produtos · 45 un.')).toBeVisible();
+    await expect(page.getByText('3 produtos · 55 un.')).toBeVisible();
     await page.getByRole('textbox', { name: 'Nome da loja ou razão social' }).fill('Pet Shop Exemplo Ltda');
     await page.getByRole('textbox', { name: /^CNPJ/ }).fill('11.222.333/0001-81');
     await page.getByRole('textbox', { name: 'Cidade' }).fill('Chapecó');
@@ -134,7 +141,7 @@ test.describe('pedido do lojista', () => {
   });
 
   test('o pedido e os dados da loja sobrevivem a uma recarga, e a grade começa pelo pedido', async ({ page }) => {
-    await page.goto('/p/cinto-para-carpinteiro-rebitado-em-couro-vermelho-escuro');
+    await page.goto('/p/cinto-para-eletricista-em-couro-cromo');
     const grade = gradeDe(page);
     const adicionar = grade.getByRole('button', { name: 'Adicionar ao pedido (3 un.)' });
     await preencherAteValer(grade.getByRole('textbox', { name: 'Quantidade' }), '3', adicionar);
@@ -186,7 +193,7 @@ test.describe('pedido do lojista', () => {
 
   test('a página do pedido passa no axe, com itens e com os erros do formulário à vista', async ({ page }) => {
     await semearPedido(page, [
-      { produtoId: 'cinto-para-carpinteiro-rebitado-em-couro-vermelho-escuro', nome: CINTO, quantidades: { _: 6 } },
+      { produtoId: 'cinto-para-carpinteiro-couro-cromo', nome: CINTO, quantidades: { couro: 6 } },
       { produtoId: 'coleira-dupla-de-polipropileno', nome: COLEIRA, quantidades: { 'n-05|preto': 10, 'n-06|azul': 6 } },
     ]);
     await page.goto('/pedido');

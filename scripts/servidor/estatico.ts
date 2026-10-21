@@ -18,6 +18,22 @@ const TIPOS: Record<string, string> = {
   '.pdf': 'application/pdf',
 };
 
+export type Redirecionamento = { origem: string; destino: string; status: number };
+
+/** As regras do `_redirects` da Cloudflare que o catálogo usa: "origem destino [status]" por linha (302 sem status); "#" é comentário. */
+export function lerRedirecionamentos(texto: string): Redirecionamento[] {
+  return texto.split(/\r?\n/).flatMap((linha) => {
+    const [origem, destino, status] = linha.trim().split(/\s+/);
+    if (!origem || !destino || origem.startsWith('#')) return [];
+    return [{ origem, destino, status: Number(status ?? 302) }];
+  });
+}
+
+function redirecionamentosDe(raiz: string): Redirecionamento[] {
+  const arquivo = path.join(raiz, '_redirects');
+  return fs.existsSync(arquivo) ? lerRedirecionamentos(fs.readFileSync(arquivo, 'utf8')) : [];
+}
+
 /** Resolve `/linha/pet` → `out/linha/pet.html`, `/` → `out/index.html`, como o Cloudflare Pages faz. */
 export function resolverArquivo(raiz: string, url: string): string | null {
   const caminho = decodeURIComponent(new URL(url, 'http://localhost').pathname);
@@ -28,8 +44,15 @@ export function resolverArquivo(raiz: string, url: string): string | null {
   return null;
 }
 
-/** Entrega o arquivo do `out/` que casa com a URL, ou a página 404 do site. */
+/** Entrega o arquivo do `out/` que casa com a URL, ou a página 404 do site. Antes, como a Cloudflare, segue o `_redirects`. */
 export function servirEstatico(raiz: string, req: http.IncomingMessage, res: http.ServerResponse): void {
+  const caminho = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+  const regra = redirecionamentosDe(raiz).find((r) => r.origem === caminho);
+  if (regra) {
+    res.writeHead(regra.status, { location: regra.destino });
+    res.end();
+    return;
+  }
   const arquivo = resolverArquivo(raiz, req.url ?? '/');
   if (!arquivo) {
     const pagina404 = path.join(raiz, '404.html');

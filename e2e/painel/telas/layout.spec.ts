@@ -94,7 +94,7 @@ test.describe('acessibilidade e celular', () => {
   }
 
   test('no computador, ao lado da pré-visualização, a legenda do ponto de anatomia tem largura para escrever', async ({ page }) => {
-    await entrarNoPainel(page, '/admin/produto?id=cinto-para-carpinteiro-couro-cromo-e-polipropileno');
+    await entrarNoPainel(page, '/admin/produto?id=cinto-para-carpinteiro-couro-cromo');
     const foto = page.getByRole('region', { name: 'Fotos' }).getByRole('listitem').first();
     await foto.getByText(/^Pontos de anatomia/).click();
     const legenda = foto.getByLabel('Legenda do ponto A');

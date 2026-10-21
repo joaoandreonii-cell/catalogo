@@ -29,9 +29,9 @@ test.describe('SEO e índices', () => {
     );
   });
 
-  test('sitemap.xml lista o início, as linhas e os 16 produtos, sem a linha "em breve"', async ({ request }) => {
+  test('sitemap.xml lista o início, as linhas e os 12 produtos, sem a linha "em breve"', async ({ request }) => {
     const xml = await (await request.get('/sitemap.xml')).text();
-    expect(xml.match(/<loc>/g)).toHaveLength(19);
+    expect(xml.match(/<loc>/g)).toHaveLength(15);
     expect(xml).toContain('<loc>http://localhost:4173/p/coleira-dupla-de-polipropileno</loc>');
     expect(xml).toContain('<loc>http://localhost:4173/linha/pet</loc>');
     expect(xml).not.toContain('pecuaria');
@@ -60,7 +60,7 @@ test.describe('SEO e índices', () => {
 
   test('catalogo.json e versao.json saem no build, com os PDFs gerados antes', async ({ request }) => {
     const catalogo = await (await request.get('/catalogo.json')).json();
-    expect(catalogo.produtos).toHaveLength(16);
+    expect(catalogo.produtos).toHaveLength(12);
     const coleira = catalogo.produtos.find((p: { id: string }) => p.id === 'coleira-dupla-de-polipropileno');
     // 13 tamanhos × (8 cores + as Sortidas).
     expect(coleira.celulas).toHaveLength(117);
@@ -69,7 +69,7 @@ test.describe('SEO e índices', () => {
       'linha-profissional.pdf',
       'linha-pet.pdf',
     ]);
-    // Spec §4: o PDF completo com os 16 produtos iniciais tem no máximo 8 MB.
+    // Spec §4: o PDF completo tem no máximo 8 MB.
     expect(catalogo.pdfs[0].bytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     expect(catalogo.pdfs[0].atualizadoEm).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const versao = await (await request.get('/versao.json')).json();

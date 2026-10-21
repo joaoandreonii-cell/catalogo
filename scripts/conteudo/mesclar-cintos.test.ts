@@ -1,5 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { lerConteudo } from '../../src/lib/conteudo/carregar';
 import type { Conteudo } from '../../src/lib/conteudo/esquemas';
+import { PASTA_DA_COPIA_FIXA } from '../teste/build-de-teste';
 import { conteudoExemplo, FOTOS_EXEMPLO, produtoExemplo } from '../../src/lib/conteudo/exemplo';
 import { validarConteudo } from '../../src/lib/conteudo/validar';
 import { converterDescricao, converterDescricoes, ErroDaMescla, MESCLAS_DOS_CINTOS, mesclarProdutos, textoDosRedirecionamentos, type Mescla } from './mesclar-cintos';
@@ -132,6 +136,23 @@ describe('mesclarProdutos', () => {
       '/p/cinto-para-eletricista-rebitado-couro-natural /p/cinto-para-eletricista-couro-atanado 301',
       '/p/cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno /p/cinto-para-eletricista-couro-atanado 301',
     ]);
+  });
+});
+
+describe('a mescla feita', () => {
+  it('o public/_redirects leva os 7 endereços antigos aos produtos novos', () => {
+    expect(fs.readFileSync(path.resolve('public/_redirects'), 'utf8')).toBe(textoDosRedirecionamentos(MESCLAS_DOS_CINTOS));
+  });
+
+  it('a cópia fixa do conteúdo inicial (o gabarito dos testes ponta a ponta) já passou pela mescla', () => {
+    const { conteudo } = lerConteudo(path.resolve(PASTA_DA_COPIA_FIXA));
+    const ids = conteudo!.produtos.map((p) => p.id);
+    expect(ids).toHaveLength(12);
+    for (const mescla of MESCLAS_DOS_CINTOS) {
+      expect(ids).toContain(mescla.id);
+      for (const v of mescla.variantes) expect(ids).not.toContain(v.produto);
+    }
+    expect(conteudo!.config.catalogo.destaqueInicio).toBe('cinto-para-carpinteiro-couro-cromo');
   });
 });
 

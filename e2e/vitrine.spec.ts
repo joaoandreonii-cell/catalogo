@@ -19,7 +19,7 @@ test.describe('início', () => {
   test('a seta "ver todos" fica no último cartão de cada linha e leva para a linha', async ({ page }) => {
     await page.goto('/');
     const profissional = page.getByRole('region', { name: /linha profissional/i });
-    const seta = profissional.getByRole('article').last().getByRole('link', { name: 'Ver todos os 10 produtos da Linha Profissional' });
+    const seta = profissional.getByRole('article').last().getByRole('link', { name: 'Ver todos os 6 produtos da Linha Profissional' });
     await expect(seta).toBeVisible();
     await expect(page.getByRole('region', { name: /linha pet/i }).getByRole('link', { name: 'Ver todos os 6 produtos da Linha Pet' })).toBeVisible();
     // A seta fica por cima da borda direita do cartão, centrada na altura da foto.
@@ -35,7 +35,7 @@ test.describe('início', () => {
     await page.goto('/');
     const destaque = page.locator('figure').filter({ has: page.getByRole('link', { name: /^Ver (?!todos)/ }) });
     await expect(destaque).toBeVisible();
-    await expect(destaque.getByText('REF. 1727')).toBeVisible();
+    await expect(destaque.getByText('REFS. 1727 · 1690')).toBeVisible();
     await expect.poll(() => destaque.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/-\d+\.webp$/);
   });
 
@@ -75,7 +75,7 @@ test.describe('linha', () => {
   test('Linha Profissional filtra por categoria e mantém o filtro ao recarregar', async ({ page }) => {
     await page.goto('/linha/profissional');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/linha profissional/i);
-    await expect(page.getByRole('article')).toHaveCount(10);
+    await expect(page.getByRole('article')).toHaveCount(6);
     await page.getByRole('button', { name: 'Bainhas para Facão' }).click();
     await expect(page.getByRole('article')).toHaveCount(2);
     await expect(page).toHaveURL(/\?categoria=bainhas$/);
