@@ -45,6 +45,12 @@ test.describe('início', () => {
     const destaque = page.locator('figure').filter({ has: page.getByRole('link', { name: /^Ver (?!todos)/, includeHidden: true }) });
     await expect(destaque).toBeHidden();
     await expect.poll(() => destaque.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/^data:image\/gif/);
+    // O `currentSrc` no GIF não basta: um <link rel="preload"> no <head> baixaria a foto do mesmo jeito (o React faz isso com
+    // um <img> fora do <picture>). Nenhuma foto de produto deve ser pré-carregada na página inicial.
+    const preloads = await page
+      .locator('head link[rel="preload"][as="image"]')
+      .evaluateAll((links) => links.map((l) => `${l.getAttribute('href') ?? ''} ${l.getAttribute('imagesrcset') ?? ''}`));
+    expect(preloads.filter((p) => p.includes('/img/'))).toEqual([]);
   });
 
   test('no desktop, o menu numera as linhas e marca Pecuária como "em breve"', async ({ page, isMobile }) => {

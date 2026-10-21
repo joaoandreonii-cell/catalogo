@@ -1,5 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { semearPedido } from './apoio-pedido';
+import { semearPedido, type ItemSalvo } from './apoio-pedido';
+
+/** Um pedido com itens: o botão "Pedido" do cabeçalho ganha a contagem e fica mais largo. */
+const ITENS_DO_PEDIDO: ItemSalvo[] = [
+  {
+    produtoId: 'coleira-dupla-de-polipropileno',
+    nome: 'Coleira Dupla de Polipropileno',
+    quantidades: { 'n-05|preto': 10, 'n-05|vermelho': 5, 'n-06|azul': 6 },
+  },
+  {
+    produtoId: 'cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
+    nome: 'Cinto para Eletricista',
+    quantidades: { _: 2 },
+  },
+];
 
 test.describe('celular', () => {
   test.skip(({ isMobile }) => !isMobile, 'só no aparelho celular');
@@ -47,14 +61,22 @@ test.describe('celular', () => {
   });
 
   for (const largura of [320, 360]) {
-    test(`com ${largura} px, o logo cabe antes dos botões do cabeçalho e o link dele tem 44 px de altura`, async ({ page }) => {
-      await page.setViewportSize({ width: largura, height: 740 });
-      await page.goto('/');
-      const logo = await page.getByRole('link', { name: /, página inicial$/ }).boundingBox();
-      const busca = await page.getByRole('button', { name: 'Buscar produto ou REF' }).boundingBox();
-      expect(logo!.height).toBeGreaterThanOrEqual(44);
-      expect(logo!.x + logo!.width).toBeLessThan(busca!.x);
-    });
+    for (const comItens of [false, true]) {
+      const quando = comItens ? `${largura} px e o pedido com itens` : `${largura} px`;
+      test(`com ${quando}, o logo cabe antes dos botões do cabeçalho, continua visível e o link dele tem 44 px de altura`, async ({ page }) => {
+        if (comItens) await semearPedido(page, ITENS_DO_PEDIDO);
+        await page.setViewportSize({ width: largura, height: 740 });
+        await page.goto('/');
+        const link = page.getByRole('link', { name: /, página inicial$/ });
+        const logo = await link.boundingBox();
+        const oval = await link.locator('img').boundingBox();
+        const busca = await page.getByRole('button', { name: 'Buscar produto ou REF' }).boundingBox();
+        expect(logo!.height).toBeGreaterThanOrEqual(44);
+        expect(logo!.x + logo!.width).toBeLessThan(busca!.x);
+        // O oval encolhe para dar lugar aos botões, mas não some: o `min-w-0` do link nunca deixa o cabeçalho rolar, então só isto o prova.
+        expect(oval!.width).toBeGreaterThanOrEqual(48);
+      });
+    }
   }
 
   test('na página de produto, trilha, pontos, busca, pedido e grade têm alvo de pelo menos 44 px', async ({ page }) => {
@@ -106,18 +128,7 @@ test.describe('celular', () => {
   });
 
   test('o pedido com itens cabe em 320 px e os controles têm alvo de pelo menos 44 px', async ({ page }) => {
-    await semearPedido(page, [
-      {
-        produtoId: 'coleira-dupla-de-polipropileno',
-        nome: 'Coleira Dupla de Polipropileno',
-        quantidades: { 'n-05|preto': 10, 'n-05|vermelho': 5, 'n-06|azul': 6 },
-      },
-      {
-        produtoId: 'cinto-para-eletricista-em-couro-atanado-cor-pinhao-com-cinta-de-polipropileno',
-        nome: 'Cinto para Eletricista',
-        quantidades: { _: 2 },
-      },
-    ]);
+    await semearPedido(page, ITENS_DO_PEDIDO);
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto('/pedido');
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(2);
