@@ -40,6 +40,7 @@ test.describe('celular', () => {
       page.getByRole('link', { name: 'Instagram' }),
       page.getByRole('link', { name: 'Facebook' }),
       page.getByRole('link', { name: /ver todos/ }).first(),
+      page.getByRole('link', { name: /^Ver todos os/ }).first(),
     ];
     for (const link of links) {
       const caixa = await link.boundingBox();

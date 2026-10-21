@@ -6,8 +6,28 @@ import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
 import { AmostrasCor } from './AmostrasCor';
 import { Foto } from './Foto';
 
-type Props = { produto: Produto; categoriaNome: string; cores: Cor[]; nivelTitulo?: 2 | 3 };
+/** A seta redonda "ver todos" que a página inicial põe no último cartão da linha. */
+export type SetaDoCartao = { href: string; rotulo: string };
+type Props = { produto: Produto; categoriaNome: string; cores: Cor[]; nivelTitulo?: 2 | 3; seta?: SetaDoCartao };
 export type Informacao = { rotulo: string; valor: ReactNode };
+
+/**
+ * Centrada na altura da foto, sobre a borda direita do cartão. No celular passa só 12 px da borda (a margem da página é de
+ * 16 px e não pode rolar de lado); do `sm` em diante, metade dela (22 px, numa margem de 24 px).
+ */
+function Seta({ href, rotulo }: SetaDoCartao) {
+  return (
+    <Link
+      href={href}
+      aria-label={rotulo}
+      className="absolute -right-6 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-marinho text-papel shadow-lg ring-2 ring-papel hover:bg-caramelo-acao sm:-right-[38px]"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.5}>
+        <path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="square" />
+      </svg>
+    </Link>
+  );
+}
 
 export function informacoesDoCartao(produto: Produto, cores: Cor[]): Informacao[] {
   if (!produto.grade.principal) {
@@ -21,7 +41,7 @@ export function informacoesDoCartao(produto: Produto, cores: Cor[]): Informacao[
   return lista;
 }
 
-export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }: Props) {
+export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3, seta }: Props) {
   const Titulo = nivelTitulo === 2 ? 'h2' : 'h3';
   const foto = produto.fotos[0];
   const lista = informacoesDoCartao(produto, cores);
@@ -32,7 +52,10 @@ export function CartaoProduto({ produto, categoriaNome, cores, nivelTitulo = 3 }
         <span className="font-semibold text-marinho">{faixaReferencias(produto)}</span>
         <span className="text-right text-cinza">{categoriaNome}</span>
       </div>
-      <Foto arquivo={foto.arquivo} alt={foto.alt} sizes="(min-width: 1024px) 22vw, 46vw" />
+      <div className="relative">
+        <Foto arquivo={foto.arquivo} alt={foto.alt} sizes="(min-width: 1024px) 22vw, 46vw" />
+        {seta && <Seta {...seta} />}
+      </div>
       <Titulo className="texto-cartao mt-3 line-clamp-2 text-[15px] leading-tight sm:text-base">
         {/* Link esticado: o cartão todo, foto incluída, abre a página do produto. */}
         <Link href={`/p/${produto.id}`} className="after:absolute after:inset-0 hover:underline">

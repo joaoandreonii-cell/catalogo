@@ -16,6 +16,20 @@ test.describe('início', () => {
     await semViolacoesGraves(page);
   });
 
+  test('a seta "ver todos" fica no último cartão de cada linha e leva para a linha', async ({ page }) => {
+    await page.goto('/');
+    const profissional = page.getByRole('region', { name: /linha profissional/i });
+    const seta = profissional.getByRole('article').last().getByRole('link', { name: 'Ver todos os 10 produtos da Linha Profissional' });
+    await expect(seta).toBeVisible();
+    await expect(page.getByRole('region', { name: /linha pet/i }).getByRole('link', { name: 'Ver todos os 6 produtos da Linha Pet' })).toBeVisible();
+    // A seta fica por cima da borda direita do cartão, centrada na altura da foto.
+    const cartao = await profissional.getByRole('article').last().boundingBox();
+    const caixa = await seta.boundingBox();
+    expect(caixa!.x + caixa!.width).toBeGreaterThan(cartao!.x + cartao!.width);
+    await seta.click();
+    await expect(page).toHaveURL(/\/linha\/profissional$/);
+  });
+
   test('no computador, mostra o destaque com a foto, os pontos e a REF', async ({ page, isMobile }) => {
     test.skip(isMobile, 'o destaque é só do computador');
     await page.goto('/');
