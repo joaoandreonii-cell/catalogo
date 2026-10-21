@@ -30,7 +30,7 @@ export function validarLojista(dados: DadosLojista): ErrosLojista {
   if (dados.cnpj.trim() && !cnpjValido(dados.cnpj)) erros.cnpj = 'CNPJ inválido. Confira os números e as letras.';
   if (!dados.cidade.trim()) erros.cidade = 'Informe a cidade.';
   if (!(UFS as readonly string[]).includes(dados.uf)) erros.uf = 'Escolha a UF.';
-  if (!dados.comprador.trim()) erros.comprador = 'Informe o nome de quem está comprando.';
+  if (!dados.comprador.trim()) erros.comprador = 'Informe o nome do contato.';
   if (dados.observacoes.length > LIMITE_OBSERVACOES) erros.observacoes = `Use no máximo ${LIMITE_OBSERVACOES} caracteres.`;
   return erros;
 }

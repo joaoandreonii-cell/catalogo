@@ -20,7 +20,7 @@ describe('validarLojista', () => {
       loja: 'Informe o nome da loja ou a razão social.',
       cidade: 'Informe a cidade.',
       uf: 'Escolha a UF.',
-      comprador: 'Informe o nome de quem está comprando.',
+      comprador: 'Informe o nome do contato.',
     });
   });
 

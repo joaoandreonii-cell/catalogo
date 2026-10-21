@@ -19,7 +19,7 @@ export function montarMensagem({ nomeLoja, lojista, itens, agora }: DadosMensage
     `*PEDIDO · ${nomeLoja}*`,
     `Gerado em ${dataHora(agora)} pelo catálogo online`,
     `Loja: ${lojista.loja.trim()}${cnpj}`,
-    `Cidade: ${lojista.cidade.trim()}/${lojista.uf} · Comprador: ${lojista.comprador.trim()}`,
+    `Cidade: ${lojista.cidade.trim()}/${lojista.uf} · Contato: ${lojista.comprador.trim()}`,
   ];
   itens.forEach((item, i) => {
     const ref = item.produto.ref ? ` (Ref. ${item.produto.ref})` : '';

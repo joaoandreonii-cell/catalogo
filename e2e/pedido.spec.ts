@@ -9,7 +9,7 @@ const MENSAGEM = [
   '*PEDIDO · Real Acessórios*',
   'Gerado em 01/10/2026 14:32 pelo catálogo online',
   'Loja: Pet Shop Exemplo Ltda · CNPJ 11.222.333/0001-81',
-  'Cidade: Chapecó/SC · Comprador: Maria',
+  'Cidade: Chapecó/SC · Contato: Maria',
   '',
   `*1) ${CINTO}* (Ref. 1690)`,
   'Quantidade: 6 un.',
@@ -122,7 +122,7 @@ test.describe('pedido do lojista', () => {
     await page.getByRole('textbox', { name: /^CNPJ/ }).fill('11.222.333/0001-81');
     await page.getByRole('textbox', { name: 'Cidade' }).fill('Chapecó');
     await page.getByRole('combobox', { name: 'UF' }).selectOption('SC');
-    await page.getByRole('textbox', { name: 'Comprador' }).fill('Maria');
+    await page.getByRole('textbox', { name: 'Contato' }).fill('Maria');
     await page.getByRole('textbox', { name: /^Observações/ }).fill('entregar junto com o pedido anterior');
     await page.getByRole('button', { name: 'Enviar pelo WhatsApp' }).click();
 
@@ -145,9 +145,9 @@ test.describe('pedido do lojista', () => {
     await expect(grade.getByRole('button', { name: 'Atualizar pedido' })).toBeDisabled();
 
     await page.goto('/pedido');
-    await page.getByRole('textbox', { name: 'Comprador' }).fill('Maria');
+    await page.getByRole('textbox', { name: 'Contato' }).fill('Maria');
     await page.reload();
-    await expect(page.getByRole('textbox', { name: 'Comprador' })).toHaveValue('Maria');
+    await expect(page.getByRole('textbox', { name: 'Contato' })).toHaveValue('Maria');
   });
 
   test('trocar de layout preserva o que foi digitado e ainda não foi adicionado', async ({ page, isMobile }) => {

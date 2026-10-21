@@ -33,14 +33,14 @@ function preencher() {
   digitar('Nome da loja ou razão social', 'Pet Shop Exemplo Ltda');
   digitar('Cidade', 'Chapecó');
   fireEvent.change(screen.getByRole('combobox', { name: 'UF' }), { target: { value: 'SC' } });
-  digitar('Comprador', 'Maria');
+  digitar('Contato', 'Maria');
 }
 
 const MENSAGEM = [
   '*PEDIDO · Real Acessórios*',
   'Gerado em 01/10/2026 14:32 pelo catálogo online',
   'Loja: Pet Shop Exemplo Ltda',
-  'Cidade: Chapecó/SC · Comprador: Maria',
+  'Cidade: Chapecó/SC · Contato: Maria',
   '',
   '*1) Cinto Teste* (Ref. 1727)',
   'Quantidade: 6 un.',
@@ -161,7 +161,7 @@ describe('EnvioPedido', () => {
 
   it('"Limpar pedido" pede confirmação e mantém os dados da loja', () => {
     render(<Envio />);
-    digitar('Comprador', 'Maria');
+    digitar('Contato', 'Maria');
     fireEvent.click(screen.getByRole('button', { name: 'Limpar pedido' }));
     const dialogo = screen.getByRole('dialog', { name: 'Limpar o pedido?' });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Limpar pedido' }));

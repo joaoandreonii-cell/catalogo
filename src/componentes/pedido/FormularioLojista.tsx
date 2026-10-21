@@ -6,7 +6,16 @@ type Elemento = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const ROTULO = 'block font-mono text-[11px] uppercase text-cinza';
 const CAMPO =
-  'mt-1 block min-h-11 w-full border-2 border-marinho bg-white px-3 text-base text-tinta aria-[invalid=true]:border-caramelo-acao';
+  'mt-1 block min-h-11 w-full border-2 border-marinho bg-white px-3 text-base text-tinta placeholder:text-cinza aria-[invalid=true]:border-caramelo-acao';
+
+/** Exemplos dentro das caixas: somem quando a pessoa digita; o rótulo continua em cima. A UF não tem. */
+const EXEMPLOS_LOJISTA: Partial<Record<CampoLojista, string>> = {
+  loja: 'Ex.: Agropecuária Boa Vista',
+  cnpj: 'Ex.: 12.345.678/0001-90',
+  cidade: 'Ex.: Chapecó',
+  comprador: 'Ex.: Maria Souza',
+  observacoes: 'Ex.: prazo de entrega, transportadora, forma de pagamento',
+};
 
 /** Campos do lojista (spec §8.7). Os ids `lojista-<campo>` recebem o foco quando há erro. */
 export function FormularioLojista({ dados, erros, aoMudar }: Props) {
@@ -17,6 +26,7 @@ export function FormularioLojista({ dados, erros, aoMudar }: Props) {
       id: `lojista-${campo}`,
       name: campo,
       value: dados[campo],
+      placeholder: EXEMPLOS_LOJISTA[campo],
       'aria-invalid': erros[campo] ? true : undefined,
       'aria-describedby': descritoPor,
       onChange: (e: ChangeEvent<Elemento>) => aoMudar(campo, e.target.value),
@@ -81,7 +91,7 @@ export function FormularioLojista({ dados, erros, aoMudar }: Props) {
       </div>
       <div>
         <label htmlFor="lojista-comprador" className={ROTULO}>
-          Comprador
+          Contato
         </label>
         <input {...ligar('comprador')} type="text" required autoComplete="name" className={CAMPO} />
         {erro('comprador')}
