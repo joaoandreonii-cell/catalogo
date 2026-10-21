@@ -38,6 +38,13 @@ describe('TelaDeCores (spec §9.2)', () => {
     expect(linhaDa('preto').getByText('O nome é obrigatório.')).toBeInTheDocument();
   });
 
+  it('"Sortidas" também não vale como novo nome de uma cor que já existe: o aviso aparece na hora', async () => {
+    const { linhaDa } = await abrir();
+    fireEvent.change(linhaDa('preto').getByLabelText('Nome da cor'), { target: { value: 'Sortidas' } });
+    expect(linhaDa('preto').getByLabelText('Nome da cor')).toHaveAttribute('aria-invalid', 'true');
+    expect(linhaDa('preto').getByText('As Sortidas já aparecem sozinhas em todo produto com duas cores ou mais. Escolha outro nome.')).toBeInTheDocument();
+  });
+
   describe('o código', () => {
     it('só vale quando a pessoa sai do campo, e vira #RRGGBB em maiúsculas', async () => {
       const { linhaDa, cores } = await abrir();

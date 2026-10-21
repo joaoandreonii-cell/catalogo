@@ -1,4 +1,5 @@
 import { ID_SORTIDAS } from '../grade/sortidas';
+import { slugify } from '../texto/slug';
 import type { Categoria, Conteudo, Eixo, Linha, Produto } from './esquemas';
 
 export type Problema = { nivel: 'erro' | 'aviso'; caminho: string; mensagem: string };
@@ -99,6 +100,12 @@ export function validarConteudo(conteudo: Conteudo, fotosExistentes: ReadonlySet
   for (const id of duplicados(conteudo.cores.map((c) => c.id))) problemas.push(erro('cores.json', `Cor repetida: ${id}`));
   if (conteudo.cores.some((c) => c.id === ID_SORTIDAS)) {
     problemas.push(erro('cores.json', `O id "${ID_SORTIDAS}" é reservado: o catálogo cria as Sortidas sozinho em todo produto com duas cores ou mais`));
+  }
+  for (const cor of conteudo.cores) {
+    // Renomear uma cor para "Sortidas" deixaria o catálogo com duas (a dela e a que o código cria no fim do eixo).
+    if (cor.id !== ID_SORTIDAS && slugify(cor.nome) === ID_SORTIDAS) {
+      problemas.push(erro('cores.json', `A cor ${cor.id} não pode se chamar "Sortidas": o catálogo cria as Sortidas sozinho em todo produto com duas cores ou mais`));
+    }
   }
   for (const id of duplicados(conteudo.produtos.map((p) => p.id))) {
     problemas.push(erro(`produtos/${id}.json`, `Id de produto repetido: ${id}`));

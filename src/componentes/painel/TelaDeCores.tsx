@@ -96,6 +96,7 @@ export function TelaDeCores() {
         {conteudo.cores.map((cor) => {
           const usos = usosDaCor(conteudo, cor.id);
           const nomeVazio = cor.nome.trim() === '';
+          const nomeDasSortidas = nomeDeCorReservado(cor.nome);
           return (
             <li key={cor.id} className={CARTAO}>
               <div className="grid gap-3 sm:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
@@ -108,13 +109,18 @@ export function TelaDeCores() {
                     id={`cor-${cor.id}-nome`}
                     value={cor.nome}
                     onChange={(e) => mudar(cor.id, { nome: e.target.value })}
-                    aria-invalid={nomeVazio ? true : undefined}
-                    aria-describedby={nomeVazio ? `cor-${cor.id}-erro` : undefined}
+                    aria-invalid={nomeVazio || nomeDasSortidas ? true : undefined}
+                    aria-describedby={nomeVazio || nomeDasSortidas ? `cor-${cor.id}-erro` : undefined}
                     className={CAMPO}
                   />
                   {nomeVazio && (
                     <p id={`cor-${cor.id}-erro`} className="mt-1 text-sm text-caramelo-acao">
                       O nome é obrigatório.
+                    </p>
+                  )}
+                  {nomeDasSortidas && (
+                    <p id={`cor-${cor.id}-erro`} className="mt-1 text-sm text-caramelo-acao">
+                      As Sortidas já aparecem sozinhas em todo produto com duas cores ou mais. Escolha outro nome.
                     </p>
                   )}
                 </div>

@@ -53,6 +53,14 @@ describe('validarConteudo', () => {
     ]);
   });
 
+  it('acusa uma cor renomeada para "Sortidas" (o id é outro, mas o catálogo ficaria com duas "Sortidas")', () => {
+    const c = conteudoExemplo();
+    c.cores[0] = { ...c.cores[0], nome: ' sortídas ' };
+    expect(erros(c).map((p) => [p.caminho, p.mensagem])).toEqual([
+      ['cores.json', `A cor ${c.cores[0].id} não pode se chamar "Sortidas": o catálogo cria as Sortidas sozinho em todo produto com duas cores ou mais`],
+    ]);
+  });
+
   it('acusa ids de produto repetidos', () => {
     const c = conteudoExemplo();
     c.produtos.push({ ...c.produtos[0] });
