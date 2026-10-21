@@ -133,7 +133,7 @@ test.describe('acessibilidade e celular', () => {
     await page.getByRole('link', { name: 'Coleira Dupla de Polipropileno', exact: true }).click();
     const barra = page.getByRole('group', { name: 'Formatação da descrição' });
     await expect(barra).toBeVisible();
-    for (const nome of ['Negrito', 'Itálico', 'Subtítulo', 'Lista']) {
+    for (const nome of ['B (negrito)', 'I (itálico)', 'Subtítulo', 'Lista']) {
       const caixa = await barra.getByRole('button', { name: nome }).boundingBox();
       expect(caixa?.width ?? 0, `${nome}: largura`).toBeGreaterThanOrEqual(44);
       expect(caixa?.height ?? 0, `${nome}: altura`).toBeGreaterThanOrEqual(44);

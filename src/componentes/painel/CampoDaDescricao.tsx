@@ -41,10 +41,10 @@ export function CampoDaDescricao({ valor, aoMudar }: Props) {
         Descrição
       </label>
       <div role="group" aria-label="Formatação da descrição" className="mt-1 flex flex-wrap gap-1">
-        <button type="button" aria-label="Negrito" onClick={() => aplicar((t, s) => alternarMarca(t, s, '**'))} className={BOTAO}>
+        <button type="button" aria-label="B (negrito)"onClick={() => aplicar((t, s) => alternarMarca(t, s, '**'))} className={BOTAO}>
           <strong>B</strong>
         </button>
-        <button type="button" aria-label="Itálico" onClick={() => aplicar((t, s) => alternarMarca(t, s, '*'))} className={BOTAO}>
+        <button type="button" aria-label="I (itálico)"onClick={() => aplicar((t, s) => alternarMarca(t, s, '*'))} className={BOTAO}>
           <em>I</em>
         </button>
         <button type="button" onClick={() => aplicar((t, s) => alternarPrefixo(t, s, MARCA_SUBTITULO))} className={BOTAO}>

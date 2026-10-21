@@ -17,10 +17,10 @@ describe('CampoDaDescricao (spec da 7b, §3.3)', () => {
   it('selecionar e clicar em Negrito põe as marcas e mantém a palavra selecionada; clicar de novo tira', () => {
     render(<Campo inicial="Couro atanado." />);
     selecionar(6, 13);
-    clicar('Negrito');
+    clicar('B (negrito)');
     expect(caixa()).toHaveValue('Couro **atanado**.');
     expect([caixa().selectionStart, caixa().selectionEnd]).toEqual([8, 15]);
-    clicar('Negrito');
+    clicar('B (negrito)');
     expect(caixa()).toHaveValue('Couro atanado.');
   });
 
@@ -33,13 +33,24 @@ describe('CampoDaDescricao (spec da 7b, §3.3)', () => {
     clicar('Lista');
     expect(caixa()).toHaveValue('## Cuidados\n- Limpe com pano\n- Guarde seco');
     selecionar(24, 28);
-    clicar('Itálico');
+    clicar('I (itálico)');
     expect(caixa()).toHaveValue('## Cuidados\n- Limpe com *pano*\n- Guarde seco');
 
     const previa = within(screen.getByRole('region', { name: 'Como vai ficar no site' }));
     expect(previa.getByRole('heading', { level: 4, name: 'Cuidados' })).toBeInTheDocument();
     expect(previa.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Limpe com pano', 'Guarde seco']);
     expect(previa.getByText('pano').tagName).toBe('EM');
+  });
+
+  it('o nome acessível de cada botão começa pelo texto que se vê (B, I, Subtítulo, Lista), para quem usa comando de voz', () => {
+    render(<Campo inicial="" />);
+    const botoes = within(screen.getByRole('group', { name: 'Formatação da descrição' })).getAllByRole('button');
+    expect(botoes.map((b) => b.textContent)).toEqual(['B', 'I', 'Subtítulo', 'Lista']);
+    for (const botao of botoes) {
+      const visivel = botao.textContent ?? '';
+      const nome = botao.getAttribute('aria-label') ?? visivel;
+      expect(nome, `nome de "${visivel}"`).toMatch(new RegExp(`^${visivel}\\b`));
+    }
   });
 
   it('digitar continua funcionando como numa caixa de texto comum', () => {
