@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import fs from 'node:fs';
+import path from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { conteudoExemplo } from '@/lib/conteudo/exemplo';
@@ -25,7 +27,7 @@ describe('Destaque', () => {
   it('só aparece no computador: abaixo de 1024 px a figura some e o <img> fica com o GIF vazio, sem baixar a foto', () => {
     const { container } = render(<Destaque produto={cinto} dimensoes={{ largura: 1000, altura: 800 }} rotuloRef={null} />);
     expect(container.querySelector('figure')).toHaveClass('hidden', 'lg:block');
-    expect(MIDIA_DO_DESTAQUE).toBe('(min-width: 1024px)');
+    expect(MIDIA_DO_DESTAQUE).toBe('(min-width: 64rem)');
     const fonte = container.querySelector('picture > source');
     expect(fonte).toHaveAttribute('media', MIDIA_DO_DESTAQUE);
     expect(fonte).toHaveAttribute(
@@ -37,6 +39,15 @@ describe('Destaque', () => {
     expect(img).toHaveAttribute('src', GIF_VAZIO);
     expect(img).not.toHaveAttribute('srcset');
     expect(img).toHaveAttribute('fetchpriority', 'high');
+    // Fora de um <picture>, o React pré-carregaria a foto no <head> e o celular a baixaria mesmo com o <img> no GIF.
+    expect(img.parentElement?.tagName).toBe('PICTURE');
+  });
+
+  it('o corte da foto é o do `lg` do Tailwind, na mesma unidade (rem): com a fonte do navegador maior ou menor, a figura e a foto trocam juntas', () => {
+    const tema = fs.readFileSync(path.resolve('node_modules/tailwindcss/theme.css'), 'utf8');
+    const lg = /--breakpoint-lg:\s*([\d.]+rem)/.exec(tema)?.[1];
+    expect(lg).toBeDefined();
+    expect(MIDIA_DO_DESTAQUE).toBe(`(min-width: ${lg})`);
   });
 
   it('não mostra legenda quando a foto não tem pontos', () => {

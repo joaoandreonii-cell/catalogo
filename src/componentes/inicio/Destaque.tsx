@@ -6,8 +6,11 @@ import { srcSetWebp } from '@/lib/imagens/variantes';
 
 type Props = { produto: Produto; dimensoes: { largura: number; altura: number }; rotuloRef: string | null };
 
-/** A partir daqui (o `lg` do Tailwind) a abertura tem duas colunas e o destaque aparece. */
-export const MIDIA_DO_DESTAQUE = '(min-width: 1024px)';
+/**
+ * A partir daqui (o `lg` do Tailwind, 64rem = 1024 px com a fonte padrão) a abertura tem duas colunas e o destaque aparece.
+ * Em rem, como o `lg`: com a fonte do navegador maior ou menor, a figura (CSS) e a foto (esta `media`) trocam juntas.
+ */
+export const MIDIA_DO_DESTAQUE = '(min-width: 64rem)';
 /** Um GIF transparente de 1 px: é o que o `<img>` carrega quando a `<source>` não vale (celular e tablet em pé). */
 export const GIF_VAZIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
