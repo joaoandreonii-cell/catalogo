@@ -38,6 +38,13 @@ describe('esquemaFoto', () => {
   it('recusa nome de arquivo que não é .jpg em slug', () => {
     expect(esquemaFoto.safeParse({ arquivo: 'Cinto Novo.png', alt: 'Cinto', pontos: [] }).success).toBe(false);
   });
+
+  it('a ligação com uma variante é opcional e guarda o id do valor do eixo principal', () => {
+    const foto = { arquivo: 'cinto-0a1b2c3d.jpg', alt: 'Cinto', pontos: [] };
+    expect(esquemaFoto.parse(foto)).not.toHaveProperty('variante');
+    expect(esquemaFoto.parse({ ...foto, variante: 'couro' }).variante).toBe('couro');
+    expect(esquemaFoto.safeParse({ ...foto, variante: 'Couro' }).success).toBe(false);
+  });
 });
 
 describe('esquemaConfig', () => {

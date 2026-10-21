@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { esquemaGrade, type Grade } from '../conteudo/esquemas';
 import { chavesValidas } from '../grade/celulas';
-import { gradeTamanhoCor } from '../conteudo/exemplo';
+import { gradeTamanhoCor, produtoExemplo } from '../conteudo/exemplo';
 import {
   adicionarValorDeTexto,
   alternarCor,
@@ -20,6 +20,7 @@ import {
   perdaAoMudarForma,
   removerValor,
   rotulosDeUmaLista,
+  soltarFotosSemVariante,
 } from './grade-editor';
 
 const completa = (): Grade => gradeTamanhoCor();
@@ -248,5 +249,25 @@ describe('lembretes', () => {
 
   it('um eixo vazio criado à mão tem o formato certo', () => {
     expect(eixoVazio('Tamanho', 'texto')).toEqual({ nome: 'Tamanho', tipo: 'texto', valores: [] });
+  });
+});
+
+describe('fotos ligadas a variantes', () => {
+  const fotos = [
+    { arquivo: 'coleira-teste-11111111.jpg', alt: 'Nº 03', pontos: [], variante: 'n-03' },
+    { arquivo: 'coleira-teste-22222222.jpg', alt: 'Nº 09', pontos: [], variante: 'n-09' },
+    { arquivo: 'coleira-teste-33333333.jpg', alt: 'Todas', pontos: [] },
+  ];
+
+  it('a foto ligada a um valor que saiu do eixo principal volta a ser do produto todo', () => {
+    const solto = soltarFotosSemVariante(produtoExemplo({ grade: completa(), fotos }));
+    expect(solto.fotos.map((f) => f.variante ?? null)).toEqual(['n-03', null, null]);
+    expect(solto.fotos[1]).not.toHaveProperty('variante');
+  });
+
+  it('sem eixo principal, nenhuma foto continua ligada; sem nada a soltar, devolve o mesmo produto', () => {
+    expect(soltarFotosSemVariante(produtoExemplo({ grade: GRADE_VAZIA, fotos })).fotos.every((f) => !('variante' in f))).toBe(true);
+    const certo = produtoExemplo({ grade: completa(), fotos: [fotos[0], fotos[2]] });
+    expect(soltarFotosSemVariante(certo)).toBe(certo);
   });
 });

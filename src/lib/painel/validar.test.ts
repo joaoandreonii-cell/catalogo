@@ -66,6 +66,18 @@ describe('validarTrabalho', () => {
     expect(erros(comPontos(sete.slice(0, 6)))).toEqual([]);
   });
 
+  it('foto ligada a uma variante que não existe, ou com um id que não é slug, leva à seção de fotos', () => {
+    const href = '/admin/produto?id=coleira-teste#campo-fotos';
+    expect(erros(editar({ fotos: [{ ...coleira.fotos[0], variante: 'n-09' }] }))).toEqual([
+      { nivel: 'erro', onde: 'Coleira Teste', mensagem: 'Foto 1 ligada a uma variante que não existe: n-09', href },
+    ]);
+    expect(erros(editar({ fotos: [{ ...coleira.fotos[0], variante: 'Nº 09' }] }))[0]).toMatchObject({
+      mensagem: 'Fotos, foto 1, variante: Use só letras minúsculas sem acento, números e hífens',
+      href,
+    });
+    expect(erros(editar({ fotos: [{ ...coleira.fotos[0], variante: 'n-03' }] }))).toEqual([]);
+  });
+
   it('foto citada que não existe é erro, a menos que os bytes estejam no rascunho', () => {
     const nova = { arquivo: 'coleira-teste-99999999.jpg', alt: 'Nova', pontos: [] };
     const semBytes = editar({ fotos: [...coleira.fotos, nova] });

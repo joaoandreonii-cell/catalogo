@@ -23,6 +23,7 @@ import {
   type Rascunho,
 } from './rascunho';
 import { baseDeConteudo } from './teste-painel';
+import { validarTrabalho } from './validar';
 
 const AGORA = new Date('2026-10-03T12:00:00Z');
 const foto = (arquivo: string) => ({ arquivo, alt: `Foto ${arquivo}`, pontos: [] });
@@ -50,6 +51,21 @@ describe('rascunho', () => {
     // Com o slogan preenchido, o config do rascunho segue como está.
     const novo = definirGlobal(vazio, base, 'config', { ...base.conteudo.config, loja: { ...base.conteudo.config.loja, slogan: 'Outro slogan' } });
     expect(conteudoDeTrabalho(base, novo).config.loja.slogan).toBe('Outro slogan');
+  });
+
+  it('um rascunho guardado antes de a foto poder ser ligada a uma variante abre com a foto do produto todo, sem erro', () => {
+    const conteudo = conteudoExemplo();
+    const publicada = conteudo.produtos.find((p) => p.id === 'coleira-teste')!;
+    publicada.fotos = [{ ...publicada.fotos[0], variante: 'n-03' }];
+    const base = baseDeConteudo(conteudo);
+    // O IndexedDB devolve o produto como foi gravado na fase 7a: as fotos sem o campo `variante`.
+    const antigo: Rascunho = {
+      ...rascunhoVazio(base, AGORA),
+      produtos: { 'coleira-teste': { ...publicada, nome: 'Coleira Velha', fotos: [{ arquivo: publicada.fotos[0].arquivo, alt: publicada.fotos[0].alt, pontos: [] }] } },
+    };
+    const foto = conteudoDeTrabalho(base, antigo).produtos.find((p) => p.id === 'coleira-teste')!.fotos[0];
+    expect(foto).not.toHaveProperty('variante');
+    expect(validarTrabalho(base, antigo).filter((p) => p.nivel === 'erro')).toEqual([]);
   });
 
   it('alterar um produto guarda só ele, com o SHA que o painel viu, e não mexe na base', () => {

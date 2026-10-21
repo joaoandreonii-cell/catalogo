@@ -33,6 +33,18 @@ describe('validarConteudo', () => {
     expect(erros(conteudoExemplo(), new Set())).toHaveLength(3);
   });
 
+  it('aceita foto ligada a um valor do eixo principal e acusa a ligação com um valor que não existe', () => {
+    const ligada = (variante: string) =>
+      trocarProduto(conteudoExemplo(), 'coleira-teste', { fotos: [{ arquivo: 'coleira-teste-0a1b2c3d.jpg', alt: 'Coleira de teste', pontos: [], variante }] });
+    expect(erros(ligada('n-03'))).toEqual([]);
+    expect(erros(ligada('n-09')).map((p) => [p.caminho, p.mensagem])).toEqual([['produtos/coleira-teste.json', 'Foto 1 ligada a uma variante que não existe: n-09']]);
+  });
+
+  it('acusa foto ligada a uma variante num produto sem grade', () => {
+    const c = trocarProduto(conteudoExemplo(), 'cinto-teste', { fotos: [{ arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste', pontos: [], variante: 'couro' }] });
+    expect(erros(c).map((p) => p.mensagem)).toEqual(['Foto 1 ligada a uma variante que não existe: couro']);
+  });
+
   it('acusa ids de produto repetidos', () => {
     const c = conteudoExemplo();
     c.produtos.push({ ...c.produtos[0] });

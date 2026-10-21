@@ -65,9 +65,13 @@ function validarProduto(produto: Produto, ctx: Contexto): Problema[] {
   } else if (categoria.linha !== produto.linha) {
     problemas.push(erro(caminho, `A categoria ${categoria.nome} não pertence à linha ${produto.linha}`));
   }
-  for (const foto of produto.fotos) {
+  const variantes = new Set(produto.grade.principal?.valores.map((v) => v.id) ?? []);
+  produto.fotos.forEach((foto, i) => {
     if (!ctx.fotosExistentes.has(foto.arquivo)) problemas.push(erro(caminho, `Foto não encontrada: ${foto.arquivo}`));
-  }
+    if (foto.variante !== undefined && !variantes.has(foto.variante)) {
+      problemas.push(erro(caminho, `Foto ${i + 1} ligada a uma variante que não existe: ${foto.variante}`));
+    }
+  });
   problemas.push(...validarGrade(produto, ctx.cores, caminho));
   return problemas;
 }

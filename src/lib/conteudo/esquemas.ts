@@ -59,6 +59,8 @@ export const esquemaFoto = z.object({
   arquivo: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\.jpg$/, 'Nome de foto inválido'),
   alt: textoObrigatorio,
   pontos: z.array(esquemaPonto).max(6, 'No máximo 6 pontos por foto'),
+  /** O id do valor do eixo principal que a foto mostra ("Esta foto mostra: Couro"). Sem o campo, a foto é do produto todo. */
+  variante: esquemaId.optional(),
 });
 
 export const esquemaItemFicha = z.object({

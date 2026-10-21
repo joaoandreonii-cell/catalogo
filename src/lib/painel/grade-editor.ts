@@ -1,4 +1,4 @@
-import type { Eixo, Grade, ValorEixo } from '../conteudo/esquemas';
+import type { Eixo, Foto, Grade, Produto, ValorEixo } from '../conteudo/esquemas';
 import { slugify, slugUnico } from '../texto/slug';
 import { chaveCelula } from '../grade/celulas';
 import { comItem, semItem, trocar } from './listas';
@@ -159,6 +159,22 @@ export function alternarIndisponivel(grade: Grade, idPrincipal: string, idSecund
 
 export function estaDisponivel(grade: Grade, idPrincipal: string, idSecundario: string): boolean {
   return !grade.indisponiveis.includes(chaveCelula(idPrincipal, idSecundario));
+}
+
+/** A foto sem a ligação com a variante: volta a ser foto do produto todo. */
+function semVariante({ variante: _variante, ...foto }: Foto): Foto {
+  return foto;
+}
+
+/**
+ * Depois de uma mudança na grade: a foto ligada a um valor que saiu do eixo principal (removido, ou o eixo mudou de tipo
+ * ou deixou de existir) volta a ser do produto todo. Sem nada a soltar, devolve o mesmo produto.
+ */
+export function soltarFotosSemVariante(produto: Produto): Produto {
+  const valores = new Set(produto.grade.principal?.valores.map((v) => v.id) ?? []);
+  const soltas = (foto: Foto) => foto.variante !== undefined && !valores.has(foto.variante);
+  if (!produto.fotos.some(soltas)) return produto;
+  return { ...produto, fotos: produto.fotos.map((foto) => (soltas(foto) ? semVariante(foto) : foto)) };
 }
 
 /** Lembretes do passo a passo (não bloqueiam; quem bloqueia é a validação da publicação). */
