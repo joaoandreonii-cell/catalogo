@@ -46,6 +46,17 @@ test.describe('celular', () => {
     }
   });
 
+  for (const largura of [320, 360]) {
+    test(`com ${largura} px, o logo cabe antes dos botões do cabeçalho e o link dele tem 44 px de altura`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 740 });
+      await page.goto('/');
+      const logo = await page.getByRole('link', { name: /, página inicial$/ }).boundingBox();
+      const busca = await page.getByRole('button', { name: 'Buscar produto ou REF' }).boundingBox();
+      expect(logo!.height).toBeGreaterThanOrEqual(44);
+      expect(logo!.x + logo!.width).toBeLessThan(busca!.x);
+    });
+  }
+
   test('na página de produto, trilha, pontos, busca, pedido e grade têm alvo de pelo menos 44 px', async ({ page }) => {
     await page.goto('/p/cinto-para-carpinteiro-couro-cromo-e-polipropileno');
     const trilha = page.getByRole('navigation', { name: 'Trilha' });

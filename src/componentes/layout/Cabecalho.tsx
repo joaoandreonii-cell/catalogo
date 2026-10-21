@@ -33,9 +33,13 @@ function ItensLinhas({ linhas, vertical = false }: { linhas: LinhaVisivel[]; ver
 export function Cabecalho({ linhas, nomeDaLoja }: { linhas: LinhaVisivel[]; nomeDaLoja: string }) {
   return (
     <header className="sticky top-0 z-40 bg-marinho text-papel">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 md:gap-8">
-        <Link href="/" aria-label={`${nomeDaLoja}, página inicial`} className="shrink-0">
-          <Logo variante="clara" className="h-11 w-auto sm:h-12" />
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 min-[360px]:gap-4 sm:px-6 md:gap-8">
+        {/*
+          O oval é largo: no celular estreito ele encolhe para caber ao lado dos botões (que crescem quando o pedido tem
+          itens), sem deformar. O link continua com 44 px de altura para o toque.
+        */}
+        <Link href="/" aria-label={`${nomeDaLoja}, página inicial`} className="flex min-h-11 min-w-0 items-center">
+          <Logo variante="compacta" className="h-11 w-auto min-w-0 max-w-full object-contain object-left sm:h-12" />
         </Link>
         <nav aria-label="Linhas de produtos" className="hidden md:block">
           <ItensLinhas linhas={linhas} />

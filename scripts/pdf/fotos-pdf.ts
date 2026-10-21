@@ -7,7 +7,7 @@ import { CORES_PDF } from '../../src/lib/pdf/tokens';
 /** Spec §11: JPG de até 1200 px, qualidade 80, com o fundo pré-composto em multiply sobre o fundo das fotos. */
 export const LARGURA_FOTO_PDF = 1200;
 export const QUALIDADE_FOTO_PDF = 80;
-/** O logo claro da capa vira PNG (o PDF não desenha o SVG do logo). */
+/** O logo da capa (o completo, com o subtítulo creme) vira PNG: o PDF não desenha o SVG do logo. */
 export const LARGURA_LOGO_PDF = 600;
 
 /**
@@ -44,7 +44,7 @@ export async function gerarLogoPdf(svg: string, destino: string): Promise<void> 
   await sharp(svg, { density: 300 }).resize({ width: LARGURA_LOGO_PDF }).png().toFile(destino);
 }
 
-/** Arquivos que o PDF usa: as fotos pré-compostas e o logo claro em PNG. */
+/** Arquivos que o PDF usa: as fotos pré-compostas e o logo da capa em PNG. */
 export type RecursosPdf = { fotosDir: string; logo: string };
 
 /**
@@ -57,7 +57,7 @@ export const srcDaFoto = (recursos: RecursosPdf, foto: { arquivo: string }) => s
 
 /** Prepara fotos e logo numa pasta de cache (`.cache/pdf` no build). */
 export async function prepararRecursosPdf(fotosDir: string, logoSvg: string, cacheDir: string): Promise<RecursosPdf> {
-  const recursos: RecursosPdf = { fotosDir: path.join(cacheDir, 'fotos'), logo: path.join(cacheDir, 'logo-clara.png') };
+  const recursos: RecursosPdf = { fotosDir: path.join(cacheDir, 'fotos'), logo: path.join(cacheDir, 'logo-capa.png') };
   await prepararFotosPdf(fotosDir, recursos.fotosDir);
   await gerarLogoPdf(logoSvg, recursos.logo);
   return recursos;

@@ -118,7 +118,8 @@ function Estrutura({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 bg-marinho text-papel">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6">
           <Link href="/admin" aria-label="Painel do catálogo, página inicial" className="flex min-h-11 shrink-0 items-center">
-            <Logo variante="clara" className="h-10 w-auto" />
+            {/* No celular o oval (largo) fica com 24 px de altura para "Nada para publicar", Publicar e Sair caberem na linha em 390 px. */}
+            <Logo variante="compacta" className="h-6 w-auto sm:h-10" />
           </Link>
           <span className="hidden font-mono text-xs uppercase sm:inline">Painel</span>
           <p role="status" className="ml-auto text-right font-mono text-[11px] uppercase leading-tight sm:text-xs">

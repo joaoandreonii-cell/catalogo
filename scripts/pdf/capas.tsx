@@ -22,7 +22,7 @@ export function Capa({ doc, recursos }: { doc: DocumentoPdf; recursos: RecursosP
   return (
     <Folha escura>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Image src={srcDoArquivo(recursos.logo)} style={{ width: mm(30) }} />
+        <Image src={srcDoArquivo(recursos.logo)} style={{ width: mm(46) }} />
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={e.metaClaro}>{doc.edicao}</Text>
           <Text style={e.metaClaro}>{doc.mesAno}</Text>

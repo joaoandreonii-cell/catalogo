@@ -11,7 +11,7 @@ if (!process.env.SITE_URL) console.warn(`SITE_URL não definida: o QR code dos P
 
 const pasta = diretorioConteudo();
 const conteudo = obterConteudo(pasta);
-const recursos = await prepararRecursosPdf(path.join(pasta, 'fotos'), path.resolve('public/marca/logo-clara.svg'), path.resolve('.cache/pdf'));
+const recursos = await prepararRecursosPdf(path.join(pasta, 'fotos'), path.resolve('public/marca/logo-completo-clara.svg'), path.resolve('.cache/pdf'));
 const gerados = await gerarPdfs(conteudo, { ...recursos, destinoDir: path.resolve('public/pdf'), geradoEm: new Date() });
 for (const pdf of gerados) {
   console.log(`  ${pdf.arquivo}: ${pdf.paginas} páginas, ${tamanhoArquivo(pdf.bytes)}`);

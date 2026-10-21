@@ -34,7 +34,7 @@ export function FormularioDeEntrada({ api }: { api?: ClienteApi }) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-10">
-      <Logo variante="azul" className="mb-6 h-16 w-auto self-start" />
+      <Logo variante="completa" className="mb-6 h-16 w-auto self-start" />
       <h1 className="texto-secao text-3xl text-marinho">Painel do catálogo</h1>
       <form onSubmit={entrar} className="mt-6 border-t-2 border-marinho bg-cartao p-5" noValidate>
         <label htmlFor="senha" className={ROTULO}>
