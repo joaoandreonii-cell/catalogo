@@ -3,6 +3,7 @@
 import type { Conteudo, Produto } from '@/lib/conteudo/esquemas';
 import { LIMITES_PDF } from '@/lib/painel/limites-pdf';
 import { mudarDeCategoria } from '@/lib/painel/produtos';
+import { CampoDaDescricao } from './CampoDaDescricao';
 import { CAMPO, CARTAO, ROTULO, TITULO_DE_SECAO } from './classes';
 import { Contador } from './Contador';
 
@@ -103,12 +104,7 @@ export function SecaoBasico({ produto, conteudo, alterar }: PropsDaSecao) {
           <Contador id="contador-resumo" atual={produto.resumo.length} limite={LIMITE_DO_RESUMO} tipo="duro" />
         </div>
 
-        <div>
-          <label htmlFor="campo-descricao" className={ROTULO}>
-            Descrição (separe os parágrafos com uma linha em branco)
-          </label>
-          <textarea id="campo-descricao" rows={8} value={produto.descricao} onChange={(e) => alterar((p) => ({ ...p, descricao: e.target.value }))} className={`${CAMPO} py-2`} />
-        </div>
+        <CampoDaDescricao valor={produto.descricao} aoMudar={(descricao) => alterar((p) => ({ ...p, descricao }))} />
 
         <label htmlFor="campo-ativo" className="flex min-h-11 items-center gap-3 text-sm">
           <input id="campo-ativo" type="checkbox" checked={produto.ativo} onChange={(e) => alterar((p) => ({ ...p, ativo: e.target.checked }))} className="size-5 accent-marinho" />
