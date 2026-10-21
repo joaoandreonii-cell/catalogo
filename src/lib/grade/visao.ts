@@ -1,9 +1,10 @@
-import type { Cor, Eixo, Grade, Produto } from '../conteudo/esquemas';
+import type { Cor, Eixo, Foto, Grade, Produto } from '../conteudo/esquemas';
 import { chavesValidas } from './celulas';
 import { rotuloValor } from './resumo';
 
 export type FormaGrade = 'sem-eixos' | 'um-eixo' | 'dois-eixos';
-export type ValorVisao = { id: string; rotulo: string; medida: string | null; ref: string | null; hex: string | null };
+/** `foto`: a foto ligada a esse valor do eixo principal (a primeira, se houver mais de uma), para a miniatura da grade. */
+export type ValorVisao = { id: string; rotulo: string; medida: string | null; ref: string | null; hex: string | null; foto: string | null };
 export type EixoVisao = { nome: string; tipo: Eixo['tipo']; valores: ValorVisao[] };
 
 /** O que a grade de pedido precisa saber do produto, em dados simples (vai do servidor para o cliente). */
@@ -21,7 +22,8 @@ export function formaDaGrade(grade: Grade): FormaGrade {
   return grade.secundario ? 'dois-eixos' : 'um-eixo';
 }
 
-function eixoVisao(eixo: Eixo | null, cores: readonly Cor[]): EixoVisao | null {
+/** `fotos`: as do produto, só para o eixo principal (o secundário não tem fotos ligadas). */
+function eixoVisao(eixo: Eixo | null, cores: readonly Cor[], fotos: readonly Foto[] = []): EixoVisao | null {
   if (!eixo) return null;
   return {
     nome: eixo.nome,
@@ -32,6 +34,7 @@ function eixoVisao(eixo: Eixo | null, cores: readonly Cor[]): EixoVisao | null {
       medida: v.medida ?? null,
       ref: v.ref ?? null,
       hex: eixo.tipo === 'cor' ? (cores.find((c) => c.id === v.id)?.hex ?? null) : null,
+      foto: fotos.find((f) => f.variante === v.id)?.arquivo ?? null,
     })),
   };
 }
@@ -42,7 +45,7 @@ export function visaoDaGrade(produto: Produto, cores: readonly Cor[]): VisaoGrad
     produtoId: produto.id,
     nome: produto.nome,
     forma: formaDaGrade(produto.grade),
-    principal: eixoVisao(produto.grade.principal, cores),
+    principal: eixoVisao(produto.grade.principal, cores, produto.fotos),
     secundario: eixoVisao(produto.grade.secundario, cores),
     celulas: chavesValidas(produto.grade),
   };

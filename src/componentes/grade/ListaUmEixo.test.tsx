@@ -43,4 +43,18 @@ describe('ListaUmEixo', () => {
     expect(itens[0]).toHaveAttribute('aria-current', 'true');
     expect(itens.filter((li) => li.hasAttribute('aria-current'))).toHaveLength(1);
   });
+
+  it('a variante com foto ligada mostra a miniatura dela, e as outras ficam sem imagem', () => {
+    const comFoto = visaoDaGrade(produtoExemplo({ grade, fotos: [{ arquivo: 'coleira-teste-11111111.jpg', alt: 'Nº 03', pontos: [], variante: 'n-03' }] }), conteudoExemplo().cores);
+    render(<ListaUmEixo visao={comFoto} quantidades={{}} refDestacada={null} aoMudar={() => {}} />);
+    const itens = within(screen.getByRole('list', { name: 'Tamanho' })).getAllByRole('listitem');
+    expect(itens[1].querySelector('img')).toHaveAttribute('src', '/img/coleira-teste-11111111-400.webp');
+    expect(itens[0].querySelector('img')).toBeNull();
+    expect(itens[2].querySelector('img')).toBeNull();
+  });
+
+  it('sem foto ligada a nenhuma variante, a lista não tem miniaturas', () => {
+    render(<Lista />);
+    expect(screen.getByRole('list', { name: 'Tamanho' }).querySelector('img')).toBeNull();
+  });
 });

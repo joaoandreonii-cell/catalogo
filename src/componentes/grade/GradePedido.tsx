@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import { usePedido, usePedidoPersistente } from '@/componentes/pedido/usePedido';
+import { mostrarFotoDaVariante } from '@/componentes/produto/canalDaVariante';
 import { CHAVE_SEM_EIXOS } from '@/lib/grade/celulas';
-import { apenasValidas, definirQuantidade, mesmasQuantidades, preencherLinha, totalDe, type Quantidades } from '@/lib/grade/quantidades';
+import { apenasValidas, definirQuantidade, linhaQueMudou, mesmasQuantidades, preencherLinha, totalDe, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { itemDoPedido, salvarItem } from '@/lib/pedido/pedido';
@@ -40,6 +41,9 @@ export function GradePedido({ visao, refDestacada }: Props) {
   const total = totalDe(quantidades);
 
   function mudar(proximas: Quantidades) {
+    // A galeria vai para a foto da variante em que o lojista mexeu (spec da 7b, §3.1).
+    const linha = linhaQueMudou(quantidades, proximas);
+    if (linha) mostrarFotoDaVariante(linha);
     setRascunho(proximas);
     setAviso(null);
   }

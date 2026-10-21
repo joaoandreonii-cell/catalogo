@@ -5,6 +5,7 @@ import { chaveCelula } from '@/lib/grade/celulas';
 import { moverNaPlanilha, type Direcao } from '@/lib/grade/navegacao';
 import { definirQuantidade, lerQuantidade, totalDaColuna, totalDaLinha, totalDe, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
+import { Miniatura } from './Miniatura';
 import { selecionarAoFocar } from './selecionar';
 
 type Props = {
@@ -34,6 +35,7 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
   if (!principal || !secundario) return null;
   const validas = new Set(visao.celulas);
   const temMedida = principal.valores.some((v) => v.medida);
+  const comFotos = principal.valores.some((v) => v.foto);
 
   function focar(chave: string) {
     tabela.current?.querySelector<HTMLInputElement>(`input[data-chave="${chave}"]`)?.focus();
@@ -93,7 +95,14 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
                 className={`border-b border-borda ${destacada ? 'bg-caramelo-claro' : ''}`}
               >
                 <th scope="row" className={`${FIXA} px-2 text-left font-semibold text-marinho ${destacada ? 'bg-caramelo-claro' : 'bg-papel'}`}>
-                  {p.rotulo}
+                  {comFotos ? (
+                    <span className="flex items-center gap-2">
+                      <Miniatura arquivo={p.foto} tamanho="size-8" />
+                      {p.rotulo}
+                    </span>
+                  ) : (
+                    p.rotulo
+                  )}
                 </th>
                 {temMedida && <td className="whitespace-nowrap px-2 text-cinza">{p.medida ?? '—'}</td>}
                 {secundario.valores.map((s) => {

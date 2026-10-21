@@ -2,6 +2,7 @@ import { chaveCelula } from '@/lib/grade/celulas';
 import { definirQuantidade, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
 import { ControleQuantidade } from './ControleQuantidade';
+import { Miniatura } from './Miniatura';
 
 type Props = {
   visao: VisaoGrade;
@@ -10,10 +11,11 @@ type Props = {
   aoMudar: (quantidades: Quantidades) => void;
 };
 
-/** Grade com um eixo (spec §8.5): lista de valores com rótulo, medida, ref e "− campo +". */
+/** Grade com um eixo (spec §8.5): lista de valores com rótulo, medida, ref e "− campo +", e a miniatura da foto da variante. */
 export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar }: Props) {
   const { principal } = visao;
   if (!principal) return null;
+  const comFotos = principal.valores.some((v) => v.foto);
   return (
     <ul aria-label={principal.nome} className="border-t-2 border-marinho">
       {principal.valores.map((p) => {
@@ -24,17 +26,21 @@ export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar }: Props
           <li
             key={p.id}
             aria-current={destacada ? 'true' : undefined}
-            className={`flex items-center gap-3 border-b border-borda px-3 py-1.5 ${destacada ? 'bg-caramelo-claro' : ''}`}
+            className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-borda px-3 py-1.5 ${destacada ? 'bg-caramelo-claro' : ''}`}
           >
-            <span className="min-w-0 flex-1">
+            {comFotos && <Miniatura arquivo={p.foto} />}
+            {/* Com a miniatura, o nome fica com pelo menos 8rem: no celular, os botões descem para a linha de baixo. */}
+            <span className={`flex-1 ${comFotos ? 'min-w-32' : 'min-w-0'}`}>
               <span className="block text-sm font-bold text-marinho">{p.rotulo}</span>
               {detalhes && <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">{detalhes}</span>}
             </span>
-            <ControleQuantidade
-              rotulo={p.rotulo}
-              valor={quantidades[chave] ?? 0}
-              aoMudar={(n) => aoMudar(definirQuantidade(quantidades, chave, n))}
-            />
+            <div className="ml-auto">
+              <ControleQuantidade
+                rotulo={p.rotulo}
+                valor={quantidades[chave] ?? 0}
+                aoMudar={(n) => aoMudar(definirQuantidade(quantidades, chave, n))}
+              />
+            </div>
           </li>
         );
       })}

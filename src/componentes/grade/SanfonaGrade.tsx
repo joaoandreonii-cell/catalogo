@@ -5,6 +5,7 @@ import { chaveCelula } from '@/lib/grade/celulas';
 import { definirQuantidade, totalDaColuna, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
 import { ControleQuantidade } from './ControleQuantidade';
+import { Miniatura } from './Miniatura';
 
 type Props = {
   visao: VisaoGrade;
@@ -21,6 +22,7 @@ export function SanfonaGrade({ visao, quantidades, refDestacada, aoMudar }: Prop
   const { principal, secundario } = visao;
   if (!principal || !secundario) return null;
   const validas = new Set(visao.celulas);
+  const comFotos = principal.valores.some((v) => v.foto);
   const automatica = secundario.valores.find((s) => totalDaColuna(visao, quantidades, s.id) > 0)?.id ?? secundario.valores[0].id;
   const aberta = escolhida === undefined ? automatica : escolhida;
 
@@ -62,23 +64,27 @@ export function SanfonaGrade({ visao, quantidades, refDestacada, aoMudar }: Prop
                     <li
                       key={p.id}
                       aria-current={destacada ? 'true' : undefined}
-                      className={`flex items-center gap-3 border-b border-borda px-3 py-1.5 last:border-b-0 ${
+                      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-borda px-3 py-1.5 last:border-b-0 ${
                         destacada ? 'bg-caramelo-claro' : disponivel ? '' : 'hachura'
                       }`}
                     >
-                      <span className="min-w-0 flex-1">
+                      {comFotos && <Miniatura arquivo={p.foto} />}
+                      {/* Com a miniatura, o nome fica com pelo menos 8rem: no celular, os botões descem para a linha de baixo. */}
+                      <span className={`flex-1 ${comFotos ? 'min-w-32' : 'min-w-0'}`}>
                         <span className={`block text-sm font-bold ${disponivel ? 'text-marinho' : 'text-cinza'}`}>{p.rotulo}</span>
                         {p.medida && <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">{p.medida}</span>}
                       </span>
-                      {disponivel ? (
-                        <ControleQuantidade
-                          rotulo={`${p.rotulo}, ${s.rotulo}`}
-                          valor={quantidades[chave] ?? 0}
-                          aoMudar={(n) => aoMudar(definirQuantidade(quantidades, chave, n))}
-                        />
-                      ) : (
-                        <span className="font-mono text-xs uppercase text-cinza">indisponível</span>
-                      )}
+                      <div className="ml-auto">
+                        {disponivel ? (
+                          <ControleQuantidade
+                            rotulo={`${p.rotulo}, ${s.rotulo}`}
+                            valor={quantidades[chave] ?? 0}
+                            aoMudar={(n) => aoMudar(definirQuantidade(quantidades, chave, n))}
+                          />
+                        ) : (
+                          <span className="font-mono text-xs uppercase text-cinza">indisponível</span>
+                        )}
+                      </div>
                     </li>
                   );
                 })}

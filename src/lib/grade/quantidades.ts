@@ -1,4 +1,4 @@
-import { chaveCelula } from './celulas';
+import { CHAVE_SEM_EIXOS, chaveCelula } from './celulas';
 import type { VisaoGrade } from './visao';
 
 /** Quantidade por chave de célula; só entram células com quantidade maior que 0. */
@@ -54,6 +54,19 @@ export function preencherLinha(visao: VisaoGrade, q: Quantidades, principalId: s
 export function apenasValidas(q: Quantidades, celulas: readonly string[]): Quantidades {
   const validas = new Set(celulas);
   return Object.fromEntries(Object.entries(q).filter(([chave]) => validas.has(chave)));
+}
+
+/**
+ * O valor principal da linha que mudou entre `antes` e `depois` (spec da 7b, §3.1: a galeria vai para a foto dessa variante).
+ * Null se nada mudou, se mudou mais de uma linha (o "Limpar") ou se o produto não tem eixos.
+ */
+export function linhaQueMudou(antes: Quantidades, depois: Quantidades): string | null {
+  const chaves = new Set([...Object.keys(antes), ...Object.keys(depois)]);
+  const mudaram = [...chaves].filter((chave) => (antes[chave] ?? 0) !== (depois[chave] ?? 0));
+  const linhas = new Set(mudaram.map((chave) => chave.split('|')[0]));
+  if (linhas.size !== 1) return null;
+  const [linha] = linhas;
+  return linha === CHAVE_SEM_EIXOS ? null : linha;
 }
 
 export function mesmasQuantidades(a: Quantidades, b: Quantidades): boolean {

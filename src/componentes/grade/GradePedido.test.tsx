@@ -6,6 +6,7 @@ import { conteudoExemplo } from '@/lib/conteudo/exemplo';
 import { visaoDaGrade } from '@/lib/grade/visao';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { salvarItem } from '@/lib/pedido/pedido';
+import { ouvirVariante } from '@/componentes/produto/canalDaVariante';
 import { GradePedido } from './GradePedido';
 
 const { cores, produtos } = conteudoExemplo();
@@ -123,5 +124,15 @@ describe('GradePedido', () => {
     fireEvent.click(botao('Adicionar ao pedido (2 un.)'));
     expect(screen.getByText('O pedido não será salvo se você fechar a página.')).toBeInTheDocument();
     expect(noPedido()).toHaveLength(1);
+  });
+
+  it('mexer na quantidade de uma variante pede à galeria a foto dela (spec da 7b, §3.1)', () => {
+    const pedidos: string[] = [];
+    const parar = ouvirVariante((valorId) => pedidos.push(valorId));
+    render(<GradePedido visao={coleira} refDestacada={null} />);
+    digitar('Nº 03, Azul', '4');
+    digitar('Nº 04, Preto', '2');
+    parar();
+    expect(pedidos).toEqual(['n-03', 'n-04']);
   });
 });

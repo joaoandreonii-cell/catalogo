@@ -78,4 +78,12 @@ describe('SanfonaGrade', () => {
     expect(destacadas).toHaveLength(1);
     expect(destacadas[0]).toHaveTextContent('Nº 04');
   });
+
+  it('dentro da faixa, a variante com foto ligada mostra a miniatura', () => {
+    const comFoto = visaoDaGrade(produtoExemplo({ grade: gradeTamanhoCor(), fotos: [{ arquivo: 'coleira-teste-11111111.jpg', alt: 'Nº 03', pontos: [], variante: 'n-03' }] }), conteudoExemplo().cores);
+    render(<SanfonaGrade visao={comFoto} quantidades={{}} refDestacada={null} aoMudar={() => {}} />);
+    const linha = (rotulo: string) => within(painel('Preto')).getByText(rotulo).closest('li')!;
+    expect(linha('Nº 03').querySelector('img')).toHaveAttribute('src', '/img/coleira-teste-11111111-400.webp');
+    expect(linha('Nº 02').querySelector('img')).toBeNull();
+  });
 });

@@ -4,6 +4,7 @@ import {
   apenasValidas,
   definirQuantidade,
   lerQuantidade,
+  linhaQueMudou,
   mesmasQuantidades,
   preencherLinha,
   totalDaColuna,
@@ -77,5 +78,20 @@ describe('mesmasQuantidades', () => {
     expect(mesmasQuantidades({ a: 1 }, { a: 2 })).toBe(false);
     expect(mesmasQuantidades({ a: 1 }, { a: 1, b: 2 })).toBe(false);
     expect(mesmasQuantidades({}, {})).toBe(true);
+  });
+});
+
+describe('linhaQueMudou', () => {
+  it('o valor principal da linha em que o lojista mexeu (uma célula, ou a linha toda do Preencher linha)', () => {
+    expect(linhaQueMudou({}, { 'n-03|azul': 2 })).toBe('n-03');
+    expect(linhaQueMudou({ 'n-03|azul': 2, 'n-04|preto': 1 }, { 'n-03|azul': 5, 'n-04|preto': 1 })).toBe('n-03');
+    expect(linhaQueMudou({}, { 'n-03|preto': 2, 'n-03|azul': 2 })).toBe('n-03');
+    expect(linhaQueMudou({ couro: 3 }, {})).toBe('couro');
+  });
+
+  it('nenhuma mudança, mais de uma linha, ou o produto sem eixos: nenhuma linha', () => {
+    expect(linhaQueMudou({ 'n-03|azul': 2 }, { 'n-03|azul': 2 })).toBeNull();
+    expect(linhaQueMudou({ 'n-03|azul': 2, 'n-04|preto': 1 }, {})).toBeNull();
+    expect(linhaQueMudou({}, { _: 4 })).toBeNull();
   });
 });

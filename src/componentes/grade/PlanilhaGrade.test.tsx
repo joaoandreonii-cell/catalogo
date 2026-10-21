@@ -99,4 +99,11 @@ describe('PlanilhaGrade', () => {
     expect(linhaDe('Nº 03')).toHaveAttribute('aria-current', 'true');
     expect(document.querySelectorAll('tr[aria-current]')).toHaveLength(1);
   });
+
+  it('a linha da variante com foto ligada mostra a miniatura ao lado do rótulo', () => {
+    const comFoto = visaoDaGrade(produtoExemplo({ grade: gradeTamanhoCor(), fotos: [{ arquivo: 'coleira-teste-11111111.jpg', alt: 'Nº 03', pontos: [], variante: 'n-03' }] }), conteudoExemplo().cores);
+    render(<PlanilhaGrade visao={comFoto} quantidades={{}} refDestacada={null} aoMudar={() => {}} aoSelecionar={() => {}} />);
+    expect(linhaDe('Nº 03').querySelector('img')).toHaveAttribute('src', '/img/coleira-teste-11111111-400.webp');
+    expect(linhaDe('Nº 02').querySelector('img')).toBeNull();
+  });
 });
