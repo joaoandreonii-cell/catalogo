@@ -8,11 +8,12 @@ export function AmostrasCor({ cores, tamanho = 'pequeno', sortidas = false }: Pr
   const nomes = cores.map((c) => c.nome).join(', ');
   return (
     <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-      <ul className="flex flex-wrap gap-1" aria-label={`Cores: ${nomes}${sortidas ? ' ou sortidas' : ''}`}>
+      {/* <span role="list">, e não <ul>: o invólucro é inline, e uma lista dentro dele não é HTML válido. */}
+      <span role="list" className="flex flex-wrap gap-1" aria-label={`Cores: ${nomes}${sortidas ? ' ou sortidas' : ''}`}>
         {cores.map((cor) => (
-          <li key={cor.id} title={cor.nome} className={`${medida} ring-1 ring-black/15`} style={{ backgroundColor: cor.hex }} />
+          <span role="listitem" key={cor.id} title={cor.nome} className={`${medida} ring-1 ring-black/15`} style={{ backgroundColor: cor.hex }} />
         ))}
-      </ul>
+      </span>
       {sortidas && <span aria-hidden="true">ou sortidas</span>}
     </span>
   );

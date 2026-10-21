@@ -27,4 +27,10 @@ describe('AmostrasCor', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByText('ou sortidas')).toBeInTheDocument();
   });
+
+  it('é HTML válido: o invólucro é um <span> (cabe num texto corrido), então a lista não usa <ul> nem <li>', () => {
+    const { container } = render(<AmostrasCor cores={[{ id: 'preto', nome: 'Preto', hex: '#1B1B1B' }, { id: 'azul', nome: 'Azul', hex: '#1447C4' }]} sortidas />);
+    expect(container.querySelector('span ul, span li')).toBeNull();
+    expect(screen.getByRole('list', { name: 'Cores: Preto, Azul ou sortidas' })).toBeInTheDocument();
+  });
 });
