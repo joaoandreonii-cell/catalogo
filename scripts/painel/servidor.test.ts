@@ -138,7 +138,7 @@ describe('servidor local do painel', () => {
     const { url, github } = await subir({ rotasDeTeste: true });
     const antes = (await (await fetch(`${url}/__teste/arquivos`)).json()) as { sha: string; arquivos: Record<string, string> };
     expect(antes.sha).toBe(github.cabeca());
-    expect(antes.arquivos['content/config.json']).toContain('Real Acessórios');
+    expect(antes.arquivos['content/config.json']).toContain('Pacce Coleiras');
     const r = await fetch(`${url}/__teste/commit-externo`, { method: 'POST', body: JSON.stringify({ alteracoes: { 'content/config.json': '{"externo":1}' }, mensagem: 'De fora' }) });
     expect((await r.json()).sha).toBe(github.cabeca());
     expect(github.texto('content/config.json')).toBe('{"externo":1}');

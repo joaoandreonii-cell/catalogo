@@ -18,13 +18,14 @@ describe('TelaDeConfiguracoes (spec §9.2)', () => {
   it('mostra os dados da loja e os textos da página inicial', async () => {
     await abrir();
     const loja = within(screen.getByRole('region', { name: 'A loja' }));
-    expect(loja.getByLabelText('Nome da loja')).toHaveValue('Real Acessórios');
+    expect(loja.getByLabelText('Nome da loja')).toHaveValue('Pacce Coleiras');
     expect(loja.getByLabelText('Telefone (como aparece no site)')).toHaveValue('(49) 3555-2636');
     expect(loja.getByLabelText('WhatsApp')).toHaveValue('554935552636');
-    expect(loja.getByLabelText('E-mail')).toHaveValue('atendimento@realacessoriosloja.com.br');
+    expect(loja.getByLabelText('E-mail')).toHaveValue('pacce@pacce.com.br');
     expect(loja.getByLabelText('Endereço')).toHaveValue('Rua Fortunato Melotto, 297 - Sub-Solo - Capinzal/SC - CEP 89665-000');
-    expect(loja.getByLabelText('Link do Instagram')).toHaveValue('https://www.instagram.com/realacessorios.sc/');
-    expect(loja.getByLabelText('Link do Facebook')).toHaveValue('https://www.facebook.com/realacessorios.sc');
+    expect(loja.getByLabelText('Link do Instagram')).toHaveValue('');
+    expect(loja.getByLabelText('Link do Facebook')).toHaveValue('');
+    expect(loja.getByLabelText('Slogan (opcional)')).toHaveValue('Procurando fazer melhor');
     expect(loja.getByLabelText('Ano de fundação')).toHaveValue('1988');
     const catalogo = within(screen.getByRole('region', { name: 'O catálogo' }));
     expect(catalogo.getByLabelText('Edição do catálogo')).toHaveValue('2026');
@@ -39,7 +40,7 @@ describe('TelaDeConfiguracoes (spec §9.2)', () => {
     fireEvent.change(screen.getByLabelText('Título da página inicial'), { target: { value: 'Feito para durar.' } });
     expect(config().loja.telefone).toBe('(49) 3555-0000');
     expect(config().catalogo.titulo).toBe('Feito para durar.');
-    expect(config().loja.nome).toBe('Real Acessórios');
+    expect(config().loja.nome).toBe('Pacce Coleiras');
     expect(central.obter().alteracoes).toBe(1);
     expect(Object.keys(central.obter().rascunho!.globais)).toEqual(['config']);
   });

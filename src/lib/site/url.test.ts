@@ -3,8 +3,8 @@ import { URL_LOCAL, urlAbsoluta, urlDoSite } from './url';
 
 describe('urlDoSite', () => {
   it('usa SITE_URL, sem espaços e sem barra no fim', () => {
-    expect(urlDoSite({ SITE_URL: 'https://realacessorios.pages.dev/' })).toBe('https://realacessorios.pages.dev');
-    expect(urlDoSite({ SITE_URL: ' https://catalogo.realacessoriosloja.com.br ' })).toBe('https://catalogo.realacessoriosloja.com.br');
+    expect(urlDoSite({ SITE_URL: 'https://catalogo-3yn.pages.dev/' })).toBe('https://catalogo-3yn.pages.dev');
+    expect(urlDoSite({ SITE_URL: ' https://catalogo.pacce.com.br ' })).toBe('https://catalogo.pacce.com.br');
   });
 
   it('é obrigatória no build da Cloudflare', () => {
@@ -17,15 +17,15 @@ describe('urlDoSite', () => {
   });
 
   it('recusa endereço sem protocolo', () => {
-    expect(() => urlDoSite({ SITE_URL: 'realacessorios.pages.dev' })).toThrow(/SITE_URL inválida/);
+    expect(() => urlDoSite({ SITE_URL: 'catalogo-3yn.pages.dev' })).toThrow(/SITE_URL inválida/);
     expect(() => urlDoSite({ SITE_URL: 'localhost:4173' })).toThrow(/SITE_URL inválida/);
   });
 });
 
 describe('urlAbsoluta', () => {
   it('junta o caminho ao endereço do site', () => {
-    const env = { SITE_URL: 'https://realacessorios.pages.dev' };
-    expect(urlAbsoluta('/', env)).toBe('https://realacessorios.pages.dev/');
-    expect(urlAbsoluta('/p/coleira', env)).toBe('https://realacessorios.pages.dev/p/coleira');
+    const env = { SITE_URL: 'https://catalogo-3yn.pages.dev' };
+    expect(urlAbsoluta('/', env)).toBe('https://catalogo-3yn.pages.dev/');
+    expect(urlAbsoluta('/p/coleira', env)).toBe('https://catalogo-3yn.pages.dev/p/coleira');
   });
 });

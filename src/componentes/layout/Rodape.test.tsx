@@ -15,7 +15,9 @@ describe('Rodape', () => {
     expect(screen.getByRole('heading', { name: 'Como fazer seu pedido' })).toBeInTheDocument();
     expect(screen.getByText('Envie o pedido pelo WhatsApp. A loja responde com preços e condições.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'WhatsApp (49) 3555-2636' })).toHaveAttribute('href', 'https://wa.me/554935552636');
-    expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/realacessorios.sc/');
+    expect(screen.getByRole('link', { name: 'pacce@pacce.com.br' })).toHaveAttribute('href', 'mailto:pacce@pacce.com.br');
+    expect(screen.getByText('Procurando fazer melhor')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Instagram' })).toBeNull();
     expect(screen.getByText('Fabricação própria em couro desde 1988.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Catálogo em PDF' })).toBeNull();
   });

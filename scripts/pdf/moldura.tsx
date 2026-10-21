@@ -48,7 +48,7 @@ export function CabecalhoPagina({ esquerda, direita }: { esquerda: string; direi
   );
 }
 
-/** Spec §11: "Real Acessórios · Edição <edicao> · atualizado em <data>" e o número da página. */
+/** Spec §11: "<nome da loja> · Edição <edicao> · atualizado em <data>" e o número da página. */
 export function RodapePagina({ texto, numero }: { texto: string; numero: number }) {
   return (
     <View style={e.rodape}>

@@ -13,8 +13,8 @@ import { lerPdf } from './ler-pdf';
 /** Os 16 produtos do protótipo, como foram importados: uma cópia fixa. O `content/` de hoje muda pelo painel e não serve de gabarito. */
 const CONTEUDO_INICIAL = path.resolve('scripts/fixtures/conteudo-inicial');
 const GERADO_EM = new Date('2026-10-01T15:00:00-03:00');
-const ENV = { SITE_URL: 'https://realacessorios.pages.dev' };
-const RODAPE = 'REAL ACESSÓRIOS · EDIÇÃO 2026 · ATUALIZADO EM 01/10/2026';
+const ENV = { SITE_URL: 'https://catalogo-3yn.pages.dev' };
+const RODAPE = 'PACCE COLEIRAS · EDIÇÃO 2026 · ATUALIZADO EM 01/10/2026';
 
 /** Fotos de mentira (uma cor só) para cada foto do conteúdo, e um logo simples. Foto com "em-pe" no nome sai em pé. */
 async function recursosDeTeste(c: Conteudo, dir: string): Promise<RecursosPdf> {
@@ -80,7 +80,7 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
 
     const completo = await ler('catalogo-completo.pdf');
     expect(completo.paginas).toHaveLength(7); // nada transbordou para uma página a mais
-    expect(completo.titulo).toBe('Real Acessórios · Catálogo completo · Edição 2026');
+    expect(completo.titulo).toBe('Pacce Coleiras · Catálogo completo · Edição 2026');
     expect(completo.idioma).toBe('pt-BR');
     const [capa, abertura, cinto, bainha, , coleira, contracapa] = completo.paginas;
     expect(capa).toContain('EDIÇÃO 2026 OUT/2026');
@@ -95,7 +95,9 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(coleira).toContain('TAMANHO REF. MEDIDA Nº 02 1593 1,5 × 33 cm Nº 03 1594 1,5 × 36 cm Nº 04 1595 2 × 40 cm');
     expect(coleira).toContain('Não disponível: Nº 02 Azul');
     expect(contracapa).toContain('COMO FAZER SEU PEDIDO');
-    expect(contracapa).toContain('CATÁLOGO ONLINE realacessorios.pages.dev WHATSAPP (49) 3555-2636 INSTAGRAM @realacessorios.sc');
+    expect(contracapa).toContain('CATÁLOGO ONLINE catalogo-3yn.pages.dev WHATSAPP (49) 3555-2636 ENDEREÇO Rua Fortunato Melotto');
+    expect(contracapa).not.toContain('INSTAGRAM');
+    expect(contracapa).toContain('PACCE COLEIRAS · DESDE 1988 · PROCURANDO FAZER MELHOR');
     expect(completo.paginas.join(' ')).not.toContain('R$');
   });
 
@@ -103,10 +105,10 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     const { ler } = await gerarDeTeste(conteudoExemplo());
     const pet = await ler('linha-pet.pdf');
     expect(pet.paginas).toHaveLength(4);
-    expect(pet.titulo).toBe('Real Acessórios · Linha Pet · Edição 2026');
+    expect(pet.titulo).toBe('Pacce Coleiras · Linha Pet · Edição 2026');
     expect(pet.paginas[0]).toContain('LINHA PET 1 PRODUTO');
     expect(pet.paginas.join(' ')).not.toContain('PROFISSIONAL');
-    expect(pet.paginas[3]).toContain('realacessorios.pages.dev/linha/pet');
+    expect(pet.paginas[3]).toContain('catalogo-3yn.pages.dev/linha/pet');
   });
 
   it('a data dos arquivos é a do build, a mesma impressa no rodapé', async () => {

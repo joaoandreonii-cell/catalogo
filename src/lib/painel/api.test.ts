@@ -83,7 +83,7 @@ describe('cliente da API do painel, contra a API de verdade', () => {
     s.github.commitExterno({ 'content/config.json': '{"muda":1}' }, 'Painel: muda');
     const sha = await s.api.restaurar(inicial);
     expect(sha).toBe(s.github.cabeca());
-    expect(s.github.texto('content/config.json')).toContain('Real Acessórios');
+    expect(s.github.texto('content/config.json')).toContain('Pacce Coleiras');
   });
 
   it('lê o versao.json do site publicado', async () => {

@@ -36,9 +36,7 @@ test.describe('celular', () => {
     await page.goto('/');
     const links = [
       page.getByRole('link', { name: /^WhatsApp/ }),
-      page.getByRole('link', { name: /@realacessoriosloja/ }),
-      page.getByRole('link', { name: 'Instagram' }),
-      page.getByRole('link', { name: 'Facebook' }),
+      page.getByRole('link', { name: /@pacce\.com\.br/ }),
       page.getByRole('link', { name: /ver todos/ }).first(),
       page.getByRole('link', { name: /^Ver todos os/ }).first(),
     ];

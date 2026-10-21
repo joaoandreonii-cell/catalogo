@@ -94,7 +94,7 @@ test.describe('produto', () => {
   test('produto que não existe cai no 404 "Produto não encontrado"', async ({ page }) => {
     const resposta = await page.goto('/p/nao-existe');
     expect(resposta?.status()).toBe(404);
-    await expect(page).toHaveTitle('Produto não encontrado | Real Acessórios');
+    await expect(page).toHaveTitle('Produto não encontrado | Pacce Coleiras');
     await expect(page.getByRole('heading', { level: 1, name: 'Produto não encontrado' })).toBeVisible();
   });
 });

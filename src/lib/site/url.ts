@@ -10,7 +10,7 @@ export function urlDoSite(env: Ambiente = process.env): string {
   const valor = env.SITE_URL?.trim();
   if (!valor) {
     if (env.CF_PAGES === '1') {
-      throw new Error('Defina a variável de build SITE_URL (ex.: https://realacessorios.pages.dev). Ela é obrigatória no build da Cloudflare.');
+      throw new Error('Defina a variável de build SITE_URL (ex.: https://catalogo-3yn.pages.dev). Ela é obrigatória no build da Cloudflare.');
     }
     return URL_LOCAL;
   }

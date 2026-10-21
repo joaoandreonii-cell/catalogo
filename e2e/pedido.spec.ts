@@ -6,7 +6,7 @@ const COLEIRA = 'Coleira Dupla de Polipropileno';
 const COLEIRA_COURO = 'Coleira de Couro Natural Atanado sem Destorcedor';
 
 const MENSAGEM = [
-  '*PEDIDO · Real Acessórios*',
+  '*PEDIDO · Pacce Coleiras*',
   'Gerado em 01/10/2026 14:32 pelo catálogo online',
   'Loja: Pet Shop Exemplo Ltda · CNPJ 11.222.333/0001-81',
   'Cidade: Chapecó/SC · Contato: Maria',

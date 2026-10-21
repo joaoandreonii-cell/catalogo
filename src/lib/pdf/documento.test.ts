@@ -3,7 +3,7 @@ import { conteudoExemplo, produtoExemplo } from '../conteudo/exemplo';
 import { arquivosDePdf, montarDocumento, type DocumentoPdf, type PaginaPdf } from './documento';
 
 const GERADO_EM = new Date('2026-10-01T15:00:00-03:00');
-const ENV = { SITE_URL: 'https://realacessorios.pages.dev' };
+const ENV = { SITE_URL: 'https://catalogo-3yn.pages.dev' };
 
 function documento(alvo: 'completo' | string, c = conteudoExemplo()): DocumentoPdf {
   const arquivo = arquivosDePdf(c).find((a) => (alvo === 'completo' ? a.alvo.tipo === 'completo' : a.arquivo === `linha-${alvo}.pdf`));
@@ -56,14 +56,14 @@ describe('montarDocumento', () => {
     const doc = documento('completo');
     expect(doc).toMatchObject({
       arquivo: 'catalogo-completo.pdf',
-      titulo: 'Real Acessórios · Catálogo completo · Edição 2026',
+      titulo: 'Pacce Coleiras · Catálogo completo · Edição 2026',
       edicao: 'Edição 2026',
       mesAno: 'out/2026',
       tituloCatalogo: 'Feito para o trabalho.',
       subtitulo: 'Completo · Profissional + Pet',
       rotuloProdutos: '3 produtos',
-      rodape: 'Real Acessórios · Edição 2026 · atualizado em 01/10/2026',
-      marca: 'Real Acessórios · desde 1988',
+      rodape: 'Pacce Coleiras · Edição 2026 · atualizado em 01/10/2026',
+      marca: 'Pacce Coleiras · desde 1988 · Procurando fazer melhor',
     });
   });
 
@@ -105,17 +105,17 @@ describe('montarDocumento', () => {
     expect(doc.subtitulo).toBe('Linha Pet');
     expect(doc.rotuloProdutos).toBe('4 produtos');
     expect(doc.fotosCapa).toHaveLength(3);
-    expect(doc.contato.url).toBe('https://realacessorios.pages.dev/linha/pet');
-    expect(doc.contato.urlVisivel).toBe('realacessorios.pages.dev/linha/pet');
+    expect(doc.contato.url).toBe('https://catalogo-3yn.pages.dev/linha/pet');
+    expect(doc.contato.urlVisivel).toBe('catalogo-3yn.pages.dev/linha/pet');
   });
 
-  it('contracapa do completo: QR code do site, WhatsApp, Instagram e endereço', () => {
+  it('contracapa do completo: QR code do site, WhatsApp e endereço; a loja sem Instagram fica sem a linha', () => {
     expect(documento('completo').contato).toEqual({
-      url: 'https://realacessorios.pages.dev/',
-      urlVisivel: 'realacessorios.pages.dev',
+      url: 'https://catalogo-3yn.pages.dev/',
+      urlVisivel: 'catalogo-3yn.pages.dev',
       whatsapp: '(49) 3555-2636',
       linkWhatsapp: 'https://wa.me/554935552636',
-      instagram: '@realacessorios.sc',
+      instagram: null,
       endereco: 'Rua Fortunato Melotto, 297 - Sub-Solo - Capinzal/SC - CEP 89665-000',
     });
   });

@@ -13,7 +13,7 @@ function matrizDoCaminho(caminho: string, tamanho: number): boolean[][] {
 
 describe('desenharQr', () => {
   it('desenha exatamente os módulos escuros do QR code da URL', () => {
-    const url = 'https://realacessorios.pages.dev/linha/pet';
+    const url = 'https://catalogo-3yn.pages.dev/linha/pet';
     const { tamanho, caminho } = desenharQr(url);
     const { modules } = QRCode.create(url, { errorCorrectionLevel: 'M' });
     expect(tamanho).toBe(modules.size);
@@ -22,7 +22,7 @@ describe('desenharQr', () => {
   });
 
   it('junta os módulos vizinhos da mesma linha num retângulo só', () => {
-    const { caminho } = desenharQr('https://realacessorios.pages.dev/');
+    const { caminho } = desenharQr('https://catalogo-3yn.pages.dev/');
     // O padrão de posição do canto tem 7 módulos escuros seguidos na primeira linha.
     expect(caminho.startsWith('M0 0h7v1h-7z')).toBe(true);
   });

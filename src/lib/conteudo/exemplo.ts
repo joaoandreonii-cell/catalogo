@@ -45,15 +45,15 @@ export function conteudoExemplo(): Conteudo {
   return {
     config: {
       loja: {
-        nome: 'Real Acessórios',
+        nome: 'Pacce Coleiras',
         fundacao: 1988,
         whatsapp: '554935552636',
         telefone: '(49) 3555-2636',
-        email: 'atendimento@realacessoriosloja.com.br',
+        email: 'pacce@pacce.com.br',
         endereco: 'Rua Fortunato Melotto, 297 - Sub-Solo - Capinzal/SC - CEP 89665-000',
-        instagram: 'https://www.instagram.com/realacessorios.sc/',
-        facebook: 'https://www.facebook.com/realacessorios.sc',
-        slogan: '',
+        instagram: '',
+        facebook: '',
+        slogan: 'Procurando fazer melhor',
       },
       catalogo: {
         edicao: '2026',

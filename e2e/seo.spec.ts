@@ -7,7 +7,7 @@ test.describe('SEO e índices', () => {
 
   test('página de produto tem título, descrição, canônico e Open Graph com a foto', async ({ page, request }) => {
     await page.goto(COLEIRA);
-    await expect(page).toHaveTitle('Coleira Dupla de Polipropileno | Real Acessórios');
+    await expect(page).toHaveTitle('Coleira Dupla de Polipropileno | Pacce Coleiras');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Coleira em polipropileno de camada dupla/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'http://localhost:4173/p/coleira-dupla-de-polipropileno');
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Coleira Dupla de Polipropileno');

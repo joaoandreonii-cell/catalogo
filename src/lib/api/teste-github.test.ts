@@ -27,7 +27,7 @@ describe('GitHub falso', () => {
     expect(caminhos).toContain('content/config.json');
     expect(caminhos).toContain('content/produtos/cinto-teste.json');
     expect(caminhos).toContain('src/app/page.tsx');
-    expect(github.texto('content/config.json')).toContain('"Real Acessórios"');
+    expect(github.texto('content/config.json')).toContain('"Pacce Coleiras"');
   });
 
   it('exige o token e o User-Agent, como o GitHub de verdade', async () => {
@@ -63,7 +63,7 @@ describe('GitHub falso', () => {
     expect(github.texto('content/linhas.json')).toBeUndefined();
     expect(new TextDecoder().decode(github.arquivos()['content/fotos/novo-1a2b3c4d.jpg'])).toBe('foto');
     expect(github.texto('src/app/page.tsx')).toBe('codigo');
-    expect(github.texto('content/config.json', antes)).toContain('Real Acessórios');
+    expect(github.texto('content/config.json', antes)).toContain('Pacce Coleiras');
   });
 
   it('troca a pasta content/ inteira por outra árvore (restaurar)', async () => {
@@ -81,7 +81,7 @@ describe('GitHub falso', () => {
     });
     const { corpo: commit } = await chamar(github, 'POST', '/git/commits', { message: 'volta', tree: arvore.sha, parents: [github.cabeca()] });
     await chamar(github, 'PATCH', '/git/refs/heads/main', { sha: commit.sha, force: false });
-    expect(github.texto('content/config.json')).toContain('Real Acessórios');
+    expect(github.texto('content/config.json')).toContain('Pacce Coleiras');
     expect(github.texto('content/cores.json')).toBeDefined();
     expect(github.texto('src/app/page.tsx')).toBe('codigo');
   });

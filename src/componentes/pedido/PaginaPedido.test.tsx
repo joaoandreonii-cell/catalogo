@@ -19,7 +19,7 @@ function comPedido() {
   armazemPedido.atualizar((p) => salvarItem(p, { produtoId: 'cinto-teste', nome: 'Cinto Teste', quantidades: { _: 6 } }));
 }
 
-const pagina = <PaginaPedido whatsapp="554935552636" nomeLoja="Real Acessórios" hrefMontar="/linha/profissional" />;
+const pagina = <PaginaPedido whatsapp="554935552636" nomeLoja="Pacce Coleiras" hrefMontar="/linha/profissional" />;
 
 describe('PaginaPedido', () => {
   const buscarArquivo = vi.fn();

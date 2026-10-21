@@ -20,7 +20,7 @@ function Envio({ limiteMensagem }: { limiteMensagem?: number }) {
       itens={resumirPedido(pedido, produtos)}
       lojista={pedido.lojista}
       whatsapp={WHATSAPP}
-      nomeLoja="Real Acessórios"
+      nomeLoja="Pacce Coleiras"
       limiteMensagem={limiteMensagem}
     />
   );
@@ -37,7 +37,7 @@ function preencher() {
 }
 
 const MENSAGEM = [
-  '*PEDIDO · Real Acessórios*',
+  '*PEDIDO · Pacce Coleiras*',
   'Gerado em 01/10/2026 14:32 pelo catálogo online',
   'Loja: Pet Shop Exemplo Ltda',
   'Cidade: Chapecó/SC · Contato: Maria',

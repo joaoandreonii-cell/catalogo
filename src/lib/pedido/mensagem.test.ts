@@ -68,9 +68,9 @@ describe('resumirPedido', () => {
 describe('montarMensagem', () => {
   it('segue o formato do spec: cabeçalho, produtos numerados, subtotais, total e observações', () => {
     const itens = resumirPedido(comItens(coleira, cinto, bainha), produtos());
-    expect(montarMensagem({ nomeLoja: 'Real Acessórios', lojista, itens, agora })).toBe(
+    expect(montarMensagem({ nomeLoja: 'Pacce Coleiras', lojista, itens, agora })).toBe(
       [
-        '*PEDIDO · Real Acessórios*',
+        '*PEDIDO · Pacce Coleiras*',
         'Gerado em 01/10/2026 14:32 pelo catálogo online',
         'Loja: Pet Shop Exemplo Ltda · CNPJ 11.222.333/0001-81',
         'Cidade: Chapecó/SC · Contato: Maria',
@@ -97,9 +97,9 @@ describe('montarMensagem', () => {
   it('sem CNPJ e sem observações, essas partes não aparecem; 1 produto no singular', () => {
     const itens = resumirPedido(comItens(cinto), produtos());
     const semOpcionais = { ...lojista, cnpj: '  ', observacoes: '   ' };
-    expect(montarMensagem({ nomeLoja: 'Real Acessórios', lojista: semOpcionais, itens, agora })).toBe(
+    expect(montarMensagem({ nomeLoja: 'Pacce Coleiras', lojista: semOpcionais, itens, agora })).toBe(
       [
-        '*PEDIDO · Real Acessórios*',
+        '*PEDIDO · Pacce Coleiras*',
         'Gerado em 01/10/2026 14:32 pelo catálogo online',
         'Loja: Pet Shop Exemplo Ltda',
         'Cidade: Chapecó/SC · Contato: Maria',
@@ -114,12 +114,12 @@ describe('montarMensagem', () => {
 
   it('formata o CNPJ alfanumérico', () => {
     const itens = resumirPedido(comItens(cinto), produtos());
-    const texto = montarMensagem({ nomeLoja: 'Real Acessórios', lojista: { ...lojista, cnpj: '12abc34501de35' }, itens, agora });
+    const texto = montarMensagem({ nomeLoja: 'Pacce Coleiras', lojista: { ...lojista, cnpj: '12abc34501de35' }, itens, agora });
     expect(texto).toContain('Loja: Pet Shop Exemplo Ltda · CNPJ 12.ABC.345/01DE-35');
   });
 
   it('não quebra com lojista vazio', () => {
-    expect(montarMensagem({ nomeLoja: 'Real Acessórios', lojista: lojistaVazio(), itens: [], agora })).toContain(
+    expect(montarMensagem({ nomeLoja: 'Pacce Coleiras', lojista: lojistaVazio(), itens: [], agora })).toContain(
       '*Total: 0 un. em 0 produtos*',
     );
   });
