@@ -6,13 +6,34 @@ import { faixaReferencias, resumoGrade, rotuloValor } from './resumo';
 const cores = conteudoExemplo().cores;
 const semGrade: Grade = { principal: null, secundario: null, indisponiveis: [] };
 
+/** Um eixo "Tamanho" com N valores, cada um com a sua ref (Nº 02 = 1593, Nº 03 = 1594…). */
+function gradeComTamanhos(quantidade: number): Grade {
+  const valores = Array.from({ length: quantidade }, (_, i) => ({
+    id: `n-0${i + 2}`,
+    rotulo: `Nº 0${i + 2}`,
+    ref: String(1593 + i),
+  }));
+  return { principal: { nome: 'Tamanho', tipo: 'texto', valores }, secundario: null, indisponiveis: [] };
+}
+
 describe('faixaReferencias', () => {
-  it('mostra a faixa das refs das variações, na ordem dos valores', () => {
-    expect(faixaReferencias(produtoExemplo({ ref: null, grade: gradeTamanhoCor() }))).toBe('REFS. 1593–1595');
+  it('até 3 refs nas variações, lista todas separadas por ponto médio, na ordem dos valores', () => {
+    expect(faixaReferencias(produtoExemplo({ ref: null, grade: gradeTamanhoCor() }))).toBe('REFS. 1593 · 1594 · 1595');
+    expect(faixaReferencias(produtoExemplo({ ref: null, grade: gradeComTamanhos(2) }))).toBe('REFS. 1593 · 1594');
+  });
+
+  it('com mais de 3 refs, mostra a faixa da primeira à última', () => {
+    expect(faixaReferencias(produtoExemplo({ ref: null, grade: gradeComTamanhos(4) }))).toBe('REFS. 1593–1596');
+  });
+
+  it('uma ref repetida em duas variações conta uma vez só', () => {
+    const grade = gradeComTamanhos(3);
+    grade.principal!.valores[2].ref = '1593';
+    expect(faixaReferencias(produtoExemplo({ ref: null, grade }))).toBe('REFS. 1593 · 1594');
   });
 
   it('dá prioridade às refs das variações sobre a ref geral', () => {
-    expect(faixaReferencias(produtoExemplo({ ref: '9999', grade: gradeTamanhoCor() }))).toBe('REFS. 1593–1595');
+    expect(faixaReferencias(produtoExemplo({ ref: '9999', grade: gradeTamanhoCor() }))).toBe('REFS. 1593 · 1594 · 1595');
   });
 
   it('mostra REF. única quando só uma variação tem ref', () => {
@@ -40,13 +61,34 @@ describe('rotuloValor', () => {
 });
 
 describe('resumoGrade', () => {
-  it('resume tamanho × cor como faixa de tamanhos + amostras', () => {
+  it('resume tamanho × cor: até 3 tamanhos em lista com ponto médio, e as amostras', () => {
     expect(resumoGrade(gradeTamanhoCor(), cores)).toEqual({
       nomePrincipal: 'Tamanho',
-      principal: 'Nº 02 a Nº 04',
+      principal: 'Nº 02 · Nº 03 · Nº 04',
       cores,
       secundarioTexto: null,
     });
+  });
+
+  it('com mais de 3 valores, mostra a faixa do primeiro ao último', () => {
+    expect(resumoGrade(gradeComTamanhos(4), cores)).toMatchObject({ principal: 'Nº 02 a Nº 05' });
+  });
+
+  it('as variantes de cinta aparecem pelo nome (Cinta: Polipropileno · Couro)', () => {
+    const grade: Grade = {
+      principal: {
+        nome: 'Cinta',
+        tipo: 'texto',
+        valores: [
+          { id: 'polipropileno', rotulo: 'Polipropileno', ref: '1727' },
+          { id: 'couro', rotulo: 'Couro', ref: '1690' },
+        ],
+      },
+      secundario: null,
+      indisponiveis: [],
+    };
+    expect(resumoGrade(grade, cores)).toMatchObject({ nomePrincipal: 'Cinta', principal: 'Polipropileno · Couro' });
+    expect(faixaReferencias(produtoExemplo({ ref: null, grade }))).toBe('REFS. 1727 · 1690');
   });
 
   it('mantém caracteres especiais dos rótulos (polegadas)', () => {
@@ -55,7 +97,7 @@ describe('resumoGrade', () => {
       secundario: null,
       indisponiveis: [],
     };
-    expect(resumoGrade(grade, cores)).toMatchObject({ nomePrincipal: 'Tamanho do facão', principal: '10" a 20"' });
+    expect(resumoGrade(grade, cores)).toMatchObject({ nomePrincipal: 'Tamanho do facão', principal: '10" · 20"' });
   });
 
   it('lista o eixo secundário de texto separado por ponto médio', () => {

@@ -32,11 +32,11 @@ describe('CartaoProduto', () => {
 
   it('produto com grade mostra a faixa de refs, o resumo da grade e "+ Montar grade"', () => {
     render(<CartaoProduto produto={coleira} categoriaNome="Coleiras" cores={cores} />);
-    expect(screen.getByText('REFS. 1593–1595')).toBeInTheDocument();
+    expect(screen.getByText('REFS. 1593 · 1594 · 1595')).toBeInTheDocument();
     expect(screen.getByText('Coleiras')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Coleira Teste' })).toBeInTheDocument();
     expect(screen.getByText('Tamanho')).toBeInTheDocument();
-    expect(screen.getByText('Nº 02 a Nº 04')).toBeInTheDocument();
+    expect(screen.getByText('Nº 02 · Nº 03 · Nº 04')).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Cores: Preto, Azul' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '+ Montar grade' })).toHaveAttribute('href', '/p/coleira-teste#grade');
   });
@@ -58,7 +58,7 @@ describe('CartaoProduto', () => {
     };
     render(<CartaoProduto produto={produtoExemplo({ grade, ref: '23' })} categoriaNome="Bainhas" cores={cores} />);
     expect(screen.getByText('Tamanho do facão')).toBeInTheDocument();
-    expect(screen.getByText('10" a 20"')).toBeInTheDocument();
+    expect(screen.getByText('10" · 20"')).toBeInTheDocument();
   });
 
   it('produto sem ficha e sem grade não renderiza lista vazia e ainda tem o botão', () => {

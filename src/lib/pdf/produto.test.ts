@@ -46,7 +46,7 @@ describe('produtoPdf', () => {
 
   it('dois eixos: tabela de medidas, amostras de cor e a nota dos indisponíveis', () => {
     const coleira = produtoPdf(c.produtos[2], c);
-    expect(coleira.rotuloRef).toBe('REFS. 1593–1595');
+    expect(coleira.rotuloRef).toBe('REFS. 1593 · 1594 · 1595');
     expect(coleira.grade.medidas).toEqual({
       nomeEixo: 'Tamanho',
       temRef: true,

@@ -33,7 +33,7 @@ describe('ListaDeProdutos', () => {
     expect(screen.getByRole('heading', { name: /Linha Profissional.*Cintos para Carpinteiro/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Linha Pet.*Coleiras/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Coleira Teste' })).toHaveAttribute('href', '/admin/produto?id=coleira-teste');
-    expect(screen.getByText('REFS. 1593–1595')).toBeInTheDocument();
+    expect(screen.getByText('REFS. 1593 · 1594 · 1595')).toBeInTheDocument();
     expect(screen.getByText('REF. 1727')).toBeInTheDocument();
   });
 

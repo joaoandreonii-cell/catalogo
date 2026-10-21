@@ -40,7 +40,7 @@ describe('gerarCatalogo', () => {
   it('produto com grade: rótulos, refs das variações, nomes das cores e só as células válidas', () => {
     const coleira = gerarCatalogo(conteudoExemplo(), GERADO_EM).produtos[2];
     expect(coleira.ref).toBeNull();
-    expect(coleira.faixaRef).toBe('REFS. 1593–1595');
+    expect(coleira.faixaRef).toBe('REFS. 1593 · 1594 · 1595');
     expect(coleira.principal).toEqual({
       nome: 'Tamanho',
       tipo: 'texto',

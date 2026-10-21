@@ -35,6 +35,22 @@ describe('TabelaMedidas', () => {
     expect(within(linhasDoCorpo()[1]).getByRole('cell')).toHaveTextContent('—');
   });
 
+  it('sem medida nenhuma (variantes de cinta com REF própria), o título é "Referências"', () => {
+    const cintas: Medidas = {
+      nomeEixo: 'Cinta',
+      temRef: true,
+      temMedida: false,
+      linhas: [
+        { id: 'polipropileno', rotulo: 'Polipropileno', ref: '1727', medida: null },
+        { id: 'couro', rotulo: 'Couro', ref: '1690', medida: null },
+      ],
+    };
+    render(<TabelaMedidas medidas={cintas} refDestacada={null} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Referências');
+    const tabela = screen.getByRole('table', { name: 'Referências' });
+    expect(within(tabela).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Cinta', 'Ref.']);
+  });
+
   it('destaca só a linha da referência pedida', () => {
     render(<TabelaMedidas medidas={medidas} refDestacada="1594" />);
     const linhas = linhasDoCorpo();

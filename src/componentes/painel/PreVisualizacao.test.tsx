@@ -31,11 +31,11 @@ describe('PreVisualizacao — o cartão (spec §8.3)', () => {
   it('mostra o que o cartão do site mostra: referências, categoria, foto, nome, resumo da grade e o botão', async () => {
     const { servidor } = await previa(produtoExemplo({ ref: null, grade: gradeTamanhoCor() }));
     const cartao = screen.getByRole('article', { name: 'Cartão do produto' });
-    expect(within(cartao).getByText('REFS. 1593–1595')).toBeInTheDocument();
+    expect(within(cartao).getByText('REFS. 1593 · 1594 · 1595')).toBeInTheDocument();
     expect(within(cartao).getByText('Coleiras')).toBeInTheDocument();
     expect(within(cartao).getByRole('img', { name: 'Coleira de teste' })).toHaveAttribute('src', `/img/coleira-teste-0a1b2c3d-800.webp?site=${servidor.github.cabeca().slice(0, 12)}`);
     expect(within(cartao).getByRole('heading', { name: 'Coleira Teste' })).toBeInTheDocument();
-    expect(within(cartao).getByText('Nº 02 a Nº 04')).toBeInTheDocument();
+    expect(within(cartao).getByText('Nº 02 · Nº 03 · Nº 04')).toBeInTheDocument();
     expect(within(cartao).getByLabelText('Cores: Preto, Azul')).toBeInTheDocument();
     expect(within(cartao).getByText('+ Montar grade')).toBeInTheDocument();
     expect(within(cartao).queryByRole('link')).toBeNull();
@@ -92,7 +92,7 @@ describe('PreVisualizacao — a página do produto (spec §8.4)', () => {
     const medidas = within(pagina).getByRole('table', { name: 'Medidas' });
     expect(within(medidas).getByText('1,5 × 33 cm')).toBeInTheDocument();
     const grade = within(pagina).getByRole('region', { name: 'Resumo da grade' });
-    expect(within(grade).getByText('Nº 02 a Nº 04')).toBeInTheDocument();
+    expect(within(grade).getByText('Nº 02 · Nº 03 · Nº 04')).toBeInTheDocument();
     expect(within(grade).getByLabelText('Cores: Preto, Azul')).toBeInTheDocument();
   });
 

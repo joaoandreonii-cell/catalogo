@@ -5,11 +5,19 @@ export function rotuloValor(eixo: Eixo, valor: ValorEixo, cores: readonly Cor[])
   return valor.rotulo ?? valor.id;
 }
 
+/** Até quantos itens a lista aparece inteira ("Polipropileno · Couro"); acima disso, só a faixa do primeiro ao último. */
+export const LIMITE_DA_LISTA = 3;
+
+/** "A · B · C" com até 3 itens; com mais, "A<entre>Z" (a faixa de hoje: "Nº 02 a Nº 13", "1593–1782"). */
+function listaOuFaixa(itens: readonly string[], entre: string): string {
+  if (itens.length <= LIMITE_DA_LISTA) return itens.join(' · ');
+  return `${itens[0]}${entre}${itens[itens.length - 1]}`;
+}
+
 export function faixaReferencias(p: Produto): string | null {
-  const refs = (p.grade.principal?.valores ?? []).map((v) => v.ref).filter((r): r is string => Boolean(r));
-  const distintas = new Set(refs);
-  if (distintas.size === 1) return `REF. ${refs[0]}`;
-  if (distintas.size > 1) return `REFS. ${refs[0]}–${refs[refs.length - 1]}`;
+  const refs = [...new Set((p.grade.principal?.valores ?? []).map((v) => v.ref).filter((r): r is string => Boolean(r)))];
+  if (refs.length === 1) return `REF. ${refs[0]}`;
+  if (refs.length > 1) return `REFS. ${listaOuFaixa(refs, '–')}`;
   return p.ref ? `REF. ${p.ref}` : null;
 }
 
@@ -32,8 +40,7 @@ export function resumoGrade(grade: Grade, cores: readonly Cor[]): ResumoGrade {
     if (principal.tipo === 'cor') {
       resumo.cores = coresDoEixo(principal, cores);
     } else {
-      const rotulos = principal.valores.map((v) => rotuloValor(principal, v, cores));
-      resumo.principal = rotulos.length > 1 ? `${rotulos[0]} a ${rotulos[rotulos.length - 1]}` : rotulos[0];
+      resumo.principal = listaOuFaixa(principal.valores.map((v) => rotuloValor(principal, v, cores)), ' a ');
     }
   }
   if (secundario) {

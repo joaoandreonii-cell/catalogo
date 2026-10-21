@@ -99,7 +99,7 @@ test('cria um produto com fotos de verdade, ponto de anatomia arrastado e grade,
   // A pré-visualização acompanha: o cartão mostra o nome e o resumo da grade
   const previa = page.getByRole('complementary', { name: 'Pré-visualização' });
   await expect(previa.getByRole('heading', { name: 'Guia Reforçada' })).toBeVisible();
-  await expect(previa.getByText('Nº 02 a Nº 03')).toBeVisible();
+  await expect(previa.getByText('Nº 02 · Nº 03')).toBeVisible();
 
   // Publicar
   await expect(page.getByRole('banner').getByText(/alterações não publicadas|alteração não publicada/)).toBeVisible();

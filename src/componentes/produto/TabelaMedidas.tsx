@@ -4,12 +4,15 @@ type Props = { medidas: Medidas; refDestacada: string | null };
 
 const CELULA = 'py-2 pr-3 text-left';
 
-/** Tabela de medidas (spec §8.4): colunas Valor · Ref. · Medida, a mesma ordem do PDF. */
+/**
+ * Tabela de medidas (spec §8.4): colunas Valor · Ref. · Medida, a mesma ordem do PDF. Sem medida nenhuma (as variantes de
+ * cinta, cada uma com a sua REF), ela se chama "Referências".
+ */
 export function TabelaMedidas({ medidas, refDestacada }: Props) {
   return (
     <section aria-labelledby="medidas-titulo" className="border-t-2 border-marinho pt-3">
       <h2 id="medidas-titulo" className="texto-secao text-xl text-marinho">
-        Medidas
+        {medidas.temMedida ? 'Medidas' : 'Referências'}
       </h2>
       <table aria-labelledby="medidas-titulo" className="mt-3 w-full border-collapse font-mono text-xs">
         <thead>
