@@ -67,7 +67,9 @@ Plano: [2026-10-20-fase-7a-ajustes-rapidos.md](../plans/2026-10-20-fase-7a-ajust
 - **Depois da publicação**, o João troca em Configurações: nome "Pacce Coleiras", e-mail `pacce@pacce.com.br`, Instagram e Facebook vazios, slogan "Procurando fazer melhor", e confere fundação (1988) e endereço.
 - Documentação: README, `docs/operacao.md` (de onde vêm o nome e o logo; exemplos com `pacce-catalogo` e `catalogo.pacce.com.br`) e o guia do painel (redes opcionais e slogan), com as capturas do painel refeitas.
 
-## 3. Fase 7b: variantes, cores sortidas e descrição (desenho aprovado; plano depois da 7a no ar)
+## 3. Fase 7b: variantes, cores sortidas e descrição (desenho aprovado)
+
+Plano: [2026-10-21-fase-7b-variantes-sortidas-descricao.md](../plans/2026-10-21-fase-7b-variantes-sortidas-descricao.md).
 
 ### 3.1 Variantes de cinta (item 5)
 
@@ -102,6 +104,16 @@ Plano: [2026-10-20-fase-7a-ajustes-rapidos.md](../plans/2026-10-20-fase-7a-ajust
 - Site: subtítulos no estilo dos títulos do site (maiúsculas, azul-marinho), listas com marcador e espaço entre os itens, negrito em tinta escura, mais respiro entre as seções e linhas de no máximo uns 70 caracteres.
 - O resumo (cards e PDF) continua texto simples; onde o site usa o começo da descrição (a descrição para o Google, sem resumo), as marcas são tiradas.
 - **Conversão automática** das descrições de hoje no mesmo script da mesclagem: linha terminada em ":" vira subtítulo e as linhas logo abaixo viram lista (12 das 16 descrições têm esse padrão; a heurística não é perfeita, por exemplo "cão.Características:" na REF 12). O João revisa no painel.
+
+### 3.4 Detalhes decididos no plano (21/10/2026)
+
+- **Sortidas** só aparece quando o eixo tem duas cores ou mais (com uma, não há o que sortir). "Preencher linha" não preenche as Sortidas: elas são a alternativa às cores, não mais uma cor.
+- **Legenda na foto** no formato da busca: "Couro · Ref. 1690" (em maiúsculas pelo estilo). A tabela de um eixo sem medida nenhuma, como a da cinta, se chama "Referências".
+- **Grade com miniaturas no celular:** o nome da variante fica com pelo menos 8rem, e os botões descem para a linha de baixo quando não cabem.
+- **O produto mesclado** leva o resumo, a descrição e a ficha da primeira variante (a ficha sem o item "Cinta"), a menor ordem e os marcadores "a revisar" dos absorvidos, mais "ficha".
+- **Conversão:** linha terminada em ":" com até 40 caracteres vira subtítulo; a mais longa fica como a frase que apresenta a lista. As linhas abaixo viram lista quando são duas ou mais, e o ";" do fim sai.
+- **Pedido guardado no navegador com um cinto antigo:** sai do pedido com o aviso de sempre ("saiu do catálogo"), sem migração para o produto novo.
+- **Cópia fixa dos testes:** as REFs 15491 e 16911 ficam 1549 e 1691, como no catálogo, para a mescla rodar nela também.
 
 ## 4. Fase 7c: cores da Pacce e PDF novo (entendimento; falta o desenho visual)
 
