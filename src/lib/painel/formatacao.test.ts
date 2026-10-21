@@ -40,6 +40,13 @@ describe('alternarMarca (B e I)', () => {
     expect(italico('Couro ***[atanado]***.')).toBe('Couro **[atanado]**.');
   });
 
+  it('uma seleção que atravessa dois trechos já formatados deixa tudo com a marca, sem marcas no meio; de novo, tira', () => {
+    expect(negrito('**[a** b **c]**')).toBe('**[a b c]**');
+    expect(negrito('**[a b c]**')).toBe('[a b c]');
+    expect(italico('*[a* b *c]*')).toBe('*[a b c]*');
+    expect(italico('*[a b c]*')).toBe('[a b c]');
+  });
+
   it('sem seleção, põe o par de marcas com o cursor no meio; de novo, tira', () => {
     expect(negrito('Couro []')).toBe('Couro **[]**');
     expect(negrito('Couro **[]**')).toBe('Couro []');

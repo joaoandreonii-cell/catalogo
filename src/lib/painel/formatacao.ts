@@ -50,12 +50,26 @@ function trechosDaSelecao(texto: string, { inicio, fim }: Selecao): Trecho[] {
   return trechos;
 }
 
-/** B (`**`) e I (`*`): envolve cada pedaço da seleção com a marca; se todos já a têm, tira. A seleção fica no texto. */
+/** O miolo de um pedaço tem marcas desta espécie (a seleção atravessa trechos já formatados: "**a** b **c**" de "a" a "c")? */
+function atravessaMarcas(miolo: string, marca: Marca): boolean {
+  return marca === '**' ? miolo.includes('**') : /(?<!\*)\*(?!\*)/.test(miolo);
+}
+
+/** O miolo sem as marcas desta espécie (o `**` do negrito, ou o `*` solto do itálico, que não é parte de um `**`). */
+function semMarcas(miolo: string, marca: Marca): string {
+  return marca === '**' ? miolo.split('**').join('') : miolo.replace(/(?<!\*)\*(?!\*)/g, '');
+}
+
+/**
+ * B (`**`) e I (`*`): envolve cada pedaço da seleção com a marca; se todos já a têm, tira. Um pedaço que atravessa trechos
+ * já formatados fica todo com a marca (as marcas do meio saem), como num editor de texto. A seleção fica no texto.
+ */
 export function alternarMarca(texto: string, selecao: Selecao, marca: Marca): Edicao {
   const trechos = trechosDaSelecao(texto, ordenada(selecao));
   if (trechos.length === 0) return { texto, selecao };
   const presente = (t: Trecho) => temMarca(asteriscosAntes(texto, t.a), asteriscosDepois(texto, t.b), marca);
-  const tirar = trechos.every(presente);
+  const atravessa = (t: Trecho) => atravessaMarcas(texto.slice(t.a, t.b), marca);
+  const tirar = trechos.every((t) => presente(t) && !atravessa(t));
   const n = marca.length;
   let saida = '';
   let lido = 0;
@@ -73,7 +87,7 @@ export function alternarMarca(texto: string, selecao: Selecao, marca: Marca): Ed
       lido = t.b;
     }
     if (inicio < 0) inicio = saida.length;
-    saida += texto.slice(t.a, t.b);
+    saida += atravessa(t) ? semMarcas(texto.slice(t.a, t.b), marca) : texto.slice(t.a, t.b);
     fim = saida.length;
     if (!tirar && !presente(t)) saida += marca;
   }
