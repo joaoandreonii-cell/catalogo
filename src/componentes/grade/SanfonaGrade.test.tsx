@@ -7,7 +7,7 @@ import type { Quantidades } from '@/lib/grade/quantidades';
 import { visaoDaGrade } from '@/lib/grade/visao';
 import { SanfonaGrade } from './SanfonaGrade';
 
-// Nº 02, 03 e 04 × Preto e Azul; "Nº 02, Azul" é indisponível.
+// Nº 02, 03 e 04 × Preto, Azul e as Sortidas; "Nº 02, Azul" é indisponível.
 const visao = visaoDaGrade(produtoExemplo({ grade: gradeTamanhoCor() }), conteudoExemplo().cores);
 
 function Sanfona({ inicial = {}, refDestacada = null }: { inicial?: Quantidades; refDestacada?: string | null }) {
@@ -85,5 +85,14 @@ describe('SanfonaGrade', () => {
     const linha = (rotulo: string) => within(painel('Preto')).getByText(rotulo).closest('li')!;
     expect(linha('Nº 03').querySelector('img')).toHaveAttribute('src', '/img/coleira-teste-11111111-400.webp');
     expect(linha('Nº 02').querySelector('img')).toBeNull();
+  });
+
+  it('a última faixa é a das Sortidas, com a amostra listrada das cores', () => {
+    render(<Sanfona />);
+    const faixas = screen.getAllByRole('button', { expanded: false }).concat(screen.getAllByRole('button', { expanded: true }));
+    expect(faixas.map((b) => b.getAttribute('aria-label')).sort()).toEqual(['Azul, sem itens', 'Preto, sem itens', 'Sortidas, sem itens']);
+    const sortidas = screen.getByRole('button', { name: 'Sortidas, sem itens' });
+    expect(sortidas.closest('li')).toBe(screen.getByRole('list', { name: 'Cor' }).lastElementChild);
+    expect(sortidas.querySelector('[style]')?.getAttribute('style')).toContain('linear-gradient');
   });
 });

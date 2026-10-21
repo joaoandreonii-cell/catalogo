@@ -56,6 +56,7 @@ describe('rotuloValor', () => {
   it('usa o nome da paleta para cores e o rótulo para textos', () => {
     const grade = gradeTamanhoCor();
     expect(rotuloValor(grade.secundario!, { id: 'azul' }, cores)).toBe('Azul');
+    expect(rotuloValor(grade.secundario!, { id: 'sortidas' }, cores)).toBe('Sortidas');
     expect(rotuloValor(grade.principal!, grade.principal!.valores[0], cores)).toBe('Nº 02');
   });
 });

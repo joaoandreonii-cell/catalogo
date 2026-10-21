@@ -52,11 +52,13 @@ describe('totais', () => {
     expect(totalDaLinha(visao, q, 'n-02')).toBe(3);
     expect(totalDaColuna(visao, q, 'preto')).toBe(13);
     expect(totalDaColuna(visao, q, 'azul')).toBe(7);
+    expect(totalDaLinha(visao, { 'n-03|preto': 1, 'n-03|sortidas': 4 }, 'n-03')).toBe(5);
+    expect(totalDaColuna(visao, { 'n-02|sortidas': 2, 'n-04|sortidas': 3 }, 'sortidas')).toBe(5);
   });
 });
 
 describe('preencherLinha', () => {
-  it('copia a quantidade para as células disponíveis da linha e pula as indisponíveis', () => {
+  it('copia a quantidade para as cores disponíveis da linha, sem as Sortidas, e pula as indisponíveis', () => {
     expect(preencherLinha(visao, {}, 'n-02', 5)).toEqual({ 'n-02|preto': 5 });
     expect(preencherLinha(visao, { 'n-04|azul': 1 }, 'n-03', 7)).toEqual({ 'n-03|preto': 7, 'n-03|azul': 7, 'n-04|azul': 1 });
   });

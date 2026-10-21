@@ -89,13 +89,14 @@ describe('GradePedido', () => {
     expect(noPedido()).toEqual([]);
   });
 
-  it('"Preencher linha" copia a célula selecionada para a linha; só existe na planilha', () => {
+  it('"Preencher linha" copia a célula selecionada para as cores da linha (as Sortidas ficam); só existe na planilha', () => {
     render(<GradePedido visao={coleira} refDestacada={null} />);
     expect(botao('Preencher linha')).toBeDisabled();
     fireEvent.focus(campo('Nº 03, Preto'));
     digitar('Nº 03, Preto', '5');
     fireEvent.click(botao('Preencher linha'));
     expect(campo('Nº 03, Azul')).toHaveValue('5');
+    expect(campo('Nº 03, Sortidas')).toHaveValue('');
     expect(botao('Adicionar ao pedido (10 un.)')).toBeEnabled();
     act(() => definirLarguraDaJanela(600));
     expect(screen.queryByRole('button', { name: 'Preencher linha' })).toBeNull();

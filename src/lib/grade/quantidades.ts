@@ -1,4 +1,5 @@
 import { CHAVE_SEM_EIXOS, chaveCelula } from './celulas';
+import { ID_SORTIDAS } from './sortidas';
 import type { VisaoGrade } from './visao';
 
 /** Quantidade por chave de célula; só entram células com quantidade maior que 0. */
@@ -40,11 +41,15 @@ export function totalDaColuna(visao: VisaoGrade, q: Quantidades, secundarioId: s
   return (visao.principal?.valores ?? []).reduce((soma, p) => soma + (q[chaveCelula(p.id, secundarioId)] ?? 0), 0);
 }
 
-/** "Preencher linha" (spec §8.5): a mesma quantidade em todas as células disponíveis da linha. */
+/**
+ * "Preencher linha" (spec §8.5): a mesma quantidade em todas as células disponíveis da linha. As Sortidas ficam de fora: elas
+ * são a alternativa às cores, não mais uma cor (spec da 7b, §3.2).
+ */
 export function preencherLinha(visao: VisaoGrade, q: Quantidades, principalId: string, n: number): Quantidades {
   const validas = new Set(visao.celulas);
   let proximas = q;
   for (const s of visao.secundario?.valores ?? []) {
+    if (s.id === ID_SORTIDAS) continue;
     const chave = chaveCelula(principalId, s.id);
     if (validas.has(chave)) proximas = definirQuantidade(proximas, chave, n);
   }

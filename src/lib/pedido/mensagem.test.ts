@@ -49,6 +49,12 @@ describe('resumirPedido', () => {
     expect(resumo.linhas.map(textoLinha)).toEqual(['Nº 03 (Ref. 1594): Preto 10 · Azul 5', 'Nº 04 (Ref. 1595): Azul 6']);
   });
 
+  it('as cores sortidas entram como mais uma cor da linha: "Preto 10 · Sortidas 20"', () => {
+    const sortidas: ItemPedido = { produtoId: 'coleira-teste', nome: 'Coleira Teste', quantidades: { 'n-03|sortidas': 20, 'n-03|preto': 10 } };
+    const [resumo] = resumirPedido(comItens(sortidas), produtos());
+    expect(resumo.linhas.map(textoLinha)).toEqual(['Nº 03 (Ref. 1594): Preto 10 · Sortidas 20']);
+  });
+
   it('um eixo mostra "N un." por valor; sem eixos, "Quantidade"', () => {
     const [bainhaResumo, cintoResumo] = resumirPedido(comItens(bainha, cinto), produtos());
     expect(bainhaResumo.linhas.map(textoLinha)).toEqual(['10": 4 un.', '12" (Ref. 2312): 2 un.']);

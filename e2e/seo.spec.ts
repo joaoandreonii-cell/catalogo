@@ -62,7 +62,8 @@ test.describe('SEO e índices', () => {
     const catalogo = await (await request.get('/catalogo.json')).json();
     expect(catalogo.produtos).toHaveLength(16);
     const coleira = catalogo.produtos.find((p: { id: string }) => p.id === 'coleira-dupla-de-polipropileno');
-    expect(coleira.celulas).toHaveLength(104);
+    // 13 tamanhos × (8 cores + as Sortidas).
+    expect(coleira.celulas).toHaveLength(117);
     expect(catalogo.pdfs.map((p: { arquivo: string }) => p.arquivo)).toEqual([
       'catalogo-completo.pdf',
       'linha-profissional.pdf',

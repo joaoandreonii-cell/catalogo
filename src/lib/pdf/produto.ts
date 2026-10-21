@@ -3,6 +3,7 @@ import type { Conteudo, Eixo, ItemFicha, Produto } from '../conteudo/esquemas';
 import { chaveCelula } from '../grade/celulas';
 import { medidasDaGrade, type LinhaMedida } from '../grade/medidas';
 import { faixaReferencias } from '../grade/resumo';
+import { ID_SORTIDAS } from '../grade/sortidas';
 import { visaoDaGrade, type EixoVisao } from '../grade/visao';
 import { LIMITE_FICHA_MEIA_PAGINA, usaPaginaInteira } from './paginacao';
 
@@ -45,8 +46,11 @@ function emBlocos<T>(itens: T[], porBloco: number): T[][] {
   return blocos;
 }
 
+/** O eixo como o PDF o desenha. As Sortidas da grade de pedido não viram amostra de cor. */
 function eixoPdf(eixo: EixoVisao | null): EixoPdf | null {
-  return eixo ? { nome: eixo.nome, tipo: eixo.tipo, valores: eixo.valores.map((v) => ({ rotulo: v.rotulo, hex: v.hex })) } : null;
+  if (!eixo) return null;
+  const valores = eixo.valores.filter((v) => v.id !== ID_SORTIDAS);
+  return { nome: eixo.nome, tipo: eixo.tipo, valores: valores.map((v) => ({ rotulo: v.rotulo, hex: v.hex })) };
 }
 
 function tabelaDeMedidas(produto: Produto, c: Conteudo, paginaInteira: boolean): TabelaMedidasPdf | null {

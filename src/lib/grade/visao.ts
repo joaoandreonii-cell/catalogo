@@ -1,6 +1,7 @@
 import type { Cor, Eixo, Foto, Grade, Produto } from '../conteudo/esquemas';
 import { chavesValidas } from './celulas';
 import { rotuloValor } from './resumo';
+import { gradeComSortidas } from './sortidas';
 
 export type FormaGrade = 'sem-eixos' | 'um-eixo' | 'dois-eixos';
 /** `foto`: a foto ligada a esse valor do eixo principal (a primeira, se houver mais de uma), para a miniatura da grade. */
@@ -39,14 +40,15 @@ function eixoVisao(eixo: Eixo | null, cores: readonly Cor[], fotos: readonly Fot
   };
 }
 
-/** Grade de pedido (spec §8.5): forma, eixos com rótulos e as células que o lojista pode preencher. */
+/** Grade de pedido (spec §8.5): forma, eixos com rótulos (e as Sortidas no eixo de cor) e as células que o lojista pode preencher. */
 export function visaoDaGrade(produto: Produto, cores: readonly Cor[]): VisaoGrade {
+  const grade = gradeComSortidas(produto.grade);
   return {
     produtoId: produto.id,
     nome: produto.nome,
-    forma: formaDaGrade(produto.grade),
-    principal: eixoVisao(produto.grade.principal, cores, produto.fotos),
-    secundario: eixoVisao(produto.grade.secundario, cores),
-    celulas: chavesValidas(produto.grade),
+    forma: formaDaGrade(grade),
+    principal: eixoVisao(grade.principal, cores, produto.fotos),
+    secundario: eixoVisao(grade.secundario, cores),
+    celulas: chavesValidas(grade),
   };
 }

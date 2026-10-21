@@ -37,7 +37,7 @@ describe('gerarCatalogo', () => {
     });
   });
 
-  it('produto com grade: rótulos, refs das variações, nomes das cores e só as células válidas', () => {
+  it('produto com grade: rótulos, refs das variações, nomes das cores com as Sortidas e só as células válidas', () => {
     const coleira = gerarCatalogo(conteudoExemplo(), GERADO_EM).produtos[2];
     expect(coleira.ref).toBeNull();
     expect(coleira.faixaRef).toBe('REFS. 1593 · 1594 · 1595');
@@ -56,9 +56,10 @@ describe('gerarCatalogo', () => {
       valores: [
         { id: 'preto', rotulo: 'Preto', ref: null },
         { id: 'azul', rotulo: 'Azul', ref: null },
+        { id: 'sortidas', rotulo: 'Sortidas', ref: null },
       ],
     });
-    expect(coleira.celulas).toEqual(['n-02|preto', 'n-03|preto', 'n-03|azul', 'n-04|preto', 'n-04|azul']);
+    expect(coleira.celulas).toEqual(['n-02|preto', 'n-02|sortidas', 'n-03|preto', 'n-03|azul', 'n-03|sortidas', 'n-04|preto', 'n-04|azul', 'n-04|sortidas']);
   });
 
   it('não leva preço nem os marcadores internos de revisão', () => {

@@ -1,5 +1,6 @@
 import { chavesValidas } from '../grade/celulas';
 import { faixaReferencias, rotuloValor } from '../grade/resumo';
+import { gradeComSortidas } from '../grade/sortidas';
 import { obterCategoria, obterLinha, produtosAtivos } from './consultas';
 import type { Conteudo, Cor, Eixo, Produto } from './esquemas';
 
@@ -38,6 +39,8 @@ function eixoIndice(eixo: Eixo | null, cores: readonly Cor[]): EixoIndice | null
 
 function produtoIndice(c: Conteudo, p: Produto): ProdutoIndice {
   const capa = p.fotos[0];
+  // As Sortidas valem no pedido: a reconciliação e a mensagem do WhatsApp leem os eixos e as células daqui.
+  const grade = gradeComSortidas(p.grade);
   return {
     id: p.id,
     nome: p.nome,
@@ -47,9 +50,9 @@ function produtoIndice(c: Conteudo, p: Produto): ProdutoIndice {
     faixaRef: faixaReferencias(p),
     foto: { arquivo: capa.arquivo, alt: capa.alt },
     ficha: p.ficha.map((item) => item.valor),
-    principal: eixoIndice(p.grade.principal, c.cores),
-    secundario: eixoIndice(p.grade.secundario, c.cores),
-    celulas: chavesValidas(p.grade),
+    principal: eixoIndice(grade.principal, c.cores),
+    secundario: eixoIndice(grade.secundario, c.cores),
+    celulas: chavesValidas(grade),
   };
 }
 

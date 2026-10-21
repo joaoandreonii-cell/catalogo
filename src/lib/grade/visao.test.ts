@@ -5,7 +5,7 @@ import { formaDaGrade, visaoDaGrade } from './visao';
 const { cores } = conteudoExemplo();
 
 describe('visaoDaGrade', () => {
-  it('dois eixos: rótulos, medidas, refs, hex das cores e só as células disponíveis', () => {
+  it('dois eixos: rótulos, medidas, refs, hex das cores, Sortidas no fim das cores e só as células disponíveis', () => {
     const visao = visaoDaGrade(produtoExemplo({ grade: gradeTamanhoCor() }), cores);
     expect(visao.produtoId).toBe('coleira-teste');
     expect(visao.nome).toBe('Coleira Teste');
@@ -25,9 +25,10 @@ describe('visaoDaGrade', () => {
       valores: [
         { id: 'preto', rotulo: 'Preto', medida: null, ref: null, hex: '#1B1B1B', foto: null },
         { id: 'azul', rotulo: 'Azul', medida: null, ref: null, hex: '#1447C4', foto: null },
+        { id: 'sortidas', rotulo: 'Sortidas', medida: null, ref: null, hex: null, foto: null },
       ],
     });
-    expect(visao.celulas).toEqual(['n-02|preto', 'n-03|preto', 'n-03|azul', 'n-04|preto', 'n-04|azul']);
+    expect(visao.celulas).toEqual(['n-02|preto', 'n-02|sortidas', 'n-03|preto', 'n-03|azul', 'n-03|sortidas', 'n-04|preto', 'n-04|azul', 'n-04|sortidas']);
   });
 
   it('um eixo e sem eixos', () => {
@@ -53,7 +54,7 @@ describe('visaoDaGrade', () => {
     ];
     const visao = visaoDaGrade(produtoExemplo({ grade: gradeTamanhoCor(), fotos }), cores);
     expect(visao.principal?.valores.map((v) => v.foto)).toEqual([null, 'coleira-teste-11111111.jpg', null]);
-    expect(visao.secundario?.valores.map((v) => v.foto)).toEqual([null, null]);
+    expect(visao.secundario?.valores.map((v) => v.foto)).toEqual([null, null, null]);
   });
 
   it('cor que não está na paleta fica sem hex e com o id como rótulo', () => {

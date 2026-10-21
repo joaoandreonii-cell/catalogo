@@ -33,10 +33,12 @@ describe('moverNaPlanilha', () => {
     expect(moverNaPlanilha(tresPorTres, 'c|y', 'cima')).toBe('a|y');
     expect(moverNaPlanilha(tresPorTres, 'b|x', 'direita')).toBe('b|z');
     expect(moverNaPlanilha(tresPorTres, 'b|z', 'esquerda')).toBe('b|x');
+    // Na coleira, à direita de "Nº 02, Preto" vem a indisponível e depois as Sortidas.
+    expect(moverNaPlanilha(pequena, 'n-02|preto', 'direita')).toBe('n-02|sortidas');
   });
 
   it('para na borda, mesmo quando só há células indisponíveis até ela', () => {
-    expect(moverNaPlanilha(pequena, 'n-02|preto', 'direita')).toBeNull();
+    expect(moverNaPlanilha(pequena, 'n-04|sortidas', 'direita')).toBeNull();
     expect(moverNaPlanilha(pequena, 'n-03|azul', 'cima')).toBeNull();
     expect(moverNaPlanilha(pequena, 'n-04|preto', 'baixo')).toBeNull();
     expect(moverNaPlanilha(pequena, 'n-02|preto', 'esquerda')).toBeNull();

@@ -1,7 +1,8 @@
 import type { Cor, Eixo, Grade, Produto, ValorEixo } from '../conteudo/esquemas';
+import { ID_SORTIDAS, ROTULO_SORTIDAS } from './sortidas';
 
 export function rotuloValor(eixo: Eixo, valor: ValorEixo, cores: readonly Cor[]): string {
-  if (eixo.tipo === 'cor') return cores.find((c) => c.id === valor.id)?.nome ?? valor.id;
+  if (eixo.tipo === 'cor') return valor.id === ID_SORTIDAS ? ROTULO_SORTIDAS : (cores.find((c) => c.id === valor.id)?.nome ?? valor.id);
   return valor.rotulo ?? valor.id;
 }
 

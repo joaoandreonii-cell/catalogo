@@ -5,6 +5,7 @@ import { chaveCelula } from '@/lib/grade/celulas';
 import { moverNaPlanilha, type Direcao } from '@/lib/grade/navegacao';
 import { definirQuantidade, lerQuantidade, totalDaColuna, totalDaLinha, totalDe, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
+import { Amostra } from './Amostra';
 import { Miniatura } from './Miniatura';
 import { selecionarAoFocar } from './selecionar';
 
@@ -74,7 +75,7 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
             {secundario.valores.map((s) => (
               <th key={s.id} scope="col" className="px-1 py-2 font-normal">
                 <span className="flex flex-col items-center gap-1">
-                  {s.hex && <span aria-hidden="true" className="size-3.5 ring-1 ring-black/15" style={{ backgroundColor: s.hex }} />}
+                  <Amostra valor={s} eixo={secundario} className="size-3.5" />
                   {s.rotulo}
                 </span>
               </th>

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { chaveCelula } from '@/lib/grade/celulas';
 import { definirQuantidade, totalDaColuna, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
+import { Amostra } from './Amostra';
 import { ControleQuantidade } from './ControleQuantidade';
 import { Miniatura } from './Miniatura';
 
@@ -43,7 +44,7 @@ export function SanfonaGrade({ visao, quantidades, refDestacada, aoMudar }: Prop
                 onClick={() => setEscolhida(estaAberta ? null : s.id)}
                 className="flex min-h-12 w-full items-center gap-3 px-3 text-left"
               >
-                {s.hex && <span aria-hidden="true" className="size-4 shrink-0 ring-1 ring-black/15" style={{ backgroundColor: s.hex }} />}
+                <Amostra valor={s} eixo={secundario} className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1 text-sm font-bold uppercase text-marinho [font-stretch:80%]">{s.rotulo}</span>
                 <span className={`font-mono text-xs uppercase ${total > 0 ? 'font-semibold text-caramelo-acao' : 'text-cinza'}`}>
                   {total > 0 ? `${total} un.` : '—'}
