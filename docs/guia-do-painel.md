@@ -32,7 +32,9 @@ Clique em **Novo produto**, escreva o nome e escolha a linha e a categoria.
 
 ![A janela de produto novo, com nome, linha e categoria](guia-do-painel/03-novo-produto.png)
 
-Depois, preencha os dados básicos. O **resumo** aparece nos cartões do site e no PDF (até 180 caracteres); a **descrição** aparece na página do produto (deixe uma linha em branco entre os parágrafos). A descrição é **obrigatória**: sem ela o produto não pode ser publicado. O resumo pode ficar em branco.
+Depois, preencha os dados básicos. O **resumo** aparece nos cartões do site e no PDF (até 180 caracteres); a **descrição** aparece na página do produto. A descrição é **obrigatória**: sem ela o produto não pode ser publicado. O resumo pode ficar em branco.
+
+Na descrição, deixe uma linha em branco entre os parágrafos e use os botões para formatar: selecione o texto e clique em **B** (negrito), **I** (itálico), **Subtítulo** (a linha vira um título, como "Cuidados") ou **Lista** (cada linha vira um item). Clique de novo para tirar. Logo abaixo da caixa, **Como vai ficar no site** mostra o resultado. Os botões só escrevem marcas no texto (`**negrito**`, `*itálico*`, `## ` no começo do subtítulo e `- ` no começo de cada item da lista), e dá para escrevê-las à mão também.
 
 ![A seção Básico do editor, com nome, linha, categoria, REF, resumo e descrição](guia-do-painel/04-dados-basicos.png)
 
@@ -48,6 +50,7 @@ Clique em **Escolher fotos** (ou, no celular, **Tirar foto**). O painel diminui 
 - O **texto alternativo** descreve a foto para quem não consegue vê-la. É obrigatório.
 - Fotos de até 25 MB. Foto do iPhone em HEIC que o navegador não abre: exporte como JPG e envie de novo.
 - Uma foto nova fica marcada como "Nova, ainda não publicada" até você publicar. Logo depois de publicar, ela aparece como "Processando" por alguns minutos, e volta sozinha quando aparece **No ar ✓**.
+- Num produto com grade, cada foto tem **A foto 1 mostra**: escolha a variante que a foto mostra (por exemplo, *Couro*). O site escreve o nome e a REF da variante na foto, mostra a miniatura dela na linha da grade e vai para essa foto quando o lojista mexe na quantidade da variante. **O produto todo** é a foto que vale para todas. Se o valor sair da grade, a foto volta a ser do produto todo.
 
 ## 5. Pontos de anatomia
 
@@ -70,9 +73,11 @@ A grade é a tabela que o lojista preenche com as quantidades.
 ![A grade com um eixo "Tamanho" e os valores P, M e G](guia-do-painel/08-grade.png)
 
 1. **Forma:** *Sem variação* (o lojista só escolhe a quantidade), *Um eixo* (por exemplo, só os tamanhos) ou *Dois eixos* (por exemplo, tamanho × cor).
-2. **Eixo principal:** dê o nome (por exemplo, "Tamanho") e crie os valores. **Colar lista** cria vários de uma vez: escreva "P, M, G" e clique em **Criar valores da lista**. Cada valor pode ter medida e REF própria.
+2. **Eixo principal:** dê o nome (por exemplo, "Tamanho") e crie os valores. **Colar lista** cria vários de uma vez: escreva "P, M, G" e clique em **Criar valores da lista**. Cada valor pode ter medida e REF própria. É assim também com as variantes de um mesmo produto, como a cinta dos cintos: eixo "Cinta", com os valores Polipropileno e Couro, cada um com a sua REF.
 3. **Eixo secundário:** quando é de cor, marque as cores da paleta.
 4. **Combinações que não existem:** clique numa combinação para dizer que ela não é fabricada (por exemplo, Nº 02 em lilás).
+
+Em todo produto com duas cores ou mais, o site põe sozinho a opção **Sortidas** no fim das cores, para o lojista pedir sem escolher a cor (no WhatsApp chega "Nº 05 (Ref. 1596): Preto 10 · Sortidas 20"). Ela não aparece aqui no painel e não precisa ser cadastrada.
 
 ## 8. Ver como vai ficar
 
@@ -125,7 +130,7 @@ As duas pedem confirmação e só funcionam sem rascunho pendente: publique ou d
 ## 11. Linhas, cores e configurações
 
 - **Linhas e categorias:** o texto de abertura e a foto de cada linha, a ordem e as categorias. Uma categoria só sai quando está vazia.
-- **Cores:** a paleta das grades. Uma cor em uso não sai: a tela mostra onde ela está.
+- **Cores:** a paleta das grades. Uma cor em uso não sai: a tela mostra onde ela está. O nome **Sortidas** é reservado: o site já oferece as sortidas sozinho.
 - **Configurações:** o **WhatsApp que recebe os pedidos**, telefone, e-mail, endereço, redes sociais (Instagram e Facebook podem ficar vazios: o que estiver vazio não aparece), o slogan (no rodapé do site e na contracapa do PDF), os textos da página inicial e o produto em destaque.
 
 ## 12. Se aparecer um conflito

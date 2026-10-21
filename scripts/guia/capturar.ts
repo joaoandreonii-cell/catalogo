@@ -82,7 +82,7 @@ try {
 
   // Dados básicos
   await pagina.getByLabel('Resumo (aparece nos cartões e no PDF)').fill('Guia de couro com costura dupla nas pontas.');
-  await pagina.getByLabel(/^Descrição/).fill('Guia de couro para cães de porte médio.\n\nCostura dupla e argola de metal.');
+  await pagina.getByLabel(/^Descrição/).fill('Guia de couro para cães de porte médio.\n\n## Detalhes\n- Costura **dupla** nas pontas\n- Argola de metal');
   await salvar('04-dados-basicos', pagina.getByRole('region', { name: 'Básico' }));
 
   // Fotos

@@ -23,7 +23,7 @@ src/componentes/    telas (vitrine, grade, pedido, painel)
 src/lib/            regras sem tela: conteúdo, grade, pedido, PDF, painel e a API (src/lib/api roda nos Workers)
 functions/api/      as Pages Functions: um arquivo por rota, que chama src/lib/api
 scripts/            build (validar, imagens, PDFs, índices), servidores locais, conferência e capturas do guia
-scripts/fixtures/   a cópia fixa do conteúdo inicial, gabarito dos testes
+scripts/fixtures/   a cópia fixa do conteúdo inicial (com os cintos já mesclados, fase 7b), gabarito dos testes
 e2e/                testes ponta a ponta (Playwright)
 docs/               spec, planos, operação e guia do painel
 ```
