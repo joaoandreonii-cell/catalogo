@@ -12,7 +12,7 @@ type Achado = ResultadoBusca & { peso: number; ordem: number };
 const LIMITE_PADRAO = 12;
 
 /**
- * Busca no índice público (spec §8.6). Nome, categoria, linha e valores da ficha casam por trecho;
+ * Busca no índice público (spec §8.6). Nome, categoria, linha, valores da ficha e nomes das variantes casam por trecho;
  * referências casam pelo começo. Uma referência de variação vira resultado da própria variação.
  */
 export function buscar(produtos: readonly ProdutoIndice[], consulta: string, limite = LIMITE_PADRAO): ResultadoBusca[] {
@@ -21,7 +21,9 @@ export function buscar(produtos: readonly ProdutoIndice[], consulta: string, lim
   const achados: Achado[] = [];
 
   produtos.forEach((produto, ordem) => {
-    const texto = normalizar([produto.nome, produto.categoria.nome, produto.linha.nome, ...produto.ficha].join(' '));
+    // Os nomes das variantes (a cinta de um cinto) são o que o cartão mostra: quem os procura tem de achar o produto.
+    const nomesDasVariantes = produto.principal?.tipo === 'texto' ? produto.principal.valores.map((v) => v.rotulo) : [];
+    const texto = normalizar([produto.nome, produto.categoria.nome, produto.linha.nome, ...produto.ficha, ...nomesDasVariantes].join(' '));
     const refGeral = produto.ref ? normalizar(produto.ref) : null;
     const casaNoProduto = (t: string) => texto.includes(t) || (refGeral?.startsWith(t) ?? false);
 

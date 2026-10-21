@@ -29,6 +29,30 @@ describe('buscar', () => {
     expect(hrefs('cromo')).toEqual(['/p/cinto-teste']);
   });
 
+  it('acha pelo nome de uma variante do eixo principal (o que o cartão mostra: "Cinta: Polipropileno · Couro")', () => {
+    const c = conteudoExemplo();
+    c.produtos[0] = {
+      ...c.produtos[0],
+      ref: null,
+      grade: {
+        principal: {
+          nome: 'Cinta',
+          tipo: 'texto',
+          valores: [
+            { id: 'polipropileno-com-fecho-cor-pinhao', rotulo: 'Polipropileno com fecho, cor pinhão', ref: '1549' },
+            { id: 'couro', rotulo: 'Couro', ref: '1548' },
+          ],
+        },
+        secundario: null,
+        indisponiveis: [],
+      },
+    };
+    const produtos = gerarCatalogo(c, '2026-10-01T12:00:00.000Z').produtos;
+    expect(buscar(produtos, 'PINHÃO').map((r) => r.href)).toEqual(['/p/cinto-teste']);
+    expect(buscar(produtos, 'fecho cor').map((r) => r.href)).toEqual(['/p/cinto-teste']);
+    expect(buscar(produtos, 'polipropileno cinto').map((r) => r.href)).toEqual(['/p/cinto-teste']);
+  });
+
   it('põe quem casa pelo nome antes de quem casa só pela ficha', () => {
     expect(hrefs('bainha')).toEqual(['/p/bainha-teste', '/p/cinto-teste']);
   });
