@@ -22,6 +22,20 @@ describe('lerTrechos', () => {
     expect(lerTrechos('***Atenção***')).toEqual([{ texto: 'Atenção', negrito: true, italico: true }]);
   });
 
+  it('negrito dentro do itálico (o que os botões I e B geram nessa ordem) não deixa asterisco solto', () => {
+    expect(lerTrechos('*só couro **atanado** e cromo*')).toEqual([
+      { texto: 'só couro ', italico: true },
+      { texto: 'atanado', negrito: true, italico: true },
+      { texto: ' e cromo', italico: true },
+    ]);
+    expect(lerTrechos('Veja: *muito **forte***, de verdade')).toEqual([
+      { texto: 'Veja: ' },
+      { texto: 'muito ', italico: true },
+      { texto: 'forte', negrito: true, italico: true },
+      { texto: ', de verdade' },
+    ]);
+  });
+
   it('marca sem par, ou asterisco solto entre espaços, fica como está', () => {
     expect(lerTrechos('**sem fechar')).toEqual([{ texto: '**sem fechar' }]);
     expect(lerTrechos('5 * 3 * 2')).toEqual([{ texto: '5 * 3 * 2' }]);

@@ -14,8 +14,11 @@ export const MARCA_ITEM = '- ';
 
 type Estilo = Omit<Trecho, 'texto'>;
 
-/** ***os dois***, **negrito** e *itálico* (o itálico não começa nem termina em espaço: "5 * 3" fica como está). */
-const MARCAS = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|\*(?=\S)(.+?)(?<=\S)\*/g;
+/**
+ * ***os dois***, **negrito** e *itálico* (o itálico não começa nem termina em espaço: "5 * 3" fica como está). O itálico
+ * aceita **negrito** dentro: é o que os botões I e B geram quando o B vem depois.
+ */
+const MARCAS = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|\*(?=\S)((?:\*\*(?=\S).+?(?<=\S)\*\*|[^*])+?)(?<=\S)\*/g;
 
 /** Os trechos de uma linha, com o estilo de cada um. Marca sem par fica como texto. */
 export function lerTrechos(texto: string, estilo: Estilo = {}): Trecho[] {
@@ -25,7 +28,7 @@ export function lerTrechos(texto: string, estilo: Estilo = {}): Trecho[] {
     if (marca.index > depois) trechos.push({ texto: texto.slice(depois, marca.index), ...estilo });
     if (marca[1] !== undefined) trechos.push(...lerTrechos(marca[1], { ...estilo, negrito: true, italico: true }));
     else if (marca[2] !== undefined) trechos.push(...lerTrechos(marca[2], { ...estilo, negrito: true }));
-    else trechos.push({ texto: marca[3], ...estilo, italico: true });
+    else trechos.push(...lerTrechos(marca[3], { ...estilo, italico: true }));
     depois = marca.index + marca[0].length;
   }
   if (depois < texto.length) trechos.push({ texto: texto.slice(depois), ...estilo });
