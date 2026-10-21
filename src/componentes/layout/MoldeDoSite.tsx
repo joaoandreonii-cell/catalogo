@@ -17,7 +17,7 @@ export function MoldeDoSite({ children }: { children: ReactNode }) {
       >
         Pular para o conteúdo
       </a>
-      <Cabecalho linhas={linhasVisiveis(conteudo)} />
+      <Cabecalho linhas={linhasVisiveis(conteudo)} nomeDaLoja={conteudo.config.loja.nome} />
       <AvisoPedido />
       <main id="conteudo">{children}</main>
       <Rodape config={conteudo.config} pdfs={lerPdfsPublicados()} />

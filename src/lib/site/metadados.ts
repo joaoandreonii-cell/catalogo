@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
+import type { Config } from '../conteudo/esquemas';
 import { urlOg } from '../imagens/variantes';
 
-export const NOME_SITE = 'Real Acessórios';
-export const TITULO_PADRAO = 'Real Acessórios | Catálogo de atacado';
-export const DESCRICAO_PADRAO =
-  'Catálogo de atacado da Real Acessórios: cintos profissionais, bainhas e coleiras em couro, fabricados em Capinzal/SC desde 1988.';
+/** Os textos do site que levam o nome da loja. Saem de Configurações: trocar o nome no painel troca todos. */
+export type TextosDoSite = { nome: string; tituloPadrao: string; descricaoPadrao: string };
+
+export function textosDoSite({ loja }: Config): TextosDoSite {
+  return {
+    nome: loja.nome,
+    tituloPadrao: `${loja.nome} | Catálogo de atacado`,
+    descricaoPadrao: `Catálogo de atacado da ${loja.nome}: cintos profissionais, bainhas e coleiras em couro, fabricados em Capinzal/SC desde ${loja.fundacao}.`,
+  };
+}
 
 export type ImagemOg = { url: string; largura: number; altura: number; alt: string };
 
@@ -20,7 +27,7 @@ type Pagina = { titulo?: string; descricao: string; caminho: string; imagem: Ima
  * Metadados de uma página (spec §8.8). O Open Graph de uma página substitui o do layout inteiro, por
  * isso cada página monta o seu completo. As URLs relativas viram absolutas pelo `metadataBase`.
  */
-export function metadadosDaPagina({ titulo, descricao, caminho, imagem }: Pagina): Metadata {
+export function metadadosDaPagina({ titulo, descricao, caminho, imagem }: Pagina, textos: TextosDoSite): Metadata {
   return {
     ...(titulo ? { title: titulo } : {}),
     description: descricao,
@@ -28,9 +35,9 @@ export function metadadosDaPagina({ titulo, descricao, caminho, imagem }: Pagina
     openGraph: {
       type: 'website',
       locale: 'pt_BR',
-      siteName: NOME_SITE,
+      siteName: textos.nome,
       url: caminho,
-      title: titulo ?? TITULO_PADRAO,
+      title: titulo ?? textos.tituloPadrao,
       description: descricao,
       images: imagem ? [{ url: imagem.url, width: imagem.largura, height: imagem.altura, alt: imagem.alt }] : [],
     },

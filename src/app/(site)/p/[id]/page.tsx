@@ -22,7 +22,7 @@ import type { Conteudo, Produto } from '@/lib/conteudo/esquemas';
 import { medidasDaGrade } from '@/lib/grade/medidas';
 import { faixaReferencias } from '@/lib/grade/resumo';
 import { dimensoesDe, lerDimensoes } from '@/lib/imagens/dimensoes';
-import { imagemOg, metadadosDaPagina } from '@/lib/site/metadados';
+import { imagemOg, metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
 import { paragrafos } from '@/lib/texto/paragrafos';
 
 type Props = { params: Promise<{ id: string }> };
@@ -40,15 +40,19 @@ function produtoAtivo(conteudo: Conteudo, id: string): Produto | undefined {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const produto = produtoAtivo(obterConteudo(), id);
+  const conteudo = obterConteudo();
+  const produto = produtoAtivo(conteudo, id);
   if (!produto) return {};
   const capa = produto.fotos[0];
-  return metadadosDaPagina({
-    titulo: produto.nome,
-    descricao: resumoTexto(produto),
-    caminho: `/p/${produto.id}`,
-    imagem: imagemOg(capa, dimensoesDe(capa.arquivo)),
-  });
+  return metadadosDaPagina(
+    {
+      titulo: produto.nome,
+      descricao: resumoTexto(produto),
+      caminho: `/p/${produto.id}`,
+      imagem: imagemOg(capa, dimensoesDe(capa.arquivo)),
+    },
+    textosDoSite(conteudo.config),
+  );
 }
 
 export default async function PaginaProduto({ params }: Props) {

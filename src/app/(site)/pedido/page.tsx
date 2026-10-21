@@ -2,18 +2,24 @@ import type { Metadata } from 'next';
 import { PaginaPedido } from '@/componentes/pedido/PaginaPedido';
 import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis } from '@/lib/conteudo/consultas';
-import { metadadosDaPagina } from '@/lib/site/metadados';
+import { metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
 
-export const metadata: Metadata = {
-  ...metadadosDaPagina({
-    titulo: 'Pedido',
-    descricao: 'Revise o pedido de atacado e envie pelo WhatsApp da Real Acessórios.',
-    caminho: '/pedido',
-    imagem: null,
-  }),
-  // Página pessoal de cada lojista: não vai para o sitemap nem para a busca do Google.
-  robots: { index: false, follow: true },
-};
+export function generateMetadata(): Metadata {
+  const textos = textosDoSite(obterConteudo().config);
+  return {
+    ...metadadosDaPagina(
+      {
+        titulo: 'Pedido',
+        descricao: `Revise o pedido de atacado e envie pelo WhatsApp da ${textos.nome}.`,
+        caminho: '/pedido',
+        imagem: null,
+      },
+      textos,
+    ),
+    // Página pessoal de cada lojista: não vai para o sitemap nem para a busca do Google.
+    robots: { index: false, follow: true },
+  };
+}
 
 export default function Pedido() {
   const conteudo = obterConteudo();

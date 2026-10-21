@@ -7,16 +7,20 @@ import { linhasVisiveis, obterProduto, produtosDaLinha } from '@/lib/conteudo/co
 import { faixaReferencias } from '@/lib/grade/resumo';
 import { dimensoesDe } from '@/lib/imagens/dimensoes';
 import { lerPdfsPublicados } from '@/lib/pdf/publicados';
-import { DESCRICAO_PADRAO, imagemOg, metadadosDaPagina } from '@/lib/site/metadados';
+import { imagemOg, metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
 
 export async function generateMetadata(): Promise<Metadata> {
   const conteudo = obterConteudo();
+  const textos = textosDoSite(conteudo.config);
   const capa = obterProduto(conteudo, conteudo.config.catalogo.destaqueInicio)?.fotos[0];
-  return metadadosDaPagina({
-    descricao: DESCRICAO_PADRAO,
-    caminho: '/',
-    imagem: capa ? imagemOg(capa, dimensoesDe(capa.arquivo)) : null,
-  });
+  return metadadosDaPagina(
+    {
+      descricao: textos.descricaoPadrao,
+      caminho: '/',
+      imagem: capa ? imagemOg(capa, dimensoesDe(capa.arquivo)) : null,
+    },
+    textos,
+  );
 }
 
 export default function Inicio() {

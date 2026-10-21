@@ -30,11 +30,11 @@ function ItensLinhas({ linhas, vertical = false }: { linhas: LinhaVisivel[]; ver
   );
 }
 
-export function Cabecalho({ linhas }: { linhas: LinhaVisivel[] }) {
+export function Cabecalho({ linhas, nomeDaLoja }: { linhas: LinhaVisivel[]; nomeDaLoja: string }) {
   return (
     <header className="sticky top-0 z-40 bg-marinho text-papel">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 md:gap-8">
-        <Link href="/" aria-label="Real Acessórios, página inicial" className="shrink-0">
+        <Link href="/" aria-label={`${nomeDaLoja}, página inicial`} className="shrink-0">
           <Logo variante="clara" className="h-11 w-auto sm:h-12" />
         </Link>
         <nav aria-label="Linhas de produtos" className="hidden md:block">

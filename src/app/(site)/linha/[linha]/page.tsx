@@ -5,7 +5,7 @@ import { GradeFiltravel } from '@/componentes/vitrine/GradeFiltravel';
 import { obterConteudo } from '@/lib/conteudo/carregar';
 import { categoriasDaLinha, fotoDaLinha, linhasVisiveis, obterLinha, produtosDaLinha } from '@/lib/conteudo/consultas';
 import { dimensoesDe } from '@/lib/imagens/dimensoes';
-import { DESCRICAO_PADRAO, imagemOg, metadadosDaPagina } from '@/lib/site/metadados';
+import { imagemOg, metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
 import { contagem } from '@/lib/texto/plural';
 
 type Props = { params: Promise<{ linha: string }> };
@@ -24,12 +24,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const linha = obterLinha(conteudo, id);
   if (!linha) return {};
   const foto = fotoDaLinha(conteudo, id);
-  return metadadosDaPagina({
-    titulo: linha.nome,
-    descricao: linha.abertura || DESCRICAO_PADRAO,
-    caminho: `/linha/${id}`,
-    imagem: foto ? imagemOg(foto, dimensoesDe(foto.arquivo)) : null,
-  });
+  const textos = textosDoSite(conteudo.config);
+  return metadadosDaPagina(
+    {
+      titulo: linha.nome,
+      descricao: linha.abertura || textos.descricaoPadrao,
+      caminho: `/linha/${id}`,
+      imagem: foto ? imagemOg(foto, dimensoesDe(foto.arquivo)) : null,
+    },
+    textos,
+  );
 }
 
 export default async function PaginaLinha({ params }: Props) {
