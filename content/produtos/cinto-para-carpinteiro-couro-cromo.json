@@ -1,0 +1,88 @@
+{
+  "id": "cinto-para-carpinteiro-couro-cromo",
+  "nome": "Cinto para Carpinteiro em Couro Cromo",
+  "linha": "profissional",
+  "categoria": "cintos-carpinteiro",
+  "ordem": 10,
+  "ativo": true,
+  "ref": null,
+  "resumo": "Cinto profissional com 3 compartimentos reforçados em couro cromo e cinta de polipropileno com fivela de metal.",
+  "descricao": "Cinto para uso profissional desenvolvido para atender às exigências da construção civil\n\nComposto por 3 compartimentos em couro cromo de alta qualidade, ideal para acomodar os principais utensílios utilizados em serviços de carpintaria. Com compartimentos reforçados, o cinto mantém suas ferramentas organizadas e sempre à mão durante o trabalho. O porta-pregos, por exemplo, suporta mais de 1 kg, garantindo praticidade e eficiência no canteiro de obras.\n\nAcompanha cinta em polipropileno com fivela de metal, com aproximadamente 2 mm de espessura, 40 mm de largura e 1,2 m de comprimento\n\n## Cuidados com o produto\n\nA limpeza deve ser feita com pano levemente umedecido. Para reidratar o couro, recomenda-se a aplicação de ceras específicas, como pasta para calçados, óleos ou produtos similares. Armazene em local seco e arejado para maior durabilidade",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Cromo"
+    },
+    {
+      "rotulo": "Compartimentos",
+      "valor": "3"
+    },
+    {
+      "rotulo": "Porta-pregos",
+      "valor": "Suporta mais de 1 kg"
+    },
+    {
+      "rotulo": "Medidas da cinta",
+      "valor": "~2 mm × 40 mm × 1,2 m (espessura × largura × comprimento)"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "cinto-para-carpinteiro-couro-cromo-e-polipropileno-cb435030.jpg",
+      "alt": "Cinto para Carpinteiro em Couro Cromo com Cinta de Polipropileno Reforçado",
+      "pontos": [
+        {
+          "x": 23,
+          "y": 61.9,
+          "texto": "Porta-martelo e esquadro"
+        },
+        {
+          "x": 43.1,
+          "y": 56.4,
+          "texto": "Porta-trena e lápis"
+        },
+        {
+          "x": 58.7,
+          "y": 40.4,
+          "texto": "Cinta de polipropileno reforçado"
+        },
+        {
+          "x": 79.1,
+          "y": 61.9,
+          "texto": "Porta-pregos"
+        }
+      ],
+      "variante": "polipropileno"
+    },
+    {
+      "arquivo": "cinto-para-carpinteiro-rebitado-em-couro-vermelho-escuro-63d2924a.jpg",
+      "alt": "Cinto para Carpinteiro Rebitado em Couro Vermelho",
+      "pontos": [],
+      "variante": "couro"
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Cinta",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "polipropileno",
+          "rotulo": "Polipropileno",
+          "ref": "1727"
+        },
+        {
+          "id": "couro",
+          "rotulo": "Couro",
+          "ref": "1690"
+        }
+      ]
+    },
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "ficha"
+  ]
+}

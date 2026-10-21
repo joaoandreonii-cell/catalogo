@@ -1,0 +1,67 @@
+{
+  "id": "cinto-para-carpinteiro-couro-atanado",
+  "nome": "Cinto para Carpinteiro em Couro Atanado",
+  "linha": "profissional",
+  "categoria": "cintos-carpinteiro",
+  "ordem": 20,
+  "ativo": true,
+  "ref": null,
+  "resumo": "Cinto para Carpinteiro",
+  "descricao": "Cinto para uso profissional desenvolvido para atender às exigências da construção civil\n\nComposto por 3 compartimento em couro atanado de alta qualidade, ideal para acomodar os principais utensílios utilizados em serviços de carpintaria. Os compartimentos são reforçados, o cinto mantém suas ferramentas organizadas e sempre à mão durante o trabalho. O porta-pregos, por exemplo, suporta mais de 1 kg, garantindo praticidade e eficiência no canteiro de obras.\n\nAcompanha cinta em polipropileno com fivela de metal, com aproximadamente 2 mm de espessura, 40 mm de largura e 1,2 m de comprimento.\n\n## Cuidados com o produto\n\nA limpeza deve ser feita com pano levemente umedecido. Para reidratar o couro, recomenda-se a aplicação de ceras específicas, como pasta para calçados, óleos ou produtos similares. Armazene em local seco e arejado para maior durabilidade",
+  "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Atanado"
+    },
+    {
+      "rotulo": "Compartimentos",
+      "valor": "3, reforçados"
+    },
+    {
+      "rotulo": "Porta-pregos",
+      "valor": "Suporta mais de 1 kg"
+    },
+    {
+      "rotulo": "Medidas da cinta",
+      "valor": "~2 mm × 40 mm × 1,2 m (espessura × largura × comprimento)"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "cinto-para-carpinteiro-couro-e-polipropileno-ee4518e3.jpg",
+      "alt": "Cinto para Carpinteiro em Couro Atanado com Cinta de Polipropileno Reforçado",
+      "pontos": [],
+      "variante": "polipropileno"
+    },
+    {
+      "arquivo": "cinto-para-carpinteiro-rebitado-couro-cromo-e-polipropileno-dc98f3d0.jpg",
+      "alt": "Cinto para Carpinteiro com Cinta de Couro - Atanado",
+      "pontos": [],
+      "variante": "couro"
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Cinta",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "polipropileno",
+          "rotulo": "Polipropileno",
+          "ref": "105"
+        },
+        {
+          "id": "couro",
+          "rotulo": "Couro",
+          "ref": "1547"
+        }
+      ]
+    },
+    "secundario": null,
+    "indisponiveis": []
+  },
+  "pdfPaginaInteira": false,
+  "revisar": [
+    "ficha"
+  ]
+}
