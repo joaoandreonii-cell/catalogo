@@ -42,8 +42,10 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, inicial =
   useEffect(
     () =>
       ouvirVariante((valorId) => {
+        // Quem já está numa foto dessa variante (a 2ª ou a 3ª dela) fica onde está.
+        if (variantes[atual]?.id === valorId) return;
         const i = variantes.findIndex((v) => v?.id === valorId);
-        if (i >= 0 && i !== atual) trocarFoto(i);
+        if (i >= 0) trocarFoto(i);
       }),
     [variantes, atual],
   );

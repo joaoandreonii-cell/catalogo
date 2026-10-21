@@ -81,12 +81,27 @@ describe('Galeria com variantes (spec da 7b, §3.1)', () => {
     expect(screen.queryByText(/· Ref\./)).toBeNull();
   });
 
+  it('a legenda da variante não intercepta o toque: um ponto de anatomia debaixo dela continua clicável', () => {
+    render(<Galeria fotos={[polipropileno, couro]} dimensoes={[QUADRADA, QUADRADA]} variantes={VARIANTES} />);
+    // O jsdom não faz o teste de toque de verdade: confere a classe que tira a legenda do caminho do dedo.
+    expect(screen.getByText('Polipropileno · Ref. 1727')).toHaveClass('pointer-events-none');
+  });
+
   it('a grade pede a foto de uma variante e a galeria vai para ela; variante sem foto não muda nada', () => {
     render(<Galeria fotos={[polipropileno, couro]} dimensoes={[QUADRADA, QUADRADA]} variantes={VARIANTES} />);
     act(() => mostrarFotoDaVariante('couro'));
     expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
     act(() => mostrarFotoDaVariante('fivela'));
     expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
+  });
+
+  it('com mais de uma foto na mesma variante, mexer nela não tira a pessoa da foto em que já está', () => {
+    const outraDoCouro: Foto = { arquivo: 'cinto-55555555.jpg', alt: 'Cinta de couro de perto', pontos: [], variante: 'couro' };
+    const variantes = [VARIANTES[0], VARIANTES[1], VARIANTES[1]];
+    render(<Galeria fotos={[polipropileno, couro, outraDoCouro]} dimensoes={[QUADRADA, QUADRADA, QUADRADA]} variantes={variantes} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 3 de 3: Couro' }));
+    act(() => mostrarFotoDaVariante('couro'));
+    expect(screen.getByAltText('Cinta de couro de perto')).toBeInTheDocument();
   });
 
   it('pode abrir numa foto que não é a primeira', () => {
