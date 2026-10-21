@@ -96,6 +96,15 @@ describe('PreVisualizacao — a página do produto (spec §8.4)', () => {
     expect(within(grade).getByLabelText('Cores: Preto, Azul ou sortidas')).toBeInTheDocument();
   });
 
+  it('a descrição sai formatada, como no site: subtítulo e lista', async () => {
+    await previa(produtoExemplo({ descricao: 'Couro **atanado**.\n\n## Cuidados\n- Limpe com pano úmido' }));
+    abrirPagina();
+    const pagina = screen.getByRole('article', { name: 'Página do produto' });
+    expect(within(pagina).getByRole('heading', { level: 4, name: 'Cuidados' })).toBeInTheDocument();
+    expect(within(pagina).getByText('Limpe com pano úmido').closest('li')).not.toBeNull();
+    expect(within(pagina).getByText('atanado').tagName).toBe('STRONG');
+  });
+
   it('os pontos de anatomia aparecem sobre a foto, com a legenda', async () => {
     const painel = await renderizarNoPainel(<div />);
     const conteudo = painel.central.obter().conteudo!;

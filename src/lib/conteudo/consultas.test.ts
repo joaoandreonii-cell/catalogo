@@ -82,6 +82,11 @@ describe('resumoTexto', () => {
     expect(resumoTexto(p)).toBe('Primeiro parágrafo.');
   });
 
+  it('sem resumo, a descrição formatada não leva as marcas: pula o subtítulo e tira negrito e itálico', () => {
+    const p = produtoExemplo({ resumo: '', descricao: '## Destaques\n**Couro** atanado de *ótima* qualidade.\n\n- Item' });
+    expect(resumoTexto(p)).toBe('Couro atanado de ótima qualidade.');
+  });
+
   it('corta parágrafo longo no limite de uma palavra e acrescenta reticências', () => {
     const p = produtoExemplo({ resumo: '', descricao: 'palavra '.repeat(40).trim() });
     const resumo = resumoTexto(p, 30);

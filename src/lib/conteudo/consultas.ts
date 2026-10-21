@@ -1,3 +1,4 @@
+import { primeiroParagrafo } from '../texto/descricao';
 import type { Categoria, Conteudo, Linha, Produto } from './esquemas';
 
 export type LinhaVisivel = { linha: Linha; numero: string; emBreve: boolean; quantidade: number };
@@ -51,10 +52,10 @@ export function categoriasDaLinha(c: Conteudo, linhaId: string): Categoria[] {
   return c.categorias.filter((cat) => cat.linha === linhaId && usadas.has(cat.id)).sort(porOrdem);
 }
 
-/** Resumo do produto (spec §6.2): o campo `resumo` ou o primeiro parágrafo truncado. */
+/** Resumo do produto (spec §6.2): o campo `resumo` ou o primeiro parágrafo truncado, sem as marcas da descrição formatada. */
 export function resumoTexto(p: Produto, limite = 180): string {
   if (p.resumo.trim()) return p.resumo.trim();
-  const primeiro = p.descricao.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim();
+  const primeiro = primeiroParagrafo(p.descricao).replace(/\s+/g, ' ').trim();
   if (primeiro.length <= limite) return primeiro;
   const corte = primeiro.slice(0, limite - 1);
   const ultimoEspaco = corte.lastIndexOf(' ');

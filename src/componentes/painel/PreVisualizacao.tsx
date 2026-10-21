@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Descricao } from '@/componentes/produto/Descricao';
 import { FichaTecnica } from '@/componentes/produto/FichaTecnica';
 import { LegendaDaVariante } from '@/componentes/produto/LegendaDaVariante';
 import { TabelaMedidas } from '@/componentes/produto/TabelaMedidas';
@@ -12,7 +13,6 @@ import type { Conteudo, Foto, Produto } from '@/lib/conteudo/esquemas';
 import { medidasDaGrade } from '@/lib/grade/medidas';
 import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
 import { variantesDasFotos, type VarianteDaFoto } from '@/lib/grade/variantes';
-import { paragrafos } from '@/lib/texto/paragrafos';
 import { BOTAO_SECUNDARIO, ROTULO } from './classes';
 import { useImagemQuebrada } from './useImagemQuebrada';
 import { useUrlDaFoto } from './useUrlDaFoto';
@@ -134,12 +134,8 @@ function Pagina({ produto, conteudo }: Props) {
       <div className="min-w-0">
         {faixa && <EtiquetaRef>{faixa}</EtiquetaRef>}
         <h3 className="texto-secao mt-3 text-3xl text-marinho [overflow-wrap:anywhere]">{produto.nome || 'Produto sem nome'}</h3>
-        <div className="mt-4 space-y-3 leading-relaxed text-tinta/85">
-          {paragrafos(produto.descricao).map((paragrafo, i) => (
-            <p key={i} className="whitespace-pre-line">
-              {paragrafo}
-            </p>
-          ))}
+        <div className="mt-4">
+          <Descricao texto={produto.descricao} nivelDoSubtitulo={4} />
         </div>
         <div className="mt-6 grid gap-6">
           <FichaTecnica itens={produto.ficha} />

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { Descricao } from '@/componentes/produto/Descricao';
 import { FichaTecnica } from '@/componentes/produto/FichaTecnica';
 import { Galeria } from '@/componentes/produto/Galeria';
 import { GaleriaComRef } from '@/componentes/produto/GaleriaComRef';
@@ -25,7 +26,6 @@ import { faixaReferencias } from '@/lib/grade/resumo';
 import { variantesDasFotos } from '@/lib/grade/variantes';
 import { dimensoesDe, lerDimensoes } from '@/lib/imagens/dimensoes';
 import { imagemOg, metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
-import { paragrafos } from '@/lib/texto/paragrafos';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -87,12 +87,8 @@ export default async function PaginaProduto({ params }: Props) {
           <h1 className="texto-secao mt-3 text-[clamp(1.875rem,4.5vw,3rem)] text-marinho [overflow-wrap:anywhere]">
             {produto.nome}
           </h1>
-          <div className="mt-5 space-y-3 leading-relaxed text-tinta/85">
-            {paragrafos(produto.descricao).map((paragrafo, i) => (
-              <p key={i} className="whitespace-pre-line">
-                {paragrafo}
-              </p>
-            ))}
+          <div className="mt-5">
+            <Descricao texto={produto.descricao} />
           </div>
           <div className="mt-8 grid gap-8">
             <FichaTecnica itens={produto.ficha} />
