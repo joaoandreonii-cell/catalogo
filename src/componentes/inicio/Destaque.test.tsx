@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { conteudoExemplo } from '@/lib/conteudo/exemplo';
-import { Destaque } from './Destaque';
+import { Destaque, GIF_VAZIO, MIDIA_DO_DESTAQUE } from './Destaque';
 
 const { produtos } = conteudoExemplo();
 const cinto = produtos.find((p) => p.id === 'cinto-teste')!;
@@ -14,13 +14,29 @@ describe('Destaque', () => {
     const img = screen.getByAltText('Cinto de teste');
     expect(img).toHaveAttribute('width', '1000');
     expect(img).toHaveAttribute('height', '800');
-    expect(img).toHaveAttribute('src', '/img/cinto-teste-11111111-1200.webp');
     expect(screen.getByRole('link', { name: 'Ver Cinto Teste' })).toHaveAttribute('href', '/p/cinto-teste');
     const ponto = screen.getByTestId('ponto-0');
     expect(ponto).toHaveTextContent('A');
     expect(ponto).toHaveStyle({ left: '50%', top: '50%' });
     expect(screen.getByRole('listitem')).toHaveTextContent('Porta-pregos');
     expect(screen.getByText('REF. 1727')).toBeInTheDocument();
+  });
+
+  it('só aparece no computador: abaixo de 1024 px a figura some e o <img> fica com o GIF vazio, sem baixar a foto', () => {
+    const { container } = render(<Destaque produto={cinto} dimensoes={{ largura: 1000, altura: 800 }} rotuloRef={null} />);
+    expect(container.querySelector('figure')).toHaveClass('hidden', 'lg:block');
+    expect(MIDIA_DO_DESTAQUE).toBe('(min-width: 1024px)');
+    const fonte = container.querySelector('picture > source');
+    expect(fonte).toHaveAttribute('media', MIDIA_DO_DESTAQUE);
+    expect(fonte).toHaveAttribute(
+      'srcset',
+      '/img/cinto-teste-11111111-400.webp 400w, /img/cinto-teste-11111111-800.webp 800w, /img/cinto-teste-11111111-1200.webp 1200w',
+    );
+    expect(fonte).toHaveAttribute('sizes', '50vw');
+    const img = screen.getByAltText('Cinto de teste');
+    expect(img).toHaveAttribute('src', GIF_VAZIO);
+    expect(img).not.toHaveAttribute('srcset');
+    expect(img).toHaveAttribute('fetchpriority', 'high');
   });
 
   it('não mostra legenda quando a foto não tem pontos', () => {

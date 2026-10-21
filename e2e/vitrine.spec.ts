@@ -8,13 +8,29 @@ async function semViolacoesGraves(page: Page) {
 }
 
 test.describe('início', () => {
-  test('mostra a abertura, o destaque e as duas linhas com 4 cartões cada', async ({ page }) => {
+  test('mostra a abertura e as duas linhas com 4 cartões cada', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/feito para o/i);
-    await expect(page.getByText('REF. 1727').first()).toBeVisible();
     await expect(page.getByRole('region', { name: /linha profissional/i }).getByRole('article')).toHaveCount(4);
     await expect(page.getByRole('region', { name: /linha pet/i }).getByRole('article')).toHaveCount(4);
     await semViolacoesGraves(page);
+  });
+
+  test('no computador, mostra o destaque com a foto, os pontos e a REF', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'o destaque é só do computador');
+    await page.goto('/');
+    const destaque = page.locator('figure').filter({ has: page.getByRole('link', { name: /^Ver (?!todos)/ }) });
+    await expect(destaque).toBeVisible();
+    await expect(destaque.getByText('REF. 1727')).toBeVisible();
+    await expect.poll(() => destaque.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/-\d+\.webp$/);
+  });
+
+  test('no celular, o destaque some e a foto dele nem é escolhida para baixar', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a foto some só abaixo de 1024 px');
+    await page.goto('/');
+    const destaque = page.locator('figure').filter({ has: page.getByRole('link', { name: /^Ver (?!todos)/, includeHidden: true }) });
+    await expect(destaque).toBeHidden();
+    await expect.poll(() => destaque.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/^data:image\/gif/);
   });
 
   test('no desktop, o menu numera as linhas e marca Pecuária como "em breve"', async ({ page, isMobile }) => {
