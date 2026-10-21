@@ -27,6 +27,7 @@ Nada aqui pede programação. Os comandos rodam na pasta do projeto, num termina
 - **Workers KV `LIMITES`:** conta as senhas erradas (5 em 15 minutos por endereço de internet).
 - **Cada publicação do painel é um commit**, que dispara um build. O painel mostra "No ar ✓" quando o site já tem a publicação (em geral de 3 a 5 minutos).
 - **Dois tipos de endereço.** O endereço principal, `https://<projeto>.pages.dev`, é o site de verdade e sempre mostra a publicação mais recente. Cada build também ganha um link com um número na frente (`https://<número>.<projeto>.pages.dev`): é um retrato daquela versão e nunca se atualiza. Use e divulgue só o endereço principal. O `/versao.json` de cada endereço diz de qual commit ele é.
+- **A marca.** O nome da loja (nos títulos das páginas, no rodapé, na mensagem do WhatsApp e nos PDFs), o e-mail, o telefone, o endereço, as redes sociais e o slogan vêm de **Configurações** no painel. Instagram, Facebook e slogan podem ficar vazios, e o que estiver vazio não aparece. O logo e os ícones do site saem do PDF do logo da loja, `assets/marca/logo-pacce.pdf`: para trocar o logo, substitua esse arquivo, rode `npm run logos` e faça commit do que mudar.
 
 ## 2. Primeira publicação: montar tudo do zero
 
@@ -94,7 +95,7 @@ O melhor é que as contas fiquem **em nome da loja**, para o catálogo não depe
 
 1. **Workers & Pages** → **Create application** → **Pages** → **Connect to Git**. Autorize o app do Cloudflare Pages na conta (ou organização) dona do repositório, só no repositório `catalogo`.
 2. Configure:
-   - **Project name:** por exemplo `realacessorios` (o site fica em `https://realacessorios.pages.dev`). Se o nome estiver ocupado, a Cloudflare sugere outro, com um sufixo (como `catalogo-3yn`): **anote o endereço final**, porque o `SITE_URL` tem de ser exatamente ele;
+   - **Project name:** por exemplo `pacce-catalogo` (o site fica em `https://pacce-catalogo.pages.dev`). Se o nome estiver ocupado, a Cloudflare sugere outro, com um sufixo (como `catalogo-3yn`): **anote o endereço final**, porque o `SITE_URL` tem de ser exatamente ele;
    - **Production branch:** `main`;
    - **Framework preset:** *None*;
    - **Build command:** `npm run build`;
@@ -233,11 +234,11 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
 
 ## 6. Ligar um domínio próprio
 
-1. No projeto: **Custom domains** → **Set up a custom domain** → por exemplo `catalogo.realacessoriosloja.com.br`.
+1. No projeto: **Custom domains** → **Set up a custom domain** → por exemplo `catalogo.pacce.com.br`.
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
-3. `npm run conferir -- https://catalogo.realacessoriosloja.com.br` tem de dar 12 de 12.
+3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 12 de 12.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
    - *If incoming requests match:* **URI Path** *equals* `/api/login`;

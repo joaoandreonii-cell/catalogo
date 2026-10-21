@@ -1,6 +1,6 @@
-# Catálogo Real Acessórios
+# Catálogo Pacce Coleiras
 
-Catálogo virtual de atacado da Real Acessórios: o lojista navega pelos produtos, monta o pedido com grade de tamanho × cor e o envia pelo WhatsApp da loja. A loja mantém o catálogo por um painel em `/admin`, e o build gera também os catálogos em PDF.
+Catálogo virtual de atacado da Pacce Coleiras: o lojista navega pelos produtos, monta o pedido com grade de tamanho × cor e o envia pelo WhatsApp da loja. A loja mantém o catálogo por um painel em `/admin`, e o build gera também os catálogos em PDF.
 
 - **Site:** 100% estático (Next.js com `output: 'export'`), publicado no Cloudflare Pages.
 - **Conteúdo:** arquivos JSON e fotos em `content/`, no próprio repositório. Cada publicação do painel é um commit.
@@ -66,7 +66,7 @@ Abra `http://127.0.0.1:4175/admin` e entre com essa senha. `PAINEL_CONTEUDO=scri
 | `npm run gerar-hash-senha` | gera o `ADMIN_SENHA_HASH` a partir da senha do painel ([Operação](docs/operacao.md#5-trocar-a-senha-do-painel)) |
 | `npm run conferir -- <url>` | confere o site publicado, só lendo (cabeçalhos, páginas, navegação, versão, PDF, API): 12 conferências |
 | `npm run guia:capturas` | refaz as imagens do guia do painel (depois de `npm run build:teste`) |
-| `npm run logos` | refaz os logos, o ícone do site e o `favicon.ico` a partir do logo original |
+| `npm run logos` | refaz os logos de `public/marca`, o ícone do site e o `favicon.ico` a partir do PDF do logo (`assets/marca/logo-pacce.pdf`) |
 | `npm run importar` | a importação do protótipo (fase 1; não roda de novo) |
 | `npm test` | testes unitários e de componente (Vitest) |
 | `npm run test:watch` | os mesmos, refazendo a cada mudança |
