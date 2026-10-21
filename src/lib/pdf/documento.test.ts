@@ -128,6 +128,14 @@ describe('montarDocumento', () => {
     expect(doc.marca).toBe('Loja Teste · desde 1988 · Procurando fazer melhor');
   });
 
+  it('loja com Instagram: a contracapa mostra o @ do perfil, com ou sem a barra no fim do endereço', () => {
+    for (const instagram of ['https://www.instagram.com/loja.teste/', 'https://www.instagram.com/loja.teste']) {
+      const c = conteudoExemplo();
+      c.config.loja = { ...c.config.loja, instagram };
+      expect(documento('completo', c).contato.instagram, instagram).toBe('@loja.teste');
+    }
+  });
+
   it('slogan vazio ou só com espaços não entra na marca', () => {
     const c = conteudoExemplo();
     c.config.loja = { ...c.config.loja, nome: 'Loja Teste', slogan: '   ' };

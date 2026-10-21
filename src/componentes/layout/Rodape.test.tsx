@@ -30,6 +30,23 @@ describe('Rodape', () => {
     expect(screen.getByText('Procurando fazer melhor')).toBeInTheDocument();
   });
 
+  it('com Instagram e Facebook preenchidos, mostra os dois links, nessa ordem, com os endereços da loja', () => {
+    const config = conteudoExemplo().config;
+    const loja = { ...config.loja, instagram: 'https://www.instagram.com/loja.teste/', facebook: 'https://www.facebook.com/loja.teste' };
+    render(<Rodape config={{ ...config, loja }} pdfs={[]} />);
+    const redes = screen.getAllByRole('link').filter((a) => a.textContent === 'Instagram' || a.textContent === 'Facebook');
+    expect(redes.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Instagram', 'https://www.instagram.com/loja.teste/'],
+      ['Facebook', 'https://www.facebook.com/loja.teste'],
+    ]);
+  });
+
+  it('slogan só com espaços não vira parágrafo em branco (no PDF ele também some)', () => {
+    const config = conteudoExemplo().config;
+    const { container } = render(<Rodape config={{ ...config, loja: { ...config.loja, slogan: '   ' } }} pdfs={[]} />);
+    expect([...container.querySelectorAll('p')].filter((p) => p.textContent?.trim() === '')).toEqual([]);
+  });
+
   it('com só uma rede, mostra só ela; sem slogan, não há parágrafo vazio', () => {
     const config = conteudoExemplo().config;
     const { container } = render(

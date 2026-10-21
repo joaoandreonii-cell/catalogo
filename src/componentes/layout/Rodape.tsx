@@ -56,7 +56,7 @@ export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) 
           <h2 id="rodape-marca" className="font-mono text-xs uppercase tracking-wider text-papel/75">
             {loja.nome}
           </h2>
-          {loja.slogan && <p className="mt-3 text-sm font-semibold text-caramelo-luz">{loja.slogan}</p>}
+          {loja.slogan.trim() && <p className="mt-3 text-sm font-semibold text-caramelo-luz">{loja.slogan.trim()}</p>}
           <p className="mt-3 text-sm text-papel/80">Fabricação própria em couro desde {loja.fundacao}.</p>
           {redes.length > 0 && (
             <ul className="mt-3 flex gap-4 text-sm">
