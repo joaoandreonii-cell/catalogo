@@ -1,28 +1,52 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LegendaPontos, letraPonto, Marcador } from '@/componentes/vitrine/anatomia';
 import type { Foto } from '@/lib/conteudo/esquemas';
+import type { VarianteDaFoto } from '@/lib/grade/variantes';
 import { caixaNoQuadrado } from '@/lib/imagens/enquadramento';
 import { srcSetWebp, urlWebp } from '@/lib/imagens/variantes';
+import { ouvirVariante } from './canalDaVariante';
+import { LegendaDaVariante } from './LegendaDaVariante';
 
 type Dimensoes = { largura: number; altura: number };
-type Props = { fotos: Foto[]; dimensoes: Dimensoes[] };
+export type PropsDaGaleria = {
+  fotos: Foto[];
+  dimensoes: Dimensoes[];
+  /** A variante que cada foto mostra (`variantesDasFotos`), ou null na foto do produto todo. */
+  variantes?: (VarianteDaFoto | null)[];
+  /** A foto que abre primeiro (a da `?ref=`, em `GaleriaComRef`). */
+  inicial?: number;
+};
 
 const PADRAO: Dimensoes = { largura: 1000, altura: 1000 };
+const SEM_VARIANTES: (VarianteDaFoto | null)[] = [];
 
-/** Galeria da página de produto (spec §8.4): foto inteira no quadro 1:1, pontos de anatomia e miniaturas. */
-export function Galeria({ fotos, dimensoes }: Props) {
-  const [atual, setAtual] = useState(0);
+/**
+ * Galeria da página de produto (spec §8.4): foto inteira no quadro 1:1, pontos de anatomia e miniaturas. A foto de uma
+ * variante leva o nome e a REF dela escritos, e a grade de pedido pode pedir a foto da variante em que o lojista mexeu.
+ */
+export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, inicial = 0 }: PropsDaGaleria) {
+  const [atual, setAtual] = useState(inicial);
   const [pontoAtivo, setPontoAtivo] = useState<number | null>(null);
   const foto = fotos[atual];
   const dims = dimensoes[atual] ?? PADRAO;
   const caixa = caixaNoQuadrado(dims);
+  const variante = variantes[atual] ?? null;
 
   function trocarFoto(i: number) {
     setAtual(i);
     setPontoAtivo(null);
   }
+
+  useEffect(
+    () =>
+      ouvirVariante((valorId) => {
+        const i = variantes.findIndex((v) => v?.id === valorId);
+        if (i >= 0 && i !== atual) trocarFoto(i);
+      }),
+    [variantes, atual],
+  );
 
   return (
     <div className="min-w-0">
@@ -57,6 +81,7 @@ export function Galeria({ fotos, dimensoes }: Props) {
             </button>
           ))}
         </div>
+        {variante && <LegendaDaVariante variante={variante} />}
       </div>
       {foto.pontos.length > 0 && (
         <div className="mt-3 border-t-2 border-marinho bg-cartao p-3">
@@ -69,7 +94,7 @@ export function Galeria({ fotos, dimensoes }: Props) {
             <li key={i}>
               <button
                 type="button"
-                aria-label={`Foto ${i + 1} de ${fotos.length}`}
+                aria-label={`Foto ${i + 1} de ${fotos.length}${variantes[i] ? `: ${variantes[i].rotulo}` : ''}`}
                 aria-pressed={i === atual}
                 onClick={() => trocarFoto(i)}
                 className={`block size-16 border-2 bg-fundo-foto ${i === atual ? 'border-marinho' : 'border-transparent hover:border-borda'}`}

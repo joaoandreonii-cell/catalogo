@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { FichaTecnica } from '@/componentes/produto/FichaTecnica';
+import { LegendaDaVariante } from '@/componentes/produto/LegendaDaVariante';
 import { TabelaMedidas } from '@/componentes/produto/TabelaMedidas';
 import { AmostrasCor } from '@/componentes/vitrine/AmostrasCor';
 import { LegendaPontos, letraPonto, Marcador } from '@/componentes/vitrine/anatomia';
@@ -10,6 +11,7 @@ import { EtiquetaRef } from '@/componentes/vitrine/EtiquetaRef';
 import type { Conteudo, Foto, Produto } from '@/lib/conteudo/esquemas';
 import { medidasDaGrade } from '@/lib/grade/medidas';
 import { faixaReferencias, resumoGrade } from '@/lib/grade/resumo';
+import { variantesDasFotos, type VarianteDaFoto } from '@/lib/grade/variantes';
 import { paragrafos } from '@/lib/texto/paragrafos';
 import { BOTAO_SECUNDARIO, ROTULO } from './classes';
 import { useImagemQuebrada } from './useImagemQuebrada';
@@ -71,12 +73,13 @@ function Cartao({ produto, conteudo }: Props) {
   );
 }
 
-function FotoDaPagina({ foto }: { foto: Foto }) {
+function FotoDaPagina({ foto, variante }: { foto: Foto; variante: VarianteDaFoto | null }) {
   const src = useUrlDaFoto(foto.arquivo, 800);
   const { quebrada, aoFalhar } = useImagemQuebrada(src);
   return (
     <div className={`relative bg-fundo-foto ${quebrada ? 'aspect-square' : ''}`}>
       {quebrada ? <Processando alt={foto.alt} /> : src && <img src={src} alt={foto.alt} onError={aoFalhar} className="block h-auto w-full mix-blend-multiply" />}
+      {variante && <LegendaDaVariante variante={variante} />}
       {foto.pontos.map((ponto, i) => (
         <span
           key={i}
@@ -97,13 +100,14 @@ function Pagina({ produto, conteudo }: Props) {
   const [escolhida, setEscolhida] = useState(0);
   const indice = Math.min(escolhida, Math.max(produto.fotos.length - 1, 0));
   const foto = produto.fotos[indice];
+  const variante = variantesDasFotos(produto, conteudo.cores)[indice] ?? null;
   const faixa = faixaReferencias(produto);
   const medidas = medidasDaGrade(produto.grade, conteudo.cores);
   const resumo = resumoGrade(produto.grade, conteudo.cores);
   return (
     <article aria-label="Página do produto" className="grid gap-5 bg-cartao p-3 sm:p-4">
       <div>
-        {foto ? <FotoDaPagina key={foto.arquivo} foto={foto} /> : SEM_FOTO}
+        {foto ? <FotoDaPagina key={foto.arquivo} foto={foto} variante={variante} /> : SEM_FOTO}
         {foto && foto.pontos.length > 0 && (
           <div className="mt-3 border-t-2 border-marinho p-3">
             <LegendaPontos pontos={foto.pontos} />

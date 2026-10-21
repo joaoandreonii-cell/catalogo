@@ -124,6 +124,23 @@ describe('PreVisualizacao — a página do produto (spec §8.4)', () => {
     expect(screen.getByRole('button', { name: 'Ver a foto 2 de 2' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('a foto ligada a uma variante mostra o nome e a REF dela, como no site', async () => {
+    const produto = produtoExemplo({
+      ref: null,
+      grade: gradeTamanhoCor(),
+      fotos: [
+        { arquivo: 'coleira-teste-0a1b2c3d.jpg', alt: 'Frente', pontos: [] },
+        { arquivo: 'coleira-teste-4e5f6a7b.jpg', alt: 'Nº 03', pontos: [], variante: 'n-03' },
+      ],
+    });
+    await previa(produto);
+    abrirPagina();
+    const pagina = screen.getByRole('article', { name: 'Página do produto' });
+    expect(within(pagina).queryByText(/· Ref\./)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver a foto 2 de 2' }));
+    expect(within(pagina).getByText('Nº 03 · Ref. 1594')).toBeInTheDocument();
+  });
+
   it('se a foto mostrada sai da lista, volta para a última que existe', async () => {
     const duas = produtoExemplo({
       fotos: [

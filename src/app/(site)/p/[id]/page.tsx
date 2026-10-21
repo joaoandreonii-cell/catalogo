@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { FichaTecnica } from '@/componentes/produto/FichaTecnica';
 import { Galeria } from '@/componentes/produto/Galeria';
+import { GaleriaComRef } from '@/componentes/produto/GaleriaComRef';
 import { MesmaCategoria } from '@/componentes/produto/MesmaCategoria';
 import { SecaoGrade } from '@/componentes/produto/SecaoGrade';
 import { TabelaMedidas } from '@/componentes/produto/TabelaMedidas';
@@ -21,6 +22,7 @@ import {
 import type { Conteudo, Produto } from '@/lib/conteudo/esquemas';
 import { medidasDaGrade } from '@/lib/grade/medidas';
 import { faixaReferencias } from '@/lib/grade/resumo';
+import { variantesDasFotos } from '@/lib/grade/variantes';
 import { dimensoesDe, lerDimensoes } from '@/lib/imagens/dimensoes';
 import { imagemOg, metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
 import { paragrafos } from '@/lib/texto/paragrafos';
@@ -67,12 +69,19 @@ export default async function PaginaProduto({ params }: Props) {
   const dims = lerDimensoes();
   const medidas = medidasDaGrade(produto.grade, conteudo.cores);
   const faixa = faixaReferencias(produto);
+  const galeria = {
+    fotos: produto.fotos,
+    dimensoes: produto.fotos.map((f) => dimensoesDe(f.arquivo, dims)),
+    variantes: variantesDasFotos(produto, conteudo.cores),
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <Trilha linha={linha} categoria={categoria} nome={produto.nome} />
       <div className="mt-4 grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <Galeria fotos={produto.fotos} dimensoes={produto.fotos.map((f) => dimensoesDe(f.arquivo, dims))} />
+        <Suspense fallback={<Galeria {...galeria} />}>
+          <GaleriaComRef {...galeria} />
+        </Suspense>
         <div className="min-w-0">
           {faixa && <EtiquetaRef>{faixa}</EtiquetaRef>}
           <h1 className="texto-secao mt-3 text-[clamp(1.875rem,4.5vw,3rem)] text-marinho [overflow-wrap:anywhere]">

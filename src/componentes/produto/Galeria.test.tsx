@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Foto } from '@/lib/conteudo/esquemas';
+import { mostrarFotoDaVariante } from './canalDaVariante';
 import { Galeria } from './Galeria';
+import { GaleriaComRef } from './GaleriaComRef';
+
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
 
 const comPontos: Foto = {
   arquivo: 'cinto-11111111.jpg',
@@ -57,5 +61,62 @@ describe('Galeria', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Foto 1 de 2' }));
     expect(screen.getByRole('button', { name: 'Ponto A: Porta-pregos' })).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+const polipropileno: Foto = { arquivo: 'cinto-33333333.jpg', alt: 'Cinta de polipropileno', pontos: [], variante: 'polipropileno' };
+const couro: Foto = { arquivo: 'cinto-44444444.jpg', alt: 'Cinta de couro', pontos: [], variante: 'couro' };
+const VARIANTES = [
+  { id: 'polipropileno', rotulo: 'Polipropileno', ref: '1727' },
+  { id: 'couro', rotulo: 'Couro', ref: '1690' },
+];
+
+describe('Galeria com variantes (spec da 7b, §3.1)', () => {
+  it('escreve na foto o nome e a REF da variante; a foto do produto todo fica sem legenda', () => {
+    render(<Galeria fotos={[polipropileno, couro, semPontos]} dimensoes={[QUADRADA, QUADRADA, QUADRADA]} variantes={[...VARIANTES, null]} />);
+    expect(screen.getByText('Polipropileno · Ref. 1727')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 2 de 3: Couro' }));
+    expect(screen.getByText('Couro · Ref. 1690')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 3 de 3' }));
+    expect(screen.queryByText(/· Ref\./)).toBeNull();
+  });
+
+  it('a grade pede a foto de uma variante e a galeria vai para ela; variante sem foto não muda nada', () => {
+    render(<Galeria fotos={[polipropileno, couro]} dimensoes={[QUADRADA, QUADRADA]} variantes={VARIANTES} />);
+    act(() => mostrarFotoDaVariante('couro'));
+    expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
+    act(() => mostrarFotoDaVariante('fivela'));
+    expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
+  });
+
+  it('pode abrir numa foto que não é a primeira', () => {
+    render(<Galeria fotos={[polipropileno, couro]} dimensoes={[QUADRADA, QUADRADA]} variantes={VARIANTES} inicial={1} />);
+    expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
+  });
+});
+
+describe('GaleriaComRef', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('quem chega pela busca com ?ref= abre na foto da variante dessa REF', () => {
+    window.history.replaceState(null, '', '/p/cinto?ref=1690');
+    render(<GaleriaComRef fotos={[polipropileno, couro]} dimensoes={[QUADRADA, QUADRADA]} variantes={VARIANTES} />);
+    expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
+  });
+
+  it('uma busca nova na mesma página (outra ?ref=) leva a galeria para a foto da nova REF', () => {
+    window.history.replaceState(null, '', '/p/cinto?ref=1727');
+    const props = { fotos: [polipropileno, couro], dimensoes: [QUADRADA, QUADRADA], variantes: VARIANTES };
+    const { rerender } = render(<GaleriaComRef {...props} />);
+    expect(screen.getByAltText('Cinta de polipropileno')).toBeInTheDocument();
+    window.history.replaceState(null, '', '/p/cinto?ref=1690');
+    rerender(<GaleriaComRef {...props} />);
+    expect(screen.getByAltText('Cinta de couro')).toBeInTheDocument();
+  });
+
+  it('REF sem foto ligada, ou sem ?ref=, abre na primeira', () => {
+    window.history.replaceState(null, '', '/p/cinto?ref=9999');
+    render(<GaleriaComRef fotos={[polipropileno, couro]} dimensoes={[QUADRADA, QUADRADA]} variantes={VARIANTES} />);
+    expect(screen.getByAltText('Cinta de polipropileno')).toBeInTheDocument();
   });
 });
