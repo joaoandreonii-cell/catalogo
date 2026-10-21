@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { definirProduto } from '@/lib/painel/rascunho';
+import { criarArmazemEmMemoria } from '@/lib/painel/armazem';
+import { definirProduto, type Rascunho } from '@/lib/painel/rascunho';
 import { criarServidorDeTeste } from '@/lib/painel/teste-painel';
 import { renderizarNoPainel } from './teste-central';
 import { TelaDeConfiguracoes } from './TelaDeConfiguracoes';
@@ -32,6 +33,21 @@ describe('TelaDeConfiguracoes (spec §9.2)', () => {
     expect(catalogo.getByLabelText('Título da página inicial')).toHaveValue('Feito para o trabalho.');
     expect(catalogo.getByLabelText('Subtítulo da página inicial')).toHaveValue('Subtítulo de teste.');
     expect(catalogo.getByLabelText('Produto em destaque na página inicial')).toHaveValue('cinto-teste');
+  });
+
+  it('um rascunho guardado antes de o slogan existir abre com a caixa do slogan vazia, sem a palavra "undefined"', async () => {
+    const servidor = await criarServidorDeTeste();
+    const primeira = await renderizarNoPainel(<TelaDeConfiguracoes />, { servidor });
+    fireEvent.change(screen.getByLabelText('Telefone (como aparece no site)'), { target: { value: '(49) 3555-0000' } });
+    await primeira.central.salvarAgora();
+    // O IndexedDB devolve o rascunho como foi gravado, sem passar pelo esquema: o de antes da fase 7a não tem o slogan.
+    const guardado: Rascunho = JSON.parse(JSON.stringify((await primeira.armazem.ler())!));
+    delete (guardado.globais.config!.loja as { slogan?: string }).slogan;
+    primeira.resultado.unmount();
+
+    await renderizarNoPainel(<TelaDeConfiguracoes />, { servidor, armazem: { ...criarArmazemEmMemoria(guardado), persistente: true } });
+    expect(screen.getByLabelText('Slogan (opcional)')).toHaveValue('');
+    expect(screen.getByLabelText('Telefone (como aparece no site)')).toHaveValue('(49) 3555-0000');
   });
 
   it('mudar um campo altera só o arquivo de configurações', async () => {

@@ -20,6 +20,7 @@ import {
   itensAlterados,
   manterMinha,
   rascunhoVazio,
+  type Rascunho,
 } from './rascunho';
 import { baseDeConteudo } from './teste-painel';
 
@@ -39,6 +40,16 @@ describe('rascunho', () => {
     expect(estaVazio(vazio)).toBe(true);
     expect(contarAlteracoes(base, vazio)).toBe(0);
     expect(conteudoDeTrabalho(base, vazio)).toEqual(base.conteudo);
+  });
+
+  it('um rascunho guardado antes de o slogan existir abre com o slogan vazio (o IndexedDB não passa pelo esquema)', () => {
+    const { base, vazio } = cenario();
+    const { slogan: _semSlogan, ...lojaAntiga } = base.conteudo.config.loja;
+    const antigo = { ...vazio, globais: { config: { ...base.conteudo.config, loja: lojaAntiga } } } as unknown as Rascunho;
+    expect(conteudoDeTrabalho(base, antigo).config.loja.slogan).toBe('');
+    // Com o slogan preenchido, o config do rascunho segue como está.
+    const novo = definirGlobal(vazio, base, 'config', { ...base.conteudo.config, loja: { ...base.conteudo.config.loja, slogan: 'Outro slogan' } });
+    expect(conteudoDeTrabalho(base, novo).config.loja.slogan).toBe('Outro slogan');
   });
 
   it('alterar um produto guarda só ele, com o SHA que o painel viu, e não mexe na base', () => {
