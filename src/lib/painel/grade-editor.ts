@@ -166,6 +166,11 @@ function semVariante({ variante: _variante, ...foto }: Foto): Foto {
   return foto;
 }
 
+/** "A foto mostra": liga a foto ao valor do eixo principal; vazio ("O produto todo") tira o campo, em vez de gravar texto vazio. */
+export function ligarFotoAVariante(foto: Foto, variante: string): Foto {
+  return variante === '' ? semVariante(foto) : { ...foto, variante };
+}
+
 /**
  * Depois de uma mudança na grade: a foto ligada a um valor que saiu do eixo principal (removido, ou o eixo mudou de tipo
  * ou deixou de existir) volta a ser do produto todo. Sem nada a soltar, devolve o mesmo produto.

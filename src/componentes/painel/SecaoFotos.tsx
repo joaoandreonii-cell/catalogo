@@ -2,8 +2,10 @@
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import type { Foto } from '@/lib/conteudo/esquemas';
+import { rotuloValor } from '@/lib/grade/resumo';
 import { ErroDeFoto, nomeDaFoto, textoAlternativoInicial, type FotoReduzida } from '@/lib/painel/fotos';
 import { reduzirNoNavegador } from '@/lib/painel/fotos-navegador';
+import { ligarFotoAVariante } from '@/lib/painel/grade-editor';
 import { comItem, semItem, trocar } from '@/lib/painel/listas';
 import { definirProduto, guardarFoto, produtoAtual } from '@/lib/painel/rascunho';
 import { BotaoDeOrdem } from './BotaoDeOrdem';
@@ -19,9 +21,13 @@ type Props = PropsDaSecao & { reduzir?: (arquivo: Blob) => Promise<FotoReduzida>
 
 const SELO = 'border border-current px-1.5 py-0.5 font-mono text-[10px] uppercase leading-none';
 
-/** Seção "Fotos" (spec §9.4): escolher, arrastar ou tirar fotos, reduzidas no navegador; ordem, capa e texto alternativo. */
-export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: Props) {
+/**
+ * Seção "Fotos" (spec §9.4): escolher, arrastar ou tirar fotos, reduzidas no navegador; ordem, capa e texto alternativo. Com
+ * grade, cada foto diz que variante mostra (spec da 7b, §3.1): o site escreve o nome e a REF dela na foto.
+ */
+export function SecaoFotos({ produto, conteudo, alterar, reduzir = reduzirNoNavegador }: Props) {
   const central = useCentral();
+  const eixo = produto.grade.principal;
   const novas = usePainel().rascunho?.fotos ?? {};
   const { chaves, aoAdicionar, aoRemover, aoMover, refDoRemover, refSeVazia } = useChavesEstaveis(produto.fotos.length);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
@@ -90,6 +96,26 @@ export function SecaoFotos({ produto, alterar, reduzir = reduzirNoNavegador }: P
                 {i === 0 && <span className={`${SELO} text-caramelo-acao`}>Capa</span>}
                 {foto.arquivo in novas && <span className={`${SELO} text-marinho`}>Nova, ainda não publicada</span>}
               </p>
+              {eixo && (
+                <div className="mt-3">
+                  <label htmlFor={`foto-${chaves[i]}-variante`} className={ROTULO}>
+                    A foto {i + 1} mostra
+                  </label>
+                  <select
+                    id={`foto-${chaves[i]}-variante`}
+                    value={foto.variante ?? ''}
+                    onChange={(e) => alterar((p) => ({ ...p, fotos: comItem(p.fotos, i, ligarFotoAVariante(p.fotos[i], e.target.value)) }))}
+                    className={CAMPO}
+                  >
+                    <option value="">O produto todo</option>
+                    {eixo.valores.map((valor) => (
+                      <option key={valor.id} value={valor.id}>
+                        {`${rotuloValor(eixo, valor, conteudo.cores)}${valor.ref ? ` · Ref. ${valor.ref}` : ''}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <EditorDePontos
                 foto={foto}
                 mudar={(transformar) => alterar((p) => ({ ...p, fotos: comItem(p.fotos, i, { ...p.fotos[i], pontos: transformar(p.fotos[i].pontos) }) }))}

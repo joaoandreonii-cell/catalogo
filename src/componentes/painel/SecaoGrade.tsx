@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import type { Grade } from '@/lib/conteudo/esquemas';
-import { definirForma, formaDaGrade, lembretesDaGrade, perdaAoMudarForma, type FormaDaGrade } from '@/lib/painel/grade-editor';
+import { definirForma, formaDaGrade, lembretesDaGrade, perdaAoMudarForma, soltarFotosSemVariante, type FormaDaGrade } from '@/lib/painel/grade-editor';
 import { plural } from '@/lib/texto/plural';
 import { AVISO, CARTAO, TITULO_DE_SECAO } from './classes';
 import { EditorDeEixo } from './EditorDeEixo';
@@ -21,7 +21,8 @@ export function SecaoGrade({ produto, conteudo, alterar }: PropsDaSecao) {
   const grade = produto.grade;
   const forma = formaDaGrade(grade);
   const [pendente, setPendente] = useState<FormaDaGrade | null>(null);
-  const mudar = (transformar: (g: Grade) => Grade) => alterar((p) => ({ ...p, grade: transformar(p.grade) }));
+  // A foto ligada a um valor que sai da grade volta a ser do produto todo (spec da 7b, §3.1).
+  const mudar = (transformar: (g: Grade) => Grade) => alterar((p) => soltarFotosSemVariante({ ...p, grade: transformar(p.grade) }));
   const lembretes = lembretesDaGrade(grade);
 
   function escolher(nova: FormaDaGrade) {

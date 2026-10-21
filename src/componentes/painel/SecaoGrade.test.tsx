@@ -130,6 +130,18 @@ describe('SecaoGrade (montador, spec §9.3)', () => {
       expect(ids(gradeDe().principal?.valores)).toEqual(['n-03', 'n-04']);
     });
 
+    it('remover o valor que uma foto mostra solta a foto, que volta a ser do produto todo', async () => {
+      const { grade, central } = await abrir();
+      const foto = () => central.obter().conteudo!.produtos.find((p) => p.id === 'coleira-teste')!.fotos[0];
+      fireEvent.change(screen.getByLabelText('A foto 1 mostra'), { target: { value: 'n-02' } });
+      expect(foto().variante).toBe('n-02');
+      fireEvent.click(grade().getByRole('button', { name: 'Remover o valor 2 do eixo principal' }));
+      expect(foto().variante).toBe('n-02');
+      fireEvent.click(grade().getByRole('button', { name: 'Remover o valor 1 do eixo principal' }));
+      expect(foto()).not.toHaveProperty('variante');
+      expect(screen.getByLabelText('A foto 1 mostra')).toHaveValue('');
+    });
+
     it('trocar o tipo com valores pede confirmação e recomeça os valores', async () => {
       const { grade, gradeDe } = await abrir();
       fireEvent.change(grade().getByLabelText('Tipo do eixo principal'), { target: { value: 'cor' } });

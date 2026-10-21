@@ -160,4 +160,25 @@ describe('SecaoFotos (spec §9.4)', () => {
       expect(central.obter().rascunho && Object.keys(central.obter().rascunho!.fotos)).toHaveLength(1);
     });
   });
+
+  describe('a variante que a foto mostra', () => {
+    it('com eixo principal, a foto escolhe o valor que mostra; "O produto todo" desfaz a ligação', async () => {
+      const { fotos, produto, central } = await abrir();
+      const campo = () => fotos().getByLabelText('A foto 1 mostra');
+      expect(campo()).toHaveValue('');
+      expect(within(campo()).getAllByRole('option').map((o) => o.textContent)).toEqual(['O produto todo', 'Nº 02 · Ref. 1593', 'Nº 03 · Ref. 1594', 'Nº 04 · Ref. 1595']);
+      fireEvent.change(campo(), { target: { value: 'n-03' } });
+      expect(produto().fotos[0].variante).toBe('n-03');
+      expect(campo()).toHaveValue('n-03');
+      expect(central.obter().alteracoes).toBe(1);
+      fireEvent.change(campo(), { target: { value: '' } });
+      expect(produto().fotos[0]).not.toHaveProperty('variante');
+      expect(central.obter().alteracoes).toBe(0);
+    });
+
+    it('produto sem grade não tem o que escolher', async () => {
+      const { fotos } = await abrir(undefined, 'cinto-teste');
+      expect(fotos().queryByLabelText('A foto 1 mostra')).toBeNull();
+    });
+  });
 });
