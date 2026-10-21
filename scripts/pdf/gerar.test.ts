@@ -91,7 +91,7 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(cinto).toContain(`${RODAPE} 03`);
     expect(bainha).toMatch(/^LINHA PROFISSIONAL BAINHAS PARA FACÃO REF\. 23 BAINHA TESTE/);
     expect(coleira).toContain('REFS. 1593 · 1594 · 1595 COLEIRA TESTE');
-    expect(coleira).toContain('COR Preto · Azul');
+    expect(coleira).toContain('COR Preto · Azul · ou sortidas TAMANHO REF. MEDIDA');
     expect(coleira).toContain('TAMANHO REF. MEDIDA Nº 02 1593 1,5 × 33 cm Nº 03 1594 1,5 × 36 cm Nº 04 1595 2 × 40 cm');
     expect(coleira).toContain('Não disponível: Nº 02 Azul');
     expect(contracapa).toContain('COMO FAZER SEU PEDIDO');

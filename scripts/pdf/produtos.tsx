@@ -29,9 +29,9 @@ function Ficha({ itens }: { itens: ProdutoPdf['ficha'] }) {
   );
 }
 
-/** Eixo sem tabela: amostras de cor com os nomes (tipo cor) ou a lista de valores (tipo texto). */
+/** Eixo sem tabela: amostras de cor com os nomes (tipo cor) ou a lista de valores (tipo texto). As cores terminam com "ou sortidas". */
 function Eixo({ eixo }: { eixo: EixoPdf }) {
-  const nomes = eixo.valores.map((v) => v.rotulo).join(' · ');
+  const nomes = [...eixo.valores.map((v) => v.rotulo), ...(eixo.sortidas ? ['ou sortidas'] : [])].join(' · ');
   return (
     <View style={{ marginBottom: mm(1.5) }}>
       <Text style={e.eixoNome}>{eixo.nome}</Text>

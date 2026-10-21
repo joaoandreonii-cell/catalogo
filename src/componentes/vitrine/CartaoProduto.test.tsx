@@ -37,7 +37,7 @@ describe('CartaoProduto', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Coleira Teste' })).toBeInTheDocument();
     expect(screen.getByText('Tamanho')).toBeInTheDocument();
     expect(screen.getByText('Nº 02 · Nº 03 · Nº 04')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Cores: Preto, Azul' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Cores: Preto, Azul ou sortidas' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '+ Montar grade' })).toHaveAttribute('href', '/p/coleira-teste#grade');
   });
 

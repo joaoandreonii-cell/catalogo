@@ -45,6 +45,14 @@ describe('validarConteudo', () => {
     expect(erros(c).map((p) => p.mensagem)).toEqual(['Foto 1 ligada a uma variante que não existe: couro']);
   });
 
+  it('acusa uma cor da paleta com o id reservado das Sortidas', () => {
+    const c = conteudoExemplo();
+    c.cores.push({ id: 'sortidas', nome: 'Sortidas', hex: '#000000' });
+    expect(erros(c).map((p) => [p.caminho, p.mensagem])).toEqual([
+      ['cores.json', 'O id "sortidas" é reservado: o catálogo cria as Sortidas sozinho em todo produto com duas cores ou mais'],
+    ]);
+  });
+
   it('acusa ids de produto repetidos', () => {
     const c = conteudoExemplo();
     c.produtos.push({ ...c.produtos[0] });

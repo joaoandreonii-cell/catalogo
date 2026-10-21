@@ -1,3 +1,4 @@
+import { ID_SORTIDAS } from '../grade/sortidas';
 import type { Categoria, Conteudo, Eixo, Linha, Produto } from './esquemas';
 
 export type Problema = { nivel: 'erro' | 'aviso'; caminho: string; mensagem: string };
@@ -96,6 +97,9 @@ export function validarConteudo(conteudo: Conteudo, fotosExistentes: ReadonlySet
   for (const id of duplicados(conteudo.linhas.map((l) => l.id))) problemas.push(erro('linhas.json', `Linha repetida: ${id}`));
   for (const id of duplicados(conteudo.categorias.map((c) => c.id))) problemas.push(erro('categorias.json', `Categoria repetida: ${id}`));
   for (const id of duplicados(conteudo.cores.map((c) => c.id))) problemas.push(erro('cores.json', `Cor repetida: ${id}`));
+  if (conteudo.cores.some((c) => c.id === ID_SORTIDAS)) {
+    problemas.push(erro('cores.json', `O id "${ID_SORTIDAS}" é reservado: o catálogo cria as Sortidas sozinho em todo produto com duas cores ou mais`));
+  }
   for (const id of duplicados(conteudo.produtos.map((p) => p.id))) {
     problemas.push(erro(`produtos/${id}.json`, `Id de produto repetido: ${id}`));
   }

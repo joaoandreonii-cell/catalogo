@@ -95,6 +95,16 @@ describe('TelaDeCores (spec §9.2)', () => {
       expect(screen.getByLabelText('Código da nova cor')).toHaveValue('');
     });
 
+    it('"Sortidas" não pode ser o nome de uma cor nova: o catálogo já oferece as sortidas sozinho', async () => {
+      const { cores } = await abrir();
+      fireEvent.change(screen.getByLabelText('Nome da nova cor'), { target: { value: ' sortidas ' } });
+      fireEvent.change(screen.getByLabelText('Código da nova cor'), { target: { value: '#123456' } });
+      expect(screen.getByRole('button', { name: 'Adicionar cor' })).toBeDisabled();
+      expect(screen.getByLabelText('Nome da nova cor')).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText('As Sortidas já aparecem sozinhas em todo produto com duas cores ou mais. Escolha outro nome.')).toBeInTheDocument();
+      expect(cores().some((c) => c.id === 'sortidas')).toBe(false);
+    });
+
     it('um nome que já existe ganha id com sufixo', async () => {
       const { cores } = await abrir();
       fireEvent.change(screen.getByLabelText('Nome da nova cor'), { target: { value: 'Preto' } });

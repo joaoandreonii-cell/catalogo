@@ -20,4 +20,11 @@ describe('AmostrasCor', () => {
     expect(itens[1]).toHaveAttribute('title', 'Azul');
     expect(itens[1]).toHaveStyle({ backgroundColor: '#1447C4' });
   });
+
+  it('com sortidas, a lista de cores termina com "ou sortidas"', () => {
+    render(<AmostrasCor cores={[{ id: 'preto', nome: 'Preto', hex: '#1B1B1B' }, { id: 'azul', nome: 'Azul', hex: '#1447C4' }]} sortidas />);
+    expect(screen.getByRole('list', { name: 'Cores: Preto, Azul ou sortidas' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('ou sortidas')).toBeInTheDocument();
+  });
 });

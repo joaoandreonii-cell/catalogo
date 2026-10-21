@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { conteudoExemplo, produtoExemplo } from '../conteudo/exemplo';
 import type { Conteudo, Cor } from '../conteudo/esquemas';
-import { candidatosAoDestaque, editarGlobal, errosDaConfig, normalizarHex, novaCor, usosDaCor } from './globais';
+import { candidatosAoDestaque, editarGlobal, errosDaConfig, nomeDeCorReservado, normalizarHex, novaCor, usosDaCor } from './globais';
 import { rascunhoVazio } from './rascunho';
 import { baseDeConteudo } from './teste-painel';
 
@@ -25,6 +25,15 @@ describe('novaCor', () => {
     expect(novaCor(cores, { nome: ' Verde Musgo ', hex: '#445522' })).toEqual({ id: 'verde-musgo', nome: 'Verde Musgo', hex: '#445522' });
     expect(novaCor(cores, { nome: 'Preto', hex: '#000000' }).id).toBe('preto-2');
     expect(novaCor(cores, { nome: '???', hex: '#000000' }).id).toBe('cor');
+  });
+});
+
+describe('nomeDeCorReservado', () => {
+  it('"Sortidas", em qualquer caixa, com acento ou espaços, é reservado; "Sortida" não', () => {
+    expect(nomeDeCorReservado('Sortidas')).toBe(true);
+    expect(nomeDeCorReservado(' SÓRTIDAS ')).toBe(true);
+    expect(nomeDeCorReservado('Sortida')).toBe(false);
+    expect(nomeDeCorReservado('Azul')).toBe(false);
   });
 });
 

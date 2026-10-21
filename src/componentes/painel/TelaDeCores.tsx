@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import type { Cor } from '@/lib/conteudo/esquemas';
-import { editarGlobal, normalizarHex, novaCor, usosDaCor } from '@/lib/painel/globais';
+import { editarGlobal, nomeDeCorReservado, normalizarHex, novaCor, usosDaCor } from '@/lib/painel/globais';
 import { plural } from '@/lib/texto/plural';
 import { BOTAO_PERIGO, BOTAO_PRIMARIO, CAMPO, CARTAO, ROTULO, TITULO_DE_SECAO } from './classes';
 import { useCentral, usePainel } from './ProvedorDoPainel';
@@ -77,10 +77,11 @@ export function TelaDeCores() {
 
   const mudar = (id: string, parte: Partial<Cor>) => central.editar(editarGlobal('cores', (cores) => cores.map((c) => (c.id === id ? { ...c, ...parte } : c))));
   const hexNovo = normalizarHex(hex);
+  const reservado = nomeDeCorReservado(nome);
 
   function criar(evento: FormEvent) {
     evento.preventDefault();
-    if (nome.trim() === '' || !hexNovo) return;
+    if (nome.trim() === '' || !hexNovo || reservado) return;
     central!.editar(editarGlobal('cores', (cores) => [...cores, novaCor(cores, { nome, hex: hexNovo })]));
     setNome('');
     setHex('');
@@ -150,7 +151,19 @@ export function TelaDeCores() {
           <label htmlFor="nova-cor-nome" className={ROTULO}>
             Nome da nova cor
           </label>
-          <input id="nova-cor-nome" value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} />
+          <input
+            id="nova-cor-nome"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            aria-invalid={reservado ? true : undefined}
+            aria-describedby={reservado ? 'nova-cor-nome-erro' : undefined}
+            className={CAMPO}
+          />
+          {reservado && (
+            <p id="nova-cor-nome-erro" className="mt-1 text-sm text-caramelo-acao">
+              As Sortidas já aparecem sozinhas em todo produto com duas cores ou mais. Escolha outro nome.
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="nova-cor-hex" className={ROTULO}>
@@ -171,7 +184,7 @@ export function TelaDeCores() {
             </p>
           )}
         </div>
-        <button type="submit" disabled={nome.trim() === '' || !hexNovo} className={`${BOTAO_PRIMARIO} sm:mt-5`}>
+        <button type="submit" disabled={nome.trim() === '' || !hexNovo || reservado} className={`${BOTAO_PRIMARIO} sm:mt-5`}>
           Adicionar cor
         </button>
       </form>

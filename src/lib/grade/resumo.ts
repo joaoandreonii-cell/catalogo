@@ -1,5 +1,5 @@
 import type { Cor, Eixo, Grade, Produto, ValorEixo } from '../conteudo/esquemas';
-import { ID_SORTIDAS, ROTULO_SORTIDAS } from './sortidas';
+import { ID_SORTIDAS, ROTULO_SORTIDAS, temSortidas } from './sortidas';
 
 export function rotuloValor(eixo: Eixo, valor: ValorEixo, cores: readonly Cor[]): string {
   if (eixo.tipo === 'cor') return valor.id === ID_SORTIDAS ? ROTULO_SORTIDAS : (cores.find((c) => c.id === valor.id)?.nome ?? valor.id);
@@ -27,6 +27,8 @@ export type ResumoGrade = {
   principal: string | null;
   cores: Cor[];
   secundarioTexto: string | null;
+  /** O eixo de cor tem as Sortidas (duas cores ou mais): a lista de cores termina com "ou sortidas". */
+  sortidas: boolean;
 };
 
 function coresDoEixo(eixo: Eixo, cores: readonly Cor[]): Cor[] {
@@ -34,8 +36,8 @@ function coresDoEixo(eixo: Eixo, cores: readonly Cor[]): Cor[] {
 }
 
 export function resumoGrade(grade: Grade, cores: readonly Cor[]): ResumoGrade {
-  const resumo: ResumoGrade = { nomePrincipal: null, principal: null, cores: [], secundarioTexto: null };
   const { principal, secundario } = grade;
+  const resumo: ResumoGrade = { nomePrincipal: null, principal: null, cores: [], secundarioTexto: null, sortidas: temSortidas(principal) || temSortidas(secundario) };
   if (principal) {
     resumo.nomePrincipal = principal.nome;
     if (principal.tipo === 'cor') {

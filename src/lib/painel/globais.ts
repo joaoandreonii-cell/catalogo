@@ -1,4 +1,5 @@
 import { esquemaConfig, type Config, type Conteudo, type Cor, type Produto } from '../conteudo/esquemas';
+import { ID_SORTIDAS } from '../grade/sortidas';
 import { slugify, slugUnico } from '../texto/slug';
 import type { Base } from './base';
 import { conteudoDeTrabalho, definirGlobal, type ChaveGlobal, type Rascunho } from './rascunho';
@@ -20,6 +21,11 @@ export function normalizarHex(texto: string): string | null {
   if (!/^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(digitos)) return null;
   const inteiro = digitos.length === 3 ? [...digitos].map((d) => d + d).join('') : digitos;
   return `#${inteiro.toUpperCase()}`;
+}
+
+/** "Sortidas" não pode ser cor da paleta: o catálogo põe as Sortidas sozinho em todo produto com duas cores ou mais (spec da 7b, §3.2). */
+export function nomeDeCorReservado(nome: string): boolean {
+  return slugify(nome) === ID_SORTIDAS;
 }
 
 /** Uma cor nova. O id nasce do nome, ganha sufixo se já existe e não muda mais (os produtos citam a cor pelo id). */

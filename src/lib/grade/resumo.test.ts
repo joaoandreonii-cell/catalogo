@@ -68,6 +68,7 @@ describe('resumoGrade', () => {
       principal: 'Nº 02 · Nº 03 · Nº 04',
       cores,
       secundarioTexto: null,
+      sortidas: true,
     });
   });
 
@@ -112,15 +113,18 @@ describe('resumoGrade', () => {
       principal: 'Direita',
       cores: [],
       secundarioTexto: 'Tradicional · Matão',
+      sortidas: false,
     });
   });
 
-  it('mostra só amostras quando o eixo principal é de cor', () => {
+  it('mostra só amostras quando o eixo principal é de cor; com uma cor só, não há sortidas', () => {
     const grade: Grade = {
       principal: { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }] },
       secundario: null,
       indisponiveis: [],
     };
-    expect(resumoGrade(grade, cores)).toEqual({ nomePrincipal: 'Cor', principal: null, cores: [cores[0]], secundarioTexto: null });
+    expect(resumoGrade(grade, cores)).toEqual({ nomePrincipal: 'Cor', principal: null, cores: [cores[0]], secundarioTexto: null, sortidas: false });
+    const duas: Grade = { ...grade, principal: { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }] } };
+    expect(resumoGrade(duas, cores)).toMatchObject({ cores, sortidas: true });
   });
 });

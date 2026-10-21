@@ -150,12 +150,12 @@ function Pagina({ produto, conteudo }: Props) {
               <dl className="mt-3 grid gap-1">
                 <div className="flex gap-3">
                   <dt className="uppercase text-cinza">{resumo.nomePrincipal}</dt>
-                  <dd>{resumo.principal ?? <AmostrasCor cores={resumo.cores} />}</dd>
+                  <dd>{resumo.principal ?? <AmostrasCor cores={resumo.cores} sortidas={resumo.sortidas} />}</dd>
                 </div>
                 {produto.grade.secundario && (
                   <div className="flex gap-3">
                     <dt className="uppercase text-cinza">{produto.grade.secundario.nome}</dt>
-                    <dd>{resumo.secundarioTexto ?? <AmostrasCor cores={resumo.cores} />}</dd>
+                    <dd>{resumo.secundarioTexto ?? <AmostrasCor cores={resumo.cores} sortidas={resumo.sortidas} />}</dd>
                   </div>
                 )}
               </dl>

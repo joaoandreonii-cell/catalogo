@@ -16,7 +16,8 @@ export const LIMITE_NOTA_INDISPONIVEIS = { meia: 76, inteira: 180 } as const;
 export const NOTA_CONSULTE_COMBINACOES = 'Consulte combinações no catálogo online';
 
 export type AmostraPdf = { rotulo: string; hex: string | null };
-export type EixoPdf = { nome: string; tipo: Eixo['tipo']; valores: AmostraPdf[] };
+/** `sortidas`: o eixo de cor tem as Sortidas, e a lista de cores termina com "ou sortidas" (spec da 7b, §3.2). */
+export type EixoPdf = { nome: string; tipo: Eixo['tipo']; valores: AmostraPdf[]; sortidas: boolean };
 export type TabelaMedidasPdf = { nomeEixo: string; temRef: boolean; temMedida: boolean; blocos: LinhaMedida[][]; restantes: number };
 
 export type GradePdf = {
@@ -46,11 +47,11 @@ function emBlocos<T>(itens: T[], porBloco: number): T[][] {
   return blocos;
 }
 
-/** O eixo como o PDF o desenha. As Sortidas da grade de pedido não viram amostra de cor. */
+/** O eixo como o PDF o desenha. As Sortidas da grade de pedido não viram amostra de cor: viram o "ou sortidas" no fim. */
 function eixoPdf(eixo: EixoVisao | null): EixoPdf | null {
   if (!eixo) return null;
   const valores = eixo.valores.filter((v) => v.id !== ID_SORTIDAS);
-  return { nome: eixo.nome, tipo: eixo.tipo, valores: valores.map((v) => ({ rotulo: v.rotulo, hex: v.hex })) };
+  return { nome: eixo.nome, tipo: eixo.tipo, valores: valores.map((v) => ({ rotulo: v.rotulo, hex: v.hex })), sortidas: valores.length < eixo.valores.length };
 }
 
 function tabelaDeMedidas(produto: Produto, c: Conteudo, paginaInteira: boolean): TabelaMedidasPdf | null {

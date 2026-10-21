@@ -36,7 +36,7 @@ describe('PreVisualizacao — o cartão (spec §8.3)', () => {
     expect(within(cartao).getByRole('img', { name: 'Coleira de teste' })).toHaveAttribute('src', `/img/coleira-teste-0a1b2c3d-800.webp?site=${servidor.github.cabeca().slice(0, 12)}`);
     expect(within(cartao).getByRole('heading', { name: 'Coleira Teste' })).toBeInTheDocument();
     expect(within(cartao).getByText('Nº 02 · Nº 03 · Nº 04')).toBeInTheDocument();
-    expect(within(cartao).getByLabelText('Cores: Preto, Azul')).toBeInTheDocument();
+    expect(within(cartao).getByLabelText('Cores: Preto, Azul ou sortidas')).toBeInTheDocument();
     expect(within(cartao).getByText('+ Montar grade')).toBeInTheDocument();
     expect(within(cartao).queryByRole('link')).toBeNull();
   });
@@ -93,7 +93,7 @@ describe('PreVisualizacao — a página do produto (spec §8.4)', () => {
     expect(within(medidas).getByText('1,5 × 33 cm')).toBeInTheDocument();
     const grade = within(pagina).getByRole('region', { name: 'Resumo da grade' });
     expect(within(grade).getByText('Nº 02 · Nº 03 · Nº 04')).toBeInTheDocument();
-    expect(within(grade).getByLabelText('Cores: Preto, Azul')).toBeInTheDocument();
+    expect(within(grade).getByLabelText('Cores: Preto, Azul ou sortidas')).toBeInTheDocument();
   });
 
   it('os pontos de anatomia aparecem sobre a foto, com a legenda', async () => {

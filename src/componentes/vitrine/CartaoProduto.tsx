@@ -37,7 +37,7 @@ export function informacoesDoCartao(produto: Produto, cores: Cor[]): Informacao[
   const lista: Informacao[] = [];
   if (resumo.principal) lista.push({ rotulo: resumo.nomePrincipal ?? '', valor: resumo.principal });
   if (resumo.secundarioTexto) lista.push({ rotulo: produto.grade.secundario?.nome ?? '', valor: resumo.secundarioTexto });
-  if (resumo.cores.length > 0) lista.push({ rotulo: 'Cores', valor: <AmostrasCor cores={resumo.cores} /> });
+  if (resumo.cores.length > 0) lista.push({ rotulo: 'Cores', valor: <AmostrasCor cores={resumo.cores} sortidas={resumo.sortidas} /> });
   return lista;
 }
 

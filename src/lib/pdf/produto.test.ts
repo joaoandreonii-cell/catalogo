@@ -68,6 +68,7 @@ describe('produtoPdf', () => {
         { rotulo: 'Preto', hex: '#1B1B1B' },
         { rotulo: 'Azul', hex: '#1447C4' },
       ],
+      sortidas: true,
     });
     expect(coleira.grade.indisponiveis).toBe('Não disponível: Nº 02 Azul');
   });
@@ -93,6 +94,7 @@ describe('produtoPdf', () => {
         { rotulo: '10"', hex: null },
         { rotulo: '12"', hex: null },
       ],
+      sortidas: false,
     });
   });
 
