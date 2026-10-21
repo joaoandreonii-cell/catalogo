@@ -50,4 +50,18 @@ describe('esquemaConfig', () => {
     const formatado = { ...config, loja: { ...config.loja, whatsapp: '(49) 3555-2636' } };
     expect(esquemaConfig.safeParse(formatado).success).toBe(false);
   });
+
+  it('Instagram e Facebook aceitam vazio (a loja não tem a rede), mas não um texto que não é endereço', () => {
+    const config = conteudoExemplo().config;
+    const semRedes = { ...config, loja: { ...config.loja, instagram: '', facebook: '' } };
+    expect(esquemaConfig.safeParse(semRedes).success).toBe(true);
+    const errado = esquemaConfig.safeParse({ ...config, loja: { ...config.loja, instagram: 'instagram' } });
+    expect(errado.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['loja.instagram', 'Formato do URL inválido']]);
+  });
+
+  it('o slogan é opcional: um arquivo antigo, sem o campo, vale com o slogan vazio', () => {
+    const { slogan: _semSlogan, ...lojaAntiga } = conteudoExemplo().config.loja;
+    const lido = esquemaConfig.parse({ ...conteudoExemplo().config, loja: lojaAntiga });
+    expect(lido.loja.slogan).toBe('');
+  });
 });

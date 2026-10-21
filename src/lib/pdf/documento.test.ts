@@ -120,6 +120,20 @@ describe('montarDocumento', () => {
     });
   });
 
+  it('loja sem Instagram: a contracapa fica sem a linha; com slogan, ele entra na marca do rodapé', () => {
+    const c = conteudoExemplo();
+    c.config.loja = { ...c.config.loja, nome: 'Loja Teste', instagram: '', facebook: '', slogan: 'Procurando fazer melhor' };
+    const doc = documento('completo', c);
+    expect(doc.contato.instagram).toBeNull();
+    expect(doc.marca).toBe('Loja Teste · desde 1988 · Procurando fazer melhor');
+  });
+
+  it('slogan vazio ou só com espaços não entra na marca', () => {
+    const c = conteudoExemplo();
+    c.config.loja = { ...c.config.loja, nome: 'Loja Teste', slogan: '   ' };
+    expect(documento('completo', c).marca).toBe('Loja Teste · desde 1988');
+  });
+
   it('produto inativo fica fora do PDF e da contagem', () => {
     const c = conteudoExemplo();
     c.produtos.push(produtoExemplo({ id: 'coleira-inativa', ativo: false }));

@@ -53,6 +53,7 @@ export function conteudoExemplo(): Conteudo {
         endereco: 'Rua Fortunato Melotto, 297 - Sub-Solo - Capinzal/SC - CEP 89665-000',
         instagram: 'https://www.instagram.com/realacessorios.sc/',
         facebook: 'https://www.facebook.com/realacessorios.sc',
+        slogan: '',
       },
       catalogo: {
         edicao: '2026',

@@ -11,6 +11,13 @@ const PASSOS = [
 
 export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) {
   const { loja } = config;
+  // Rede que a loja não tem fica vazia em Configurações e não aparece.
+  const redes = (
+    [
+      ['Instagram', loja.instagram],
+      ['Facebook', loja.facebook],
+    ] as const
+  ).filter(([, href]) => href !== '');
   return (
     <footer className="fundo-tecnico-escuro mt-16 text-papel">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -49,19 +56,19 @@ export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) 
           <h2 id="rodape-marca" className="font-mono text-xs uppercase tracking-wider text-papel/75">
             {loja.nome}
           </h2>
+          {loja.slogan && <p className="mt-3 text-sm font-semibold text-caramelo-luz">{loja.slogan}</p>}
           <p className="mt-3 text-sm text-papel/80">Fabricação própria em couro desde {loja.fundacao}.</p>
-          <ul className="mt-3 flex gap-4 text-sm">
-            <li>
-              <a className="inline-flex min-h-11 items-center hover:underline" href={loja.instagram}>
-                Instagram
-              </a>
-            </li>
-            <li>
-              <a className="inline-flex min-h-11 items-center hover:underline" href={loja.facebook}>
-                Facebook
-              </a>
-            </li>
-          </ul>
+          {redes.length > 0 && (
+            <ul className="mt-3 flex gap-4 text-sm">
+              {redes.map(([nome, href]) => (
+                <li key={nome}>
+                  <a className="inline-flex min-h-11 items-center hover:underline" href={href}>
+                    {nome}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         {pdfs.length > 0 ? (
           <section aria-labelledby="rodape-pdfs">

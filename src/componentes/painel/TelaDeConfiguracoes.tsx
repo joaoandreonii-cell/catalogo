@@ -19,8 +19,9 @@ const CAMPOS_DA_LOJA: CampoDeTexto[] = [
   { caminho: 'loja.whatsapp', rotulo: 'WhatsApp', dica: 'Só dígitos: 55 + DDD + número, por exemplo 554935552636. É para este número que o pedido do lojista vai.', inputMode: 'numeric' },
   { caminho: 'loja.email', rotulo: 'E-mail', inputMode: 'email' },
   { caminho: 'loja.endereco', rotulo: 'Endereço' },
-  { caminho: 'loja.instagram', rotulo: 'Link do Instagram', dica: 'O endereço completo, começando por https://', inputMode: 'url' },
-  { caminho: 'loja.facebook', rotulo: 'Link do Facebook', dica: 'O endereço completo, começando por https://', inputMode: 'url' },
+  { caminho: 'loja.instagram', rotulo: 'Link do Instagram', dica: 'O endereço completo, começando por https://. Deixe vazio se a loja não tiver.', inputMode: 'url' },
+  { caminho: 'loja.facebook', rotulo: 'Link do Facebook', dica: 'O endereço completo, começando por https://. Deixe vazio se a loja não tiver.', inputMode: 'url' },
+  { caminho: 'loja.slogan', rotulo: 'Slogan (opcional)', dica: 'Aparece no rodapé do site e na contracapa do PDF. Vazio, não aparece.' },
 ];
 
 const CAMPOS_DO_CATALOGO: CampoDeTexto[] = [

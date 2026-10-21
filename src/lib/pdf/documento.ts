@@ -24,7 +24,8 @@ export type ContatoPdf = {
   urlVisivel: string;
   whatsapp: string;
   linkWhatsapp: string;
-  instagram: string;
+  /** "@perfil", ou null quando a loja não tem Instagram (a contracapa esconde a linha). */
+  instagram: string | null;
   endereco: string;
 };
 
@@ -83,7 +84,7 @@ function contato(c: Conteudo, alvo: AlvoPdf, env: OpcoesDocumento['env']): Conta
     urlVisivel: url.replace(/^https?:\/\//, '').replace(/\/$/, ''),
     whatsapp: loja.telefone,
     linkWhatsapp: `https://wa.me/${loja.whatsapp}`,
-    instagram: `@${new URL(loja.instagram).pathname.replace(/\//g, '')}`,
+    instagram: loja.instagram ? `@${new URL(loja.instagram).pathname.replace(/\//g, '')}` : null,
     endereco: loja.endereco,
   };
 }
@@ -140,7 +141,7 @@ export function montarDocumento(c: Conteudo, arquivoPdf: ArquivoPdf, { geradoEm,
     rotuloProdutos: `${total} ${plural(total, 'produto', 'produtos')}`,
     fotosCapa: fotosDaCapa(c, alvo, porLinha),
     rodape: `${loja.nome} · Edição ${catalogo.edicao} · atualizado em ${atualizadoEm}`,
-    marca: `${loja.nome} · desde ${loja.fundacao}`,
+    marca: [`${loja.nome} · desde ${loja.fundacao}`, loja.slogan.trim()].filter(Boolean).join(' · '),
     contato: contato(c, alvo, env),
     paginas,
     geradoEm,

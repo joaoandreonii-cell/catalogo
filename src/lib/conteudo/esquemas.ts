@@ -85,6 +85,9 @@ export const esquemaProduto = z.object({
   revisar: z.array(z.enum(MARCADORES_REVISAR)),
 });
 
+/** Link de rede social: o endereço completo ou vazio, quando a loja não tem a rede (site e PDF escondem o vazio). */
+const linkOpcional = z.union([z.literal(''), z.url()]);
+
 export const esquemaConfig = z.object({
   loja: z.object({
     nome: textoObrigatorio,
@@ -93,8 +96,10 @@ export const esquemaConfig = z.object({
     telefone: textoObrigatorio,
     email: z.email(),
     endereco: textoObrigatorio,
-    instagram: z.url(),
-    facebook: z.url(),
+    instagram: linkOpcional,
+    facebook: linkOpcional,
+    /** Frase da marca no rodapé do site e na contracapa do PDF; vazia, não aparece. Arquivos antigos não têm o campo. */
+    slogan: z.string().default(''),
   }),
   catalogo: z.object({
     edicao: textoObrigatorio,

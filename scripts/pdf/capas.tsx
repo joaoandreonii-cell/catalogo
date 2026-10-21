@@ -86,7 +86,7 @@ function Contato({ rotulo, valor, href }: { rotulo: string; valor: string; href?
   );
 }
 
-/** Spec §11: "Como fazer seu pedido", 3 passos, QR code, link, WhatsApp, Instagram e endereço. */
+/** Spec §11: "Como fazer seu pedido", 3 passos, QR code, link, WhatsApp, Instagram (se a loja tiver) e endereço. */
 export function Contracapa({ doc }: { doc: DocumentoPdf }) {
   const qr = desenharQr(doc.contato.url);
   return (
@@ -114,7 +114,7 @@ export function Contracapa({ doc }: { doc: DocumentoPdf }) {
           <View style={{ marginLeft: mm(7), gap: mm(3), flex: 1 }}>
             <Contato rotulo="Catálogo online" valor={doc.contato.urlVisivel} href={doc.contato.url} />
             <Contato rotulo="WhatsApp" valor={doc.contato.whatsapp} href={doc.contato.linkWhatsapp} />
-            <Contato rotulo="Instagram" valor={doc.contato.instagram} />
+            {doc.contato.instagram ? <Contato rotulo="Instagram" valor={doc.contato.instagram} /> : null}
             <Contato rotulo="Endereço" valor={doc.contato.endereco} />
           </View>
         </View>

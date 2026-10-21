@@ -65,6 +65,18 @@ describe('TelaDeConfiguracoes (spec §9.2)', () => {
       expect(screen.queryByText('WhatsApp só com dígitos: 55 + DDD + número')).toBeNull();
     });
 
+    it('Instagram e Facebook podem ficar vazios (a loja sem a rede), e o slogan é opcional', async () => {
+      const { config } = await abrir();
+      fireEvent.change(screen.getByLabelText('Link do Instagram'), { target: { value: '' } });
+      fireEvent.change(screen.getByLabelText('Link do Facebook'), { target: { value: '' } });
+      fireEvent.change(screen.getByLabelText('Slogan (opcional)'), { target: { value: 'Procurando fazer melhor' } });
+      for (const rotulo of ['Link do Instagram', 'Link do Facebook', 'Slogan (opcional)']) {
+        expect(screen.getByLabelText(rotulo)).not.toHaveAttribute('aria-invalid');
+      }
+      expect(config().loja).toMatchObject({ instagram: '', facebook: '', slogan: 'Procurando fazer melhor' });
+      expect(screen.getAllByText('O endereço completo, começando por https://. Deixe vazio se a loja não tiver.')).toHaveLength(2);
+    });
+
     it('e-mail, links e nome vazio', async () => {
       await abrir();
       fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'sem-arroba' } });

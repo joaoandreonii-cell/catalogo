@@ -20,6 +20,24 @@ describe('Rodape', () => {
     expect(screen.queryByRole('heading', { name: 'Catálogo em PDF' })).toBeNull();
   });
 
+  it('esconde a rede social que a loja não tem e mostra o slogan quando há', () => {
+    const config = conteudoExemplo().config;
+    render(<Rodape config={{ ...config, loja: { ...config.loja, instagram: '', facebook: '', slogan: 'Procurando fazer melhor' } }} pdfs={[]} />);
+    expect(screen.queryByRole('link', { name: 'Instagram' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Facebook' })).toBeNull();
+    expect(screen.getByText('Procurando fazer melhor')).toBeInTheDocument();
+  });
+
+  it('com só uma rede, mostra só ela; sem slogan, não há parágrafo vazio', () => {
+    const config = conteudoExemplo().config;
+    const { container } = render(
+      <Rodape config={{ ...config, loja: { ...config.loja, instagram: '', facebook: 'https://www.facebook.com/loja-teste', slogan: '' } }} pdfs={[]} />,
+    );
+    expect(screen.queryByRole('link', { name: 'Instagram' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', 'https://www.facebook.com/loja-teste');
+    expect([...container.querySelectorAll('p')].filter((p) => p.textContent === '')).toEqual([]);
+  });
+
   it('tem os links dos PDFs com o tamanho', () => {
     render(<Rodape config={conteudoExemplo().config} pdfs={PDFS} />);
     expect(screen.getByRole('heading', { name: 'Catálogo em PDF' })).toBeInTheDocument();
