@@ -196,6 +196,8 @@ Plano: [2026-10-22-fase-7c-cores-e-pdf.md](../plans/2026-10-22-fase-7c-cores-e-p
 
 ## 5. Fase 8: área do cliente (entendimento; falta a spec própria)
 
+Spec própria: [2026-10-22-fase-8-area-do-cliente-design.md](2026-10-22-fase-8-area-do-cliente-design.md). Ela decide os pontos em aberto abaixo e divide a fase em 8a, 8b e 8c.
+
 - **Com login**, o cliente recorrente vê os preços da sua categoria, tem os dados já preenchidos em qualquer aparelho e vê o histórico, podendo repetir um pedido. O catálogo continua público.
 - **Sem login não há preço**: o catálogo e o PDF ficam como hoje, com "Entre para ver os preços"; o pedido sem login segue pelo WhatsApp.
 - **Preço por REF** (cada tamanho ou variante com o seu), com uma **tabela própria por categoria** (não um desconto percentual).

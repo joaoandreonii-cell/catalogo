@@ -1,0 +1,499 @@
+# Fase 8: área do cliente, preços e histórico (desenho)
+
+- **Data:** 22/10/2026
+- **Origem:** itens 8, 9 e 11 da lista do João (`lista_de_melhorias_V1.md`): "criar login para clientes recorrentes", "incluir preços de cada produto, com categorias de clientes" e "e-mail no cadastro definitivo". O entendimento inicial está na [spec das melhorias V1, §5](2026-10-20-melhorias-v1-design.md). Esta spec substitui a lista "Em aberto" de lá.
+- **Ponto de partida:** o catálogo no ar em `https://catalogo-3yn.pages.dev`, `main` em `c019a62`, com a fase 7c. A arquitetura é a do [desenho original](2026-10-01-catalogo-real-acessorios-design.md): site estático no Cloudflare Pages, conteúdo no Git, painel em `/admin` e Pages Functions em `/api/*`.
+- **Brainstorming:** 22/10/2026, com esboços mostrados no navegador (não versionados). No fim, o João pediu: "pode tomar as decisões que achar melhor daqui pra frente, quero ter o mínimo possível de intervenção". Por isso, tudo o que está marcado como **decisão do agente** foi decidido pelo agente, e a §12 reúne essas decisões para conferência.
+
+## 1. Objetivo
+
+Hoje o catálogo não mostra preço nenhum: o lojista monta o pedido, manda pelo WhatsApp e a loja responde com os valores. A fase 8 dá ao **cliente recorrente aprovado** uma área própria. Nela ele:
+
+- vê os **preços da sua categoria** (Lojista ou Atacado);
+- tem os **dados da empresa já preenchidos**, em qualquer aparelho;
+- vê o **histórico** dos pedidos e consegue **repetir** um pedido.
+
+O catálogo continua público, e quem não entra vê o site exatamente como hoje.
+
+## 2. O que o João decidiu
+
+| Tema | Decisão |
+|---|---|
+| Categorias | **Duas: Lojista e Atacado.** A loja escolhe uma ao aprovar cada cliente. |
+| O que o cliente vê | **Só o preço da sua categoria.** "Ele não precisa saber que existem duas categorias diferentes": nem no site, nem na mensagem, nem nas respostas da API. |
+| Preço | **Um preço por tamanho ou variante** (cada valor do eixo principal), mesmo quando os tamanhos dividem uma REF só. Exemplo: a Coleira de Couro Cromo (REF 1656) tem 12 tamanhos, cada um com o seu preço. |
+| Sem login | **Nada muda:** o site fica sem preço e **sem aviso** ("não precisa do aviso para quem não está logado"). O único acréscimo é o "Entrar" no cabeçalho. O pedido sem login segue pelo WhatsApp, como hoje. |
+| Pedido de quem está logado | **Só pelo WhatsApp** ("por enquanto"), agora com o preço de cada item e o total em reais. O site guarda uma cópia para o histórico do cliente. Não há tela de pedidos no painel. |
+| Entrar | **Código de 6 números por e-mail**, sem senha. O código vale **30 minutos**, e o aparelho fica conectado por **6 meses**. |
+| Cadastro definitivo | Razão social, **nome fantasia**, CNPJ, contato, **e-mail** e **endereço**. |
+| Aprovação | A loja aprova no painel escolhendo a categoria, e um e-mail avisa o cliente. A loja também **cadastra direto no painel** quem já compra hoje, e o cliente só entra com o e-mail. |
+| Preços no painel | **Uma tela "Preços" única**, com todos os produtos. Ela tem **"Reajustar preços" só por percentual**, aplicado a todos os itens de uma vez. O reajuste por valor em reais foi recusado, porque os preços variam muito entre si. |
+| LGPD | O agente propôs, e o João concordou ("de acordo"), com o conteúdo da §7.9. Excluir a conta **apaga tudo**, inclusive o histórico. |
+| E-mail | O serviço grátis exige registros no DNS de `pacce.com.br`. O João consegue mexer no DNS, "mas não agora". |
+| Divisão | **8a, 8b e 8c**, nessa ordem, cada uma no ar antes da próxima (§5). |
+| Custo | **R$ 0 por mês** continua obrigatório. |
+
+## 3. Metas, fora do escopo e anti-metas
+
+**Metas**
+
+1. Um cliente aprovado entra pelo e-mail e vê, na página do produto e no pedido, o preço unitário de cada tamanho ou variante e os totais em reais.
+2. A loja mantém cerca de 150 preços (75 itens × 2 categorias, no catálogo de hoje) numa tela só, e faz o reajuste anual com uma ação, conferindo antes de publicar.
+3. A loja aprova, recusa, bloqueia e exclui clientes pelo painel, e cadastra os clientes atuais sem esperar que eles peçam.
+4. O cliente vê os pedidos que já fez e repete um deles com um toque.
+5. O site anônimo continua igual e com a mesma velocidade (PageSpeed no celular ≥ 90 em desempenho e acessibilidade).
+
+**Fora do escopo (de propósito)**
+
+- Tela de pedidos no painel, status de pedido, pedido enviado direto para a loja sem WhatsApp.
+- Preço no PDF (para ninguém), nos cartões das listas, na busca ou no compartilhamento.
+- Pedido mínimo, condição de pagamento, impostos, frete, estoque, pagamento online.
+- Login com senha, pelo WhatsApp ou por Google. Várias pessoas na mesma conta (é um e-mail por conta).
+- Criar, renomear ou apagar categorias pelo painel: as duas são fixas.
+- Preço por cor.
+- Pedido em andamento sincronizado entre aparelhos: o pedido em montagem continua no navegador, como hoje.
+- Reajuste por valor em reais, ou reajuste só de uma linha ou de um produto.
+- Busca automática de endereço pelo CEP.
+
+**Anti-metas (falhas mesmo que "funcione")**
+
+- Qualquer preço alcançável sem login: no HTML, no `catalogo.json`, em outro arquivo de `out/`, no PDF, no cache do navegador de um visitante anônimo ou num link de prévia (`<número>.catalogo-3yn.pages.dev`).
+- O cliente descobrir que existem categorias. A resposta da API traz só números, sem o nome nem o id da categoria.
+- Custo mensal acima de R$ 0.
+- O visitante anônimo pagar pela área do cliente: nenhuma chamada nova à API, nenhum script novo pesado e nenhuma queda no PageSpeed.
+- O envio pelo WhatsApp travar porque o login, o histórico ou o e-mail falharam.
+
+## 4. Restrições
+
+- **Planos grátis:**
+  - **Pages Functions:** 10 ms de CPU por requisição e 100.000 requisições por dia.
+  - **Workers KV:** 1.000 gravações por dia, já usado pelo login do painel. A área do cliente **não** usa o KV.
+  - **D1 (banco SQL da Cloudflare):** 5 GB, 5 milhões de linhas lidas e 100.000 gravadas por dia. Os limites devem ser conferidos na documentação ao criar o banco.
+  - **Resend:** 3.000 e-mails por mês e no máximo **100 por dia**. Os termos de uso comercial do plano grátis devem ser conferidos ao criar a conta.
+- **O envio de e-mail da Cloudflare não serve:** mandar para qualquer endereço exige o Workers Paid (US$ 5 por mês). Conferido em 22/10/2026 na [página de preços](https://developers.cloudflare.com/email-service/platform/pricing/).
+- **DNS:** o e-mail sai de um endereço `@pacce.com.br`, verificado no Resend com registros no DNS desse domínio. Isso fica para quando o João puder, e por isso a 8b só vai ao ar depois disso (§5).
+- **Site estático:** as páginas não sabem quem é o visitante. Tudo o que depende do cliente vem de uma chamada à API feita pelo navegador.
+- **Regras do agente** (memória do projeto): o agente nunca cria conta, token, segredo, banco ou widget, e nunca recebe senha, chave ou código. O João cria tudo com um passo a passo e cola os valores direto na Cloudflare. O `content/` é do painel: o agente não edita à mão.
+- **CLI:** o `CLAUDE.md` manda usar a CLI `cf` (não há configuração do Wrangler no projeto). Ela não está instalada, e o João a roda com `!` quando for preciso. Sempre que der, prefira um caminho pelo painel da Cloudflare.
+
+## 5. Divisão em três fases
+
+| Fase | O que entra | Depende de | O cliente vê |
+|---|---|---|---|
+| **8a · Preços no painel** | O arquivo de preços, a tela "Preços", "Reajustar preços", colar do Excel e a validação no build | Nada novo | Nada (o site não muda) |
+| **8b · Área do cliente** | Banco D1, e-mails, verificação contra robôs, pedir cadastro, entrar com código, sessão, tela "Clientes" no painel, preços no site e no pedido, mensagem do WhatsApp com valores, "Minha conta" (dados), Política de Privacidade | DNS do `pacce.com.br`, conta no Resend, banco D1, widget do Turnstile e segredo novo, todos criados pelo João com guia | Preços, dados preenchidos, conta |
+| **8c · Histórico** | Número do pedido, cópia guardada ao enviar, lista e detalhe em "Minha conta", "Repetir pedido" e "Último pedido" no painel | 8b no ar | Histórico e repetir |
+
+- Um plano por fase, escrito só quando a anterior estiver no ar, como nas fases 7a a 7c.
+- A 8a deixa a loja digitar os preços enquanto o DNS não fica pronto.
+- A 8b pode ser construída e testada inteira sem DNS, com o e-mail de mentira dos testes. Ela só vai ao ar depois que o domínio estiver verificado no Resend.
+
+## 6. Fase 8a: preços no painel
+
+### 6.1 Onde e como os preços ficam guardados
+
+- **Um arquivo só, `content/precos.json`** (decisão do agente), no repositório privado, gravado pelo painel como o resto do conteúdo. Separado dos produtos de propósito: o build do site **nunca** lê esse arquivo, então nenhuma página, índice ou PDF tem como vazar preço.
+- **Categorias fixas:** `lojista` ("Lojista") e `atacado` ("Atacado"). Os nomes só aparecem no painel.
+- **Valores em centavos inteiros** (`780` = R$ 7,80). Item ausente quer dizer **sem preço**.
+- **Chave do item** (decisão do agente):
+  - **Produto com eixo principal de texto** (tamanho, cinta…): o par id do produto + id do valor do eixo principal, por exemplo `coleira-dupla-de-polipropileno` → `n-02`.
+  - **Produto sem eixo, ou com eixo principal de cor:** um preço só para o produto, com uma chave reservada (por exemplo `_`). A cor nunca muda o preço.
+  - **"Sortidas":** usam o preço do item da linha.
+- **Formato sugerido** (os detalhes ficam com o construtor):
+
+  ```json
+  {
+    "precos": {
+      "coleira-dupla-de-polipropileno": { "n-02": { "lojista": 780, "atacado": 690 } },
+      "cinto-para-eletricista-em-couro-cromo": { "_": { "lojista": 8900 } }
+    }
+  }
+  ```
+
+- **Integridade com os produtos:**
+  - Ao excluir um produto ou um valor do eixo, o painel tira os preços dele na mesma publicação.
+  - Item novo começa sem preço.
+  - O editor de grade nunca troca o id de um valor existente (conferido em `src/lib/painel/grade-editor.ts`), então a chave do preço não se perde quando o rótulo muda.
+  - O build falha se `precos.json` tiver chave de produto ou valor que não existe, categoria desconhecida ou valor que não seja inteiro positivo. Os preços faltando não fazem o build falhar.
+
+### 6.2 Tela "Preços"
+
+- **Item novo na navegação do painel:** "Preços", logo depois de "Produtos".
+- **Lista:** todos os produtos na ordem do catálogo (linha, depois a ordem do produto), agrupados pelo nome. Os inativos ficam no fim, marcados "inativo".
+- **Uma linha por item:**
+  - o rótulo do valor e a medida;
+  - a REF, que é a do valor ou, se ele não tiver, a geral do produto;
+  - um campo para Lojista e outro para Atacado.
+- **Campos:** aceitam `7,80`, `7.80`, `7`, `R$ 7,80` e `1.234,56`. Campo vazio quer dizer sem preço. Um valor que não se lê fica com erro em vermelho, e o "Publicar agora" desabilitado, como os outros erros do painel.
+- **Busca** por nome do produto ou REF.
+- **Filtro "Só sem preço (N)"**, com o contador de itens sem preço em alguma categoria.
+- **Funciona no celular**, como o resto do painel (390 px sem rolagem lateral).
+
+### 6.3 Reajustar preços
+
+- **Botão "Reajustar preços…"** na tela, que abre uma janela com:
+  - **"Aplicar em":** Lojista e Atacado, marcáveis. As duas vêm marcadas (decisão do agente).
+  - **Percentual:** aceita decimal e negativo (`8`, `7,5`, `-5`).
+  - **Exemplo ao vivo:** o primeiro item com preço, mostrado "antes → depois".
+- **Vale para todos os itens com preço** nas categorias marcadas. Item sem preço continua sem preço.
+- **Arredondamento** para o centavo, metade para cima, calculado em centavos inteiros. Um resultado abaixo de R$ 0,01 vira R$ 0,01.
+- **O reajuste muda só o rascunho:**
+  - os preços mudados ficam realçados, com o valor anterior riscado embaixo, até a publicação;
+  - um aviso no alto diz o que foi aplicado e quantos preços mudaram;
+  - dá para descartar antes de publicar e desfazer depois pelo Histórico.
+- **Sem limite de reajustes seguidos:** dois reajustes se acumulam sobre o rascunho, e o valor riscado mostra sempre o publicado.
+
+### 6.4 Colar do Excel
+
+- **Colar várias linhas num campo de preço** (por exemplo, uma coluna copiada do Excel) preenche aquele campo e os de baixo, na mesma coluna e na ordem da lista que está na tela, já filtrada se houver busca. Linhas vazias limpam o campo correspondente.
+- **Proteções:**
+  - Um valor que não se lê interrompe a colagem, e nada muda.
+  - Se a colagem passar do fim da lista, o painel avisa quantas linhas sobraram.
+
+### 6.5 Rascunho, publicação e histórico
+
+- **Rascunho:** os preços entram no mesmo rascunho do painel (IndexedDB), contam nas "N alterações não publicadas" e vão no mesmo commit "Painel: …" ao publicar.
+- **Histórico:** o Histórico, o "Desfazer a última publicação" e o "Restaurar" valem para os preços, porque eles estão dentro de `content/`.
+- **Aviso, não bloqueio:** "N itens sem preço aparecem para o cliente como sob consulta." Isso só tem efeito para o cliente depois da 8b.
+- **O painel de hoje não conhece um quinto arquivo global.** A 8a tem que ensinar três lugares:
+  - **`montarConteudo`**, em `src/lib/api/estado.ts`: hoje devolve só config, linhas, categorias, cores e produtos, e falha se um deles faltar. Ele passa a devolver também os preços, e trata o arquivo ausente como "sem preços".
+  - **`caminhoPermitido`**, em `src/lib/api/caminhos.ts`: hoje recusa `content/precos.json` ao publicar, e passa a aceitar.
+  - **O rascunho**, em `src/lib/painel/rascunho.ts`: as `CHAVES_GLOBAIS` são fixas, e ele ganha um lugar para os preços.
+  - Junto vão o GitHub de mentira e o painel local, que precisam aceitar o arquivo.
+  - O `/api/estado` só responde para quem tem a sessão do painel, então nada muda na proteção.
+
+### 6.6 Garantia de que nada vaza (já na 8a)
+
+- **Teste de guarda:** nenhum código do site, dos índices ou do PDF importa `precos.json`. Só a validação e o gerador da 8b o leem.
+- **Teste sobre o build:** nenhum arquivo de `out/` contém os valores ou a chave `precos` de um conteúdo de teste com preços conhecidos.
+- **`npm run conferir`:** ganha verificações para o que não pode existir (por exemplo, `/precos.json` e `/content/precos.json` dão 404). Na 8b, ganha também `GET /api/cliente/precos` sem sessão = 401.
+
+### 6.7 Conferência da 8a no ar
+
+O João publica alguns preços de teste, ou os de verdade, e o agente confere por fora:
+
+- o commit novo tem `content/precos.json`;
+- o site continua igual;
+- o `conferir` dá tudo verde;
+- nenhum arquivo público tem preço.
+
+## 7. Fase 8b: área do cliente
+
+### 7.1 Arquitetura
+
+```
+Navegador (site estático)                 Pages Functions (/api/*)                 Fora
+ /entrar, /cadastro, /conta, /privacidade  /api/cliente/*  (sessão do cliente)  ── D1 "DB": clientes, códigos, sessões, tentativas
+ cabeçalho, grade, pedido (com sessão)     /api/clientes/* (sessão do painel)    ── Resend (e-mail, chave secreta)
+ painel /admin/clientes                    preços: módulo gerado no build         ── Turnstile (verificação contra robôs)
+```
+
+- **Banco D1** com o binding `DB` (decisão do agente: o banco grátis da Cloudflare, já previsto na §5 da spec das melhorias). O D1 guarda os dados dos clientes, os códigos, as sessões e as tentativas. Os dados pessoais **nunca vão para o Git**.
+- **Preços nas Functions** (decisão do agente):
+  - **Caminho principal:** o build lê `content/precos.json` e gera um módulo que só as Functions importam, por exemplo em `src/lib/api/`. As Functions de hoje já importam código de `src/lib/api/`, e o Pages empacota isso.
+  - **Primeira tarefa do plano da 8b:** confirmar num deploy de prévia que o Pages compila as Functions **depois** do comando de build, para o módulo gerado entrar no pacote.
+  - **Plano B, se não entrar:** a Function lê `content/precos.json` pela API do GitHub com o token que já existe, guardado no Cache API por commit.
+  - **Nos dois casos,** o preço nunca passa pelo `out/`.
+- **E-mail pelo Resend**, pela API REST com a chave no segredo `RESEND_API_KEY`. Remetente `Pacce Coleiras <catalogo@pacce.com.br>`, com "responder para" o e-mail da loja de Configurações (`pacce@pacce.com.br`) (decisão do agente).
+- **Turnstile** (verificação contra robôs, grátis), decisão do agente:
+  - Fica nas telas que mandam e-mail: pedir código para entrar e pedir cadastro.
+  - Carrega só nessas páginas.
+  - A Function confere o token antes de qualquer gravação ou envio.
+- **Código das Functions:** tudo em `src/lib/api/`, com as rotas finas em `functions/api/`, no padrão de hoje. O roteador (`tratarApi`, em `src/lib/api/roteador.ts`) hoje só entende `/api/<nome>` e passa a entender `/api/cliente/*` e `/api/clientes/*`.
+- **Testes locais:** um D1 de mentira (por exemplo com `node:sqlite`, nativo do Node 24) e uma caixa de saída de e-mail de mentira, como o GitHub de mentira de hoje. Assim o painel local e os testes ponta a ponta rodam sem conta nenhuma.
+- **Prévias** (`<número>.catalogo-3yn.pages.dev`): o D1 só é ligado em Produção (decisão do agente). Nas prévias, a área do cliente responde "indisponível" e nunca toca dados reais.
+
+### 7.2 Pedir cadastro (`/cadastro`)
+
+- **Campos obrigatórios:** razão social, CNPJ (validado como hoje), contato, e-mail, CEP, rua, número, bairro, cidade e UF (lista).
+- **Campos opcionais:** nome fantasia e complemento.
+- Os exemplos em cinza dentro das caixas seguem o padrão da 7a.
+- **Caixa obrigatória:** "Li a Política de Privacidade e concordo com o uso destes dados para o cadastro e os pedidos", com link.
+- **Fluxo:**
+  1. O cliente preenche e toca "Enviar pedido de cadastro", com a verificação do Turnstile.
+  2. A Function manda um **código de confirmação** para o e-mail informado e guarda só o código. Os dados do formulário continuam no navegador.
+  3. O cliente digita o código. A Function confere e grava o cliente com a situação **pendente**.
+  4. O e-mail **"Novo pedido de cadastro"** vai para o e-mail da loja, com o nome, a cidade e o link para `/admin/clientes`.
+  5. A tela mostra: "Recebemos seu pedido de cadastro. A loja vai analisar e você recebe um e-mail quando ele for aprovado."
+- **E-mail que já tem cadastro:** se ele está ativo, depois do código a tela diz "Este e-mail já tem cadastro" e leva a `/entrar`. Se está pendente, diz que o pedido já está em análise. Como só aparece depois do código, isso não revela nada a quem não é dono do e-mail.
+- **CNPJ repetido:** é permitido, porque pode ser outra pessoa da mesma empresa com outro e-mail. O painel avisa a loja com "CNPJ já cadastrado em <cliente>" (decisão do agente).
+- **Link:** `/cadastro` fica a partir de `/entrar` ("Ainda não tem cadastro? Pedir cadastro").
+
+### 7.3 Entrar (`/entrar`)
+
+1. **Pedir o código:** o cliente informa o e-mail e toca "Enviar código", com a verificação do Turnstile.
+2. **Situações do e-mail:**
+   - **Ativo:** a Function manda o código.
+   - **Pendente, bloqueado ou desconhecido:** nada é enviado, e a tela é **a mesma** para os quatro casos: "Se este e-mail tiver cadastro aprovado, o código chega em até um minuto. Confira o spam." Há links para pedir cadastro e falar com a loja pelo WhatsApp (decisão do agente: não revelar quem é cliente).
+3. **Digitar o código:** 6 números em 6 casas, que aceitam colar e o preenchimento automático do celular (`autocomplete="one-time-code"`).
+4. **Regras do código:**
+   - vale **30 minutos**;
+   - aceita **5 tentativas**, e depois disso é preciso pedir outro;
+   - pedir um código novo invalida o anterior.
+5. **Ao acertar:** a sessão começa e o cliente volta para a página de onde veio, ou para `/conta`.
+
+### 7.4 Sessão
+
+- **Cookie `pc_cliente`**, separado do `ra_sessao` do painel. Ele tem um token aleatório de 32 bytes, e o D1 guarda só o hash. Atributos: `HttpOnly; Secure; SameSite=Strict; Path=/api`.
+  - O `Strict` funciona mesmo para quem chega por um link do WhatsApp: a página é estática, e o cookie vai nas chamadas que a própria página faz à API.
+- **Duração:** **6 meses a partir da entrada**, sem renovar sozinha (decisão do agente). O Chrome limita cookies a 400 dias, então 6 meses cabe.
+- **A sessão consulta o banco a cada chamada.** Bloquear ou excluir o cliente derruba as sessões na hora, e mudar a categoria vale na próxima carga de preços.
+- **"Sair"** apaga a sessão no banco, o cookie e o que o navegador guardou da conta. Os itens do pedido em montagem continuam: eles não têm preço nem dado da conta (§7.7).
+- **Sinal no navegador (decisão do agente):** ao entrar, o site grava no `localStorage` só um sinal com o nome de exibição (o nome fantasia, ou a razão social). Sem esse sinal, a página **não chama a API**, e o visitante anônimo não paga nada. Um 401 apaga o sinal.
+
+### 7.5 Tela "Clientes" no painel (`/admin/clientes`)
+
+- **Na navegação:** "Clientes (N)", em que N é o número de pedidos de cadastro pendentes.
+- **Valem na hora, sem Publicar,** porque gravam no D1 pelas rotas `/api/clientes/*`, protegidas pela sessão do painel.
+- **"Aguardando aprovação":** os pedidos pendentes primeiro, com todos os dados e o aviso de CNPJ repetido. Cada um tem os botões **"Aprovar como Lojista"**, **"Aprovar como Atacado"** e **"Recusar"**.
+  - **Recusar** pede confirmação, apaga o pedido e manda o e-mail de recusa.
+- **Lista dos clientes:** razão social, cidade/UF e categoria, com busca por nome, CNPJ ou e-mail. A 8c acrescenta o "Último pedido".
+- **Ficha do cliente:**
+  - edita todos os dados, inclusive o e-mail e o CNPJ;
+  - muda a categoria;
+  - **"Bloquear"** e "Desbloquear": o bloqueado não entra e perde a sessão na hora;
+  - **"Excluir"**, com confirmação: apaga tudo, como na §7.9.
+- **"+ Novo cliente":** a loja preenche os mesmos campos obrigatórios e escolhe a categoria. O cliente nasce **ativo** e recebe o e-mail de boas-vindas. O e-mail fica confirmado no primeiro código que ele usar.
+- **Erros:** se o envio de um e-mail falhar (limite diário, Resend fora do ar), a ação na tela continua valendo e o painel avisa "O e-mail não foi enviado; avise o cliente pelo WhatsApp."
+
+### 7.6 E-mails
+
+Todos em português, com texto simples e uma versão HTML curta com o logo e as cores da Pacce. Nada de propaganda.
+
+| E-mail | Para | Quando |
+|---|---|---|
+| Código de acesso ("Seu código de acesso: 482 913") | Cliente | Pediu para entrar |
+| Código de confirmação do cadastro | Quem pede cadastro | Enviou o formulário |
+| Novo pedido de cadastro | Loja (e-mail de Configurações) | Cadastro confirmado |
+| Cadastro aprovado, com o link para entrar | Cliente | Loja aprovou |
+| Boas-vindas, com o link para entrar | Cliente | Loja cadastrou pelo painel |
+| Cadastro não aprovado: "fale com a loja pelo WhatsApp (49) 3555-2636", com o número lido de Configurações | Quem pediu | Loja recusou |
+
+- **Orçamento:** o plano grátis do Resend manda 100 por dia, com folga para dezenas de clientes.
+- **Limites contra abuso** (decisão do agente; o construtor pode ajustar os números):
+  - até 5 códigos por e-mail por hora;
+  - até 20 códigos por IP por hora;
+  - até 5 pedidos de cadastro por IP por dia.
+  - Os limites são contados no D1, que aceita 100.000 gravações por dia, e não no KV.
+- **Quando o envio falha,** a tela diz "Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos ou fale com a loja pelo WhatsApp."
+
+### 7.7 O site para quem está logado
+
+- **Cabeçalho:**
+  - **Anônimo:** um link "Entrar".
+  - **Logado:** um botão com o nome de exibição e um menu com "Minha conta" e "Sair".
+  - Precisa caber em 320 px junto com o logo e o botão "Pedido". Esse foi o limite apertado da 7a: o nome encolhe com reticências.
+  - Com JavaScript desligado, fica o "Entrar".
+- **Preços:**
+  - As páginas que mostram preço (produto e pedido) pedem `GET /api/cliente/precos`, que devolve só `{ produtoId: { valorId: centavos } }` da categoria do cliente, com `Cache-Control: private, no-store`.
+  - O navegador guarda os preços só na memória da página (decisão do agente): nada no `localStorage`, para não ficarem num computador compartilhado depois de "Sair".
+- **Página do produto:**
+  - **Planilha do computador:** ganha a coluna **"Preço un."** depois de "Medida" e a coluna **"Valor"** (quantidade × preço) no fim, com o total em reais no rodapé.
+  - **Sanfona do celular e lista de um eixo:** o preço aparece ao lado da medida de cada tamanho ("2 × 47 cm · R$ 9,60/un.").
+  - **Produto sem eixo:** o preço fica junto da quantidade.
+  - **Barra fixa:** "31 un. · R$ 310,40".
+  - **Item sem preço:** aparece "sob consulta" no lugar do preço e do valor, e o total ganha "+ itens sob consulta".
+- **Página do pedido:**
+  - cada linha mostra "15 × R$ 9,60 = R$ 144,00", seguida do subtotal do produto e do total geral em reais;
+  - "Dados da sua conta" aparece só para leitura, com o link "Alterar em Minha conta";
+  - as observações continuam por pedido;
+  - **Um pedido só** (decisão do agente): os itens continuam no `ra-pedido-v1`, como hoje, e valem com ou sem login. O que foi montado antes de entrar continua depois, e "Sair" não esvazia o pedido.
+  - **Os dados da empresa digitados sem login** (o formulário de hoje, no mesmo `ra-pedido-v1`) ficam guardados e não se misturam com os da conta. Com login, a mensagem usa os da conta. Ao sair, o formulário volta a mostrar o que estava guardado.
+- **Mensagem do WhatsApp de quem está logado:**
+
+  ```
+  *PEDIDO · Pacce Coleiras*
+  Gerado em 22/10/2026 14:32 pelo catálogo online
+  Loja: Pet Shop Exemplo Ltda (Pet Exemplo) · CNPJ 12.345.678/0001-90
+  Cidade: Chapecó/SC · Contato: Maria Souza
+
+  *1) Coleira Dupla de Polipropileno*
+  Nº 05 (Ref. 1596): Preto 10 · Vermelho 5
+    15 un. × R$ 9,60 = R$ 144,00
+  Subtotal: 15 un. · R$ 144,00
+
+  *2) Cinto para Carpinteiro em Couro Cromo*
+  Couro (Ref. 1690): 6 un. × R$ 89,00 = R$ 534,00
+  Subtotal: 6 un. · R$ 534,00
+
+  *Total: 21 un. em 2 produtos · R$ 678,00*
+  Obs.: …
+  ```
+
+  - **Item sem preço:** a linha diz "preço sob consulta", e o total diz "+ itens sob consulta".
+  - **Mensagem longa:** a regra de hoje para mensagens acima do limite (copiar e abrir o WhatsApp) continua valendo.
+  - **Sem login:** a mensagem é exatamente a de hoje.
+- **Quem vê o quê:** o PDF, os cartões, a busca e o Open Graph continuam sem preço para todos.
+
+### 7.8 Minha conta (`/conta`)
+
+- **Dados da empresa:** todos os campos do cadastro. O cliente altera todos menos o **e-mail e o CNPJ**, que só a loja muda no painel (decisão do agente). As alterações valem na hora, sem nova aprovação.
+- **Botões:** "Sair" e **"Excluir minha conta"**. A exclusão pede confirmação, apaga tudo (§7.9) e encerra a sessão.
+- **Pedidos:** na 8b, a seção não aparece. A 8c acrescenta "Seus pedidos".
+- **Sem sessão:** `/conta`, `/entrar` e `/cadastro` têm `noindex`, e `/conta` sem sessão leva a `/entrar`.
+
+### 7.9 LGPD e Política de Privacidade
+
+Proposta do agente, aceita pelo João ("de acordo"). Não é parecer jurídico. A spec recomenda que um advogado ou contador da loja revise o texto da Política.
+
+- **Página `/privacidade`**, em português simples, ligada no rodapé, no formulário de cadastro e em "Minha conta". Ela diz:
+  - **quem é o controlador:** a Pacce, com a razão social e o CNPJ da loja, que o João informa no plano da 8b;
+  - **quais dados** o site guarda e **para quê:** cadastro, preços da categoria, pedidos e histórico;
+  - **a base legal:** execução de contrato e procedimentos preliminares (LGPD, art. 7º, V);
+  - **quem processa os dados:**
+    - a Cloudflare guarda os dados (D1) e hospeda o site;
+    - o Resend envia os e-mails;
+    - os dois têm servidores fora do Brasil, o que caracteriza transferência internacional;
+  - **por quanto tempo:** enquanto a conta existir;
+  - **o cookie de sessão:** é estritamente necessário, então não há aviso de cookies;
+  - **os direitos do titular e como exercê-los:** pela própria conta ou pelo e-mail da loja, que é o canal de privacidade. Por ser de pequeno porte, a loja não precisa nomear um encarregado, mas precisa desse canal (Resolução CD/ANPD nº 2/2022).
+- **Só os dados listados:** nada de CPF, telefone ou data de nascimento.
+- **Pedido de cadastro:** só fica guardado depois que o e-mail é confirmado. Recusar apaga o pedido. Códigos vencidos e sessões expiradas são apagados (limpeza feita aos poucos, nas próprias requisições).
+- **Excluir apaga tudo, na hora:** o cliente, as sessões, os códigos e, a partir da 8c, os pedidos. Isso vale tanto pelo site quanto pelo painel.
+  - A loja não é obrigada a guardar esse histórico: as notas fiscais ficam no sistema dela, e cada pedido continua no WhatsApp.
+  - O backup automático do D1 (Time Travel) ainda guarda os dados por alguns dias, 7 no plano grátis segundo a documentação (conferir). A Política menciona isso.
+- **Acesso:** só quem entra no painel com a senha da loja vê os dados dos clientes.
+- **Proteção dos segredos:** os códigos ficam guardados com HMAC (segredo `CLIENTE_SEGREDO`) e os tokens de sessão só como hash.
+- **Registros de erro:** não guardam e-mail, CNPJ, nome nem endereço.
+- **`docs/operacao.md`** ganha uma seção "Incidente com dados de clientes": o que fazer e a comunicação à ANPD e aos clientes nos prazos da regulamentação, que o construtor confere na Resolução CD/ANPD nº 15/2024 e nos prazos diferenciados para pequeno porte.
+- **Transferência internacional:** a adequação contratual (as cláusulas-padrão da ANPD com a Cloudflare e o Resend) fica registrada como ponto para a revisão jurídica da loja, e não para o código.
+
+### 7.10 O que o João cria na 8b (com passo a passo do agente)
+
+O agente nunca vê os valores secretos. Os passos vão para `docs/operacao.md`.
+
+1. **Resend:**
+   - criar a conta;
+   - adicionar o domínio `pacce.com.br`;
+   - colocar os registros pedidos no DNS: em geral DKIM e SPF/MX num subdomínio de envio, mais um DMARC se o domínio ainda não tiver;
+   - esperar a verificação;
+   - criar a chave e colar em `RESEND_API_KEY` no Pages, em Produção.
+   - **Esta é a etapa que depende do DNS.**
+2. **D1:**
+   - criar o banco (por exemplo `catalogo-clientes`) no painel da Cloudflare;
+   - ligar ao projeto Pages como `DB`, só em Produção;
+   - aplicar o esquema da forma que o plano escolher, sempre um caminho que o João consiga seguir pelo painel ou com um comando guiado.
+3. **Turnstile:**
+   - criar o widget para `catalogo-3yn.pages.dev`, e depois para o domínio próprio se ele vier;
+   - a chave pública entra como variável de build;
+   - a secreta entra como segredo `TURNSTILE_SECRET`.
+4. **`CLIENTE_SEGREDO`:** 32 bytes aleatórios, gerados numa janela do PowerShell fora do Claude Code, como o `SESSAO_SEGREDO`.
+5. **Configurações do painel:** conferir o e-mail da loja, que recebe os avisos de cadastro.
+
+### 7.11 Conferência da 8b no ar
+
+- **Ponta a ponta com e-mails reais:** o João pede cadastro com um e-mail dele, aprova no painel como Lojista, entra com o código, vê os preços de Lojista e manda um pedido de teste para o WhatsApp da loja. Depois muda o cliente para Atacado e vê os preços de Atacado. Por fim, bloqueia, desbloqueia e exclui o cliente.
+- **Por fora, o agente confere:**
+  - o `conferir` tudo verde, inclusive o 401 sem sessão;
+  - a página anônima sem nenhuma chamada a `/api`;
+  - o PageSpeed das páginas públicas ≥ 90;
+  - nenhum preço em `out/` nem no PDF.
+
+## 8. Fase 8c: histórico e repetir pedido
+
+- **O envio pelo WhatsApp não muda:** um toque, e a mensagem sai na hora, **sem número de pedido** (decisão do agente, depois da revisão).
+  - Hoje `src/componentes/pedido/EnvioPedido.tsx` abre o `wa.me` e copia a mensagem longa **dentro do próprio clique**, sem esperar nada. Se ele esperasse a resposta da API, o Safari do iPhone bloquearia a aba e a cópia.
+  - Pôr o número na mensagem exigiria um segundo toque, ou reservar números de pedidos nunca enviados.
+  - Como a loja não tem tela de pedidos para procurar um número, ele não vale esse custo.
+- **Gravar ao enviar, em segundo plano:**
+  - No mesmo clique, logo depois de abrir o WhatsApp, o site manda os itens, as observações e um **identificador do pedido** gerado no navegador para `POST /api/cliente/pedidos`, com `fetch(..., { keepalive: true })`, para a gravação terminar mesmo se o celular trocar de aplicativo.
+  - A Function confere os itens contra o catálogo e **calcula os preços no servidor**, sem confiar nos preços do navegador.
+  - Ela guarda uma **cópia completa:** nomes, rótulos, REFs, quantidades por célula, preço unitário, subtotais, total e observações.
+- **Catálogo para conferir os itens:** o mesmo módulo gerado no build da §7.1, ou o `catalogo.json` lido dos arquivos do próprio deploy. A escolha fica com o construtor.
+- **Reenvio sem duplicar:** o identificador fica no navegador até o pedido mudar ou ser limpo. Reenviar o mesmo pedido, por exemplo depois de "Não, manter", grava por cima da mesma cópia, e o servidor ignora o repetido. O diálogo "Conseguiu enviar?" continua como hoje.
+- **Número:** sequencial único da loja (1, 2, 3…), gerado pelo D1. Aparece só em "Seus pedidos" e no painel.
+- **Se a gravação falhar,** o WhatsApp já foi aberto, e nada se perde do pedido. Na próxima vez que o cliente abrir o pedido ou "Minha conta", o site avisa "Um pedido enviado em <data> não entrou no seu histórico" e tenta de novo com o mesmo identificador, até 24 horas depois.
+- **"Seus pedidos" em "Minha conta":**
+  - lista do mais novo para o mais antigo, 20 por página, com número, data, unidades e total;
+  - o detalhe mostra a cópia com os preços do dia;
+  - **"Repetir"** coloca as mesmas quantidades no pedido atual. Se o pedido atual tiver itens, o site pergunta antes de substituir. A reconciliação de hoje tira o que saiu do catálogo e avisa. Os preços mostrados são os de hoje.
+- **Painel:** a lista de clientes ganha "Último pedido" (número e data), e a ficha mostra quantos pedidos o cliente tem. Continua sem tela de pedidos.
+- **Exclusão:** excluir o cliente apaga os pedidos dele (§7.9).
+- **Espaço:** uma cópia ocupa poucos KB, e os 5 GB do D1 grátis sobram.
+
+## 9. Segurança (resumo)
+
+- **Duas sessões que não se misturam:**
+  - **Painel:** `ra_sessao`, senha, `/api/*` de hoje e `/api/clientes/*`.
+  - **Cliente:** `pc_cliente`, código por e-mail, `/api/cliente/*`.
+  - A rota de um nunca aceita a sessão do outro.
+- **Todo `POST`:**
+  - exige o `Origin` do site e `Content-Type: application/json`, como hoje;
+  - responde com `Cache-Control: no-store`;
+  - nunca tem seus dados pessoais registrados.
+- **Proteções do código de acesso:**
+  - código de 6 números, 30 minutos, 5 tentativas;
+  - comparação em tempo constante;
+  - limites por e-mail e por IP;
+  - Turnstile ao pedir.
+- **CPU:** HMAC e SHA-256 custam muito menos que o PBKDF2 do painel (≈ 4 ms medidos), e cabem nos 10 ms.
+- **O preço só sai para sessão ativa.** A resposta de preços não carrega a categoria.
+- **`_headers`:** `/conta`, `/entrar` e `/cadastro` ganham `X-Robots-Tag: noindex`.
+
+## 10. Testes e conferência
+
+- **Unitários:**
+  - ler valores em reais;
+  - reajuste com arredondamento, negativos e itens sem preço;
+  - colar do Excel;
+  - validação do `precos.json`;
+  - montagem da mensagem com preços e "sob consulta";
+  - cálculo de totais;
+  - códigos (validade, tentativas, troca);
+  - sessão (6 meses, bloqueio, exclusão);
+  - limites;
+  - exclusão completa.
+- **Guardas de vazamento** (§6.6) e um teste de que a resposta de preços não contém "lojista" nem "atacado".
+- **API:** com o D1 de mentira, o e-mail de mentira e o Turnstile de mentira, no padrão de `src/lib/api/*.test.ts`.
+- **Ponta a ponta (Playwright, com o painel local):**
+  1. pedir cadastro, ler o código na caixa de saída de mentira, confirmar;
+  2. aprovar no painel como Lojista;
+  3. entrar com código;
+  4. ver preços na planilha e na sanfona;
+  5. montar o pedido com totais;
+  6. conferir a mensagem;
+  7. trocar para Atacado e ver os outros preços;
+  8. bloquear (preços somem);
+  9. excluir;
+  10. na 8c, histórico e repetir.
+  - **Mais:** o axe nas páginas novas, no celular e no computador; o cabeçalho em 320 px; e uma página anônima sem nenhuma requisição a `/api`.
+- **Guia do painel:** ganha as telas Preços e Clientes, com capturas novas.
+
+## 11. Critérios de sucesso
+
+1. Visitante anônimo: o site igual ao de hoje, nenhum preço em nenhum lugar e nenhuma chamada nova.
+2. Cliente Lojista vê só os preços de Lojista; Atacado, só os de Atacado; nenhuma resposta revela a categoria.
+3. Do pedido de cadastro ao primeiro preço visto, o tempo depende só da aprovação da loja: os e-mails chegam em até 1 minuto.
+4. Reajuste de 8% em todos os preços com uma ação, conferido na tela antes de publicar.
+5. PageSpeed (celular) ≥ 90 em desempenho e acessibilidade nas páginas públicas, como hoje.
+6. Custo mensal de R$ 0.
+
+## 12. Decisões do agente (para o João conferir lendo)
+
+1. Os preços ficam num arquivo próprio no Git (`content/precos.json`), em centavos, separados dos produtos, e entram no ar com Publicar. O resto do cliente fica no banco D1.
+2. Produto sem eixo, ou com eixo principal de cor, tem um preço só. "Sortidas" usam o preço do tamanho.
+3. No reajuste, as duas categorias vêm marcadas e dá para desmarcar uma. O arredondamento é para o centavo, e um resultado nunca fica abaixo de R$ 0,01.
+4. Colar uma coluna do Excel preenche os campos de baixo, na ordem da tela.
+5. A tela "Entrar" é a mesma para e-mail ativo, pendente, bloqueado ou desconhecido, para não revelar quem é cliente.
+6. O pedido de cadastro só chega à loja depois de o e-mail ser confirmado com código.
+7. CNPJ repetido é aceito, com aviso no painel.
+8. Nome fantasia e complemento são opcionais. O resto do cadastro é obrigatório, também quando a loja cadastra.
+9. A sessão dura 6 meses a partir da entrada, sem renovar sozinha.
+10. O cliente altera os próprios dados, menos o e-mail e o CNPJ.
+11. A recusa manda um e-mail curto. O bloqueio derruba a sessão na hora.
+12. O visitante anônimo não faz nenhuma chamada à API, porque um sinal no navegador só existe depois de entrar. Os preços não ficam guardados no navegador.
+13. A mensagem do WhatsApp de quem está logado não diz a categoria, e a data dos preços é a do "Gerado em". Os dados da loja vêm da conta: razão social, nome fantasia, CNPJ, cidade e contato, sem endereço.
+14. O e-mail sai de `catalogo@pacce.com.br`, e a resposta vai para o e-mail da loja.
+15. O D1 fica só em Produção. As prévias não tocam dados de clientes.
+16. O número do pedido (8c) **não vai na mensagem do WhatsApp**: ele aparece só no histórico e no painel. Reenviar o mesmo pedido não duplica a cópia. Esse ponto mudou depois da revisão: o esboço mostrava "Nº 42" na mensagem, mas isso travaria o envio no iPhone ou pediria um segundo toque.
+17. O pedido gravado no histórico usa preços calculados no servidor e é gravado em segundo plano, sem atrasar o WhatsApp.
+18. "Repetir" pergunta antes de substituir um pedido em andamento e usa os preços de hoje.
+19. Há um pedido em montagem só, com ou sem login: entrar não esvazia o pedido, e "Sair" também não.
+
+## 13. O que fica com o construtor
+
+- Nomes de arquivos, rotas e tabelas, o esquema exato do D1 e como aplicá-lo (desde que o João consiga seguir).
+- O texto dos e-mails e da Política (dentro do que está aqui), os números exatos dos limites contra abuso e a forma de limpar códigos e sessões vencidos.
+- O desenho das telas novas dentro da identidade atual: marinho, amarelo e amarelo-claro, botões de ação amarelos, vermelho para erro, a família Oficina e os esboços do brainstorming como referência.
+- **Ponto a confirmar no começo do plano da 8b:** se o módulo gerado no build entra no pacote das Functions (§7.1). Se não entrar, vale o plano B.
+- **Dados que o plano da 8b pede ao João:** a razão social e o CNPJ da Pacce, para a Política.
