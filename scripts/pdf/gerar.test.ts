@@ -9,7 +9,7 @@ import { criarDiretorioTemporario } from '../../src/lib/conteudo/teste-disco';
 import { LIMITES_PDF } from '../../src/lib/painel/limites-pdf';
 import { mm } from './estilos';
 import { prepararRecursosPdf, type RecursosPdf } from './fotos-pdf';
-import { avisoDePaginas, avisoDeTamanho, gerarPdfs } from './gerar';
+import { avisoDePaginas, avisoDeTamanho, gerarPdfs, linhaDoPdf } from './gerar';
 import { lerPdf, type TextoPdf } from './ler-pdf';
 
 /** Os 16 produtos do protótipo, como foram importados: uma cópia fixa. O `content/` de hoje muda pelo painel e não serve de gabarito. */
@@ -187,8 +187,20 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(paginas[5]).toMatch(/^LINHA PROFISSIONAL · BAINHAS PARA FACÃO 06 /);
     expect(paginas[6]).toContain(`LINHA PET Abertura pet. ${RODAPE} 07`);
     expect(avisoDePaginas(completo)).toBe(
-      'Aviso: catalogo-completo.pdf tem 9 páginas, mas o catálogo previa 8. Algum produto não coube na página dele (nome, ficha ou tabela longos) e continuou na seguinte.',
+      'Aviso: catalogo-completo.pdf tem 9 páginas, mas o catálogo previa 8. Não coube numa página e continuou na seguinte: "Cinto Longo".',
     );
+  });
+
+  it('o aviso do build diz qual página não coube, também quando é uma abertura com texto enorme, e o log conta as páginas do arquivo', async () => {
+    const c = conteudoExemplo();
+    c.linhas.find((linha) => linha.id === 'pet')!.abertura = 'palavra '.repeat(1500);
+    const { gerados } = await gerarDeTeste(c);
+    const pet = gerados.find((p) => p.arquivo === 'linha-pet.pdf')!;
+    expect(pet.paginasNoArquivo).toBeGreaterThan(pet.paginas);
+    expect(avisoDePaginas(pet)).toBe(
+      `Aviso: linha-pet.pdf tem ${pet.paginasNoArquivo} páginas, mas o catálogo previa ${pet.paginas}. Não coube numa página e continuou na seguinte: abertura "Linha Pet".`,
+    );
+    expect(linhaDoPdf(pet)).toMatch(new RegExp(`^  linha-pet\\.pdf: ${pet.paginasNoArquivo} páginas, `));
   });
 });
 
@@ -387,7 +399,7 @@ describe('gerarPdfs com o conteúdo inicial (cópia fixa, não o content/ de hoj
 
 describe('avisoDeTamanho', () => {
   it('avisa só quando o PDF passa de 15 MB (o build não falha)', () => {
-    const pdf = { arquivo: 'catalogo-completo.pdf', titulo: 'Catálogo completo', paginas: 12, paginasNoArquivo: 12 };
+    const pdf = { arquivo: 'catalogo-completo.pdf', titulo: 'Catálogo completo', paginas: 12, paginasNoArquivo: 12, continuaram: [] };
     expect(avisoDeTamanho({ ...pdf, bytes: 15 * 1024 * 1024 })).toBeNull();
     expect(avisoDeTamanho({ ...pdf, bytes: 16 * 1024 * 1024 })).toBe(
       'Aviso: catalogo-completo.pdf tem 16,0 MB, acima de 15 MB. Reduza as fotos ou divida o catálogo.',
