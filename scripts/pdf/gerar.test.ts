@@ -191,6 +191,24 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
   });
 });
 
+describe('produto de uma foto com a ficha mais alta que a página', () => {
+  it('a ficha começa na primeira página, ao lado da foto, e só o que não cabe continua na seguinte', async () => {
+    const c = conteudoExemplo();
+    const ficha = Array.from({ length: 12 }, (_, i) => ({ rotulo: `Item ${i + 1}`, valor: 'palavra '.repeat(7).trim() }));
+    const valores = Array.from({ length: 13 }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida: '4 × 81 cm', ref: String(1590 + i) }));
+    c.produtos = [
+      ...c.produtos.filter((p) => p.linha !== 'pet'),
+      produtoExemplo({ id: 'coleira-ficha-longa', nome: 'Coleira de ficha longa', ficha, grade: { principal: { nome: 'Tamanho', tipo: 'texto', valores }, secundario: null, indisponiveis: [] } }),
+    ];
+    const { gerados, ler } = await gerarDeTeste(c);
+    const pet = gerados.find((p) => p.arquivo === 'linha-pet.pdf')!;
+    const { paginas } = await ler('linha-pet.pdf');
+    // A página 3 é a primeira do produto (depois da capa e da abertura): com a foto esticada até o fim da ficha, ela ficava só com o cabeçalho e a foto.
+    expect(paginas[2]).toContain('FICHA TÉCNICA');
+    expect(pet.paginasNoArquivo - pet.paginas).toBe(1);
+  });
+});
+
 describe('os limites do painel (spec da 7c, §4.3) valem no PDF', () => {
   const tamanhos = (n: number, medida = '4 × 81 cm'): Grade => ({
     principal: { nome: 'Tamanho', tipo: 'texto', valores: Array.from({ length: n }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida, ref: String(1590 + i) })) },

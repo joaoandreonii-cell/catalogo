@@ -181,7 +181,8 @@ function UmaFoto({ produto, recursos }: { produto: ProdutoPdf; recursos: Recurso
   const { cores, textos } = eixosSemTabela(produto.grade);
   return (
     <>
-      <View style={{ flexDirection: 'row', marginTop: mm(5) }}>
+      {/* flex-start: sem isso a foto (que não parte entre páginas) estica até o fim da ficha, e uma ficha mais alta que a página leva a coluna inteira para a página seguinte. */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: mm(5) }}>
         <FotoComLegenda foto={produto.fotos[0]} recursos={recursos} tamanho={tamanhoDaFoto(produto, textos)} />
         <View style={{ flex: 1, paddingLeft: VAO }}>
           <Ficha itens={produto.ficha} />

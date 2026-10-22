@@ -154,6 +154,14 @@ describe('fotos das variantes no PDF (spec da 7c §4.2)', () => {
     expect(p.grade.valores).toBeNull();
   });
 
+  it('com todas as variantes fotografadas e alguma com medida, a tabela continua: a legenda só mostra o nome e a REF', () => {
+    const grade = cintas(2);
+    grade.principal!.valores = grade.principal!.valores.map((v, i) => ({ ...v, medida: ['4 cm', '3,5 cm'][i] }));
+    const p = produtoPdf(produtoExemplo({ ref: null, grade, fotos: [foto('b', 'polipropileno'), foto('c', 'couro')] }), c);
+    expect(p.fotos.map((f) => f.legenda?.id)).toEqual(['polipropileno', 'couro']);
+    expect(p.grade.medidas?.blocos.flat().map((linha) => linha.medida)).toEqual(['4 cm', '3,5 cm']);
+  });
+
   it('com uma variante sem foto, a tabela continua, com todas as linhas', () => {
     const p = produtoPdf(produtoExemplo({ ref: null, grade: cintas(3), fotos: [foto('b', 'polipropileno'), foto('c', 'couro')] }), c);
     expect(p.fotos.map((f) => f.legenda?.id)).toEqual(['polipropileno', 'couro']);
