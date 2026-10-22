@@ -124,6 +124,17 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(menorLetra(coleira)).toBe(10); // o rodapé
   });
 
+  it('capa, aberturas e contracapa no azul-marinho, entre as páginas de produto claras, e nada nelas menor que 11 pt', async () => {
+    const { ler } = await gerarDeTeste(conteudoExemplo());
+    const { fundos, textos } = await ler('catalogo-completo.pdf');
+    // capa, abertura da Profissional, cinto, bainha, abertura da Pet, coleira, contracapa
+    expect(fundos).toEqual(['#133163', '#133163', '#eeece6', '#eeece6', '#133163', '#eeece6', '#133163']);
+    for (const i of [0, 1, 4, 6]) expect(menorLetra(textos[i]), `página ${i + 1}`).toBeGreaterThanOrEqual(11);
+    expect(tamanhoDe(textos[1], 'Abertura profissional.')).toBe(16);
+    expect(tamanhoDe(textos[6], 'Monte a grade de tamanhos e cores de cada produto.')).toBe(16);
+    expect(tamanhoDe(textos[6], '(49) 3555-2636')).toBe(16);
+  });
+
   it('a data dos arquivos é a do build, a mesma impressa no rodapé', async () => {
     const { destinoDir } = await gerarDeTeste(conteudoExemplo());
     expect(fs.statSync(path.join(destinoDir, 'linha-pet.pdf')).mtime.toISOString()).toBe(GERADO_EM.toISOString());

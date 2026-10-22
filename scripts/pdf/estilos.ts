@@ -52,8 +52,10 @@ export const e = StyleSheet.create({
 
   rodape: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.marinho, paddingTop: mm(2), marginTop: mm(3) },
   rodapeFixo: { position: 'absolute', bottom: PAGINA.margem, left: PAGINA.margem, right: PAGINA.margem, marginTop: 0 },
+  rodapeClaro: { borderTopColor: 'rgba(244, 241, 234, 0.4)' },
   meta: { fontFamily: FONTE_MONO, fontSize: T.rodape, textTransform: 'uppercase', letterSpacing: 0.4, color: C.marinho },
   metaClaro: { fontFamily: FONTE_MONO, fontSize: T.rodape + 1, textTransform: 'uppercase', letterSpacing: 0.4, color: 'rgba(244, 241, 234, 0.8)' },
+  metaClaroGrande: { fontFamily: FONTE_MONO, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.4, color: 'rgba(244, 241, 234, 0.8)' },
   quadradinho: { width: mm(3), height: mm(3), backgroundColor: C.amarelo, marginRight: mm(2.5) },
 
   etiqueta: { alignSelf: 'flex-start', backgroundColor: C.amarelo, paddingVertical: mm(1.2), paddingHorizontal: mm(2.5) },

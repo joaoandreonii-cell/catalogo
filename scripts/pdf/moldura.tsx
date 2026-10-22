@@ -38,11 +38,12 @@ function Faixa({ texto }: { texto: string }) {
 }
 
 /** "<loja> · Edição <edicao> · atualizado em <data>" e, nas páginas sem a faixa, o número da página. */
-function RodapePagina({ texto, numerada }: { texto: string; numerada: boolean }) {
+function RodapePagina({ texto, numerada, escura }: { texto: string; numerada: boolean; escura: boolean }) {
+  const estilo = escura ? e.metaClaro : e.meta;
   return (
-    <View fixed style={[e.rodape, e.rodapeFixo]}>
-      <Text style={e.meta}>{texto}</Text>
-      {numerada ? <Text style={e.meta} render={numeroDaPagina} /> : null}
+    <View fixed style={[e.rodape, e.rodapeFixo, ...(escura ? [e.rodapeClaro] : [])]}>
+      <Text style={estilo}>{texto}</Text>
+      {numerada ? <Text style={estilo} render={numeroDaPagina} /> : null}
     </View>
   );
 }
@@ -62,7 +63,7 @@ export function Folha({ escura = false, faixa, rodape, children }: PropsFolha) {
       <GradeTecnica escura={escura} />
       {faixa ? <Faixa texto={faixa} /> : null}
       <View style={{ flex: 1 }}>{children}</View>
-      {rodape ? <RodapePagina texto={rodape.texto} numerada={rodape.numerada} /> : null}
+      {rodape ? <RodapePagina texto={rodape.texto} numerada={rodape.numerada} escura={escura} /> : null}
     </Page>
   );
 }
