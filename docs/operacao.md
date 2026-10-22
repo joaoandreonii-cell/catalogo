@@ -109,7 +109,7 @@ O melhor é que as contas fiquem **em nome da loja**, para o catálogo não depe
 
 **Confira:** o deploy termina com *Success* em poucos minutos; no log aparecem "Conteúdo válido: 16 produtos", "PDFs prontos: 3 arquivo(s)" e "Índices prontos"; `https://<projeto>.pages.dev` abre o catálogo. Se o log parar em "Defina a variável de build SITE_URL", cadastre a variável e use **Retry deployment**.
 
-Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) acusa no `robots.txt` e no sitemap, e os QR codes dos PDFs ficam apontando para o lugar errado: corrija a variável em Production e em Preview e use **Retry deployment**.
+Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) acusa no `robots.txt` e no sitemap, e os QR codes dos PDFs e o botão "Ver no catálogo online e fazer o pedido" de cada produto ficam apontando para o lugar errado: corrija a variável em Production e em Preview e use **Retry deployment**.
 
 ### 2.6 Segredos, variáveis e KV das Functions
 
@@ -238,7 +238,7 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
 1. No projeto: **Custom domains** → **Set up a custom domain** → por exemplo `catalogo.pacce.com.br`.
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
-2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
+2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes e os botões de pedido dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
 3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 12 de 12.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
