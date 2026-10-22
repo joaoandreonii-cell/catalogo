@@ -191,8 +191,11 @@ describe('gerarPdfs com o conteúdo inicial (cópia fixa, não o content/ de hoj
     for (const produto of c.produtos) expect(texto, produto.id).toContain(produto.nome.toUpperCase());
     expect(texto).toContain('REFS. 1593–1782');
     expect(texto).toContain('Nº 14 1782 4 × 81 cm');
+    // Nos cintos, cada cinta na sua foto, com o nome e a REF embaixo; sem a tabela "Cinta / Ref.", que as legendas já cobrem.
     expect(texto).toContain('REFS. 1727 · 1690 CINTO PARA CARPINTEIRO EM COURO CROMO');
-    expect(texto).toContain('CINTA REF. Polipropileno 1727 Couro 1690');
+    expect(texto).toContain('Polipropileno REF. 1727 Couro REF. 1690 FICHA TÉCNICA');
+    expect(texto).toContain('Polipropileno com fivela REF. 894 Couro REF. 1548 Polipropileno com fecho, cor pinhão REF. 1549 FICHA TÉCNICA');
+    expect(texto).not.toContain('CINTA REF.');
     expect(texto).toContain('COR Preto Amarelo Verde-musgo Azul Vermelho Lilás Rosa Verde Sortidas');
     // Toda página de produto (as que começam pela faixa) se lê no celular.
     completo.paginas.forEach((pagina, i) => {

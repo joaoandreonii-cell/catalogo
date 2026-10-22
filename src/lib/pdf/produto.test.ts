@@ -32,7 +32,7 @@ describe('produtoPdf (uma página por produto, spec da 7c §4.2)', () => {
       rotuloRef: 'REF. 1727',
       resumo: 'Coleira de teste.',
       ficha: c.produtos[0].ficha,
-      fotos: [{ arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste' }],
+      fotos: [{ arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste', legenda: null }],
       grade: { medidas: null, valores: null, secundario: null, indisponiveis: null },
     });
   });
@@ -119,12 +119,55 @@ describe('produtoPdf (uma página por produto, spec da 7c §4.2)', () => {
     const ficha = Array.from({ length: 9 }, (_, i) => ({ rotulo: `Item ${i + 1}`, valor: 'x' }));
     const p = produtoPdf(produtoExemplo({ ficha, fotos }), c);
     expect(p.ficha).toHaveLength(9);
-    expect(p.fotos).toEqual([{ arquivo: 'coleira-teste-aaaaaaaa.jpg', alt: 'Foto a' }]);
+    expect(p.fotos).toEqual([{ arquivo: 'coleira-teste-aaaaaaaa.jpg', alt: 'Foto a', legenda: null }]);
   });
 
   it('mais de 60 valores: mostra os 60 primeiros em 2 blocos e conta o resto', () => {
     const p = produtoPdf(produtoExemplo({ grade: gradeComTamanhos(64) }), c);
     expect(p.grade.medidas?.blocos.map((b) => b.length)).toEqual([30, 30]);
     expect(p.grade.medidas?.restantes).toBe(4);
+  });
+});
+
+describe('fotos das variantes no PDF (spec da 7c §4.2)', () => {
+  /** Um eixo "Cinta" com n valores, cada um com a sua REF e sem medida. */
+  function cintas(n: number): Grade {
+    const nomes = ['Polipropileno', 'Couro', 'Lona', 'Nylon'];
+    return {
+      principal: { nome: 'Cinta', tipo: 'texto', valores: nomes.slice(0, n).map((rotulo, i) => ({ id: rotulo.toLowerCase(), rotulo, ref: String(1700 + i) })) },
+      secundario: null,
+      indisponiveis: [],
+    };
+  }
+  const foto = (letra: string, variante?: string) => ({ arquivo: `cinto-${letra.repeat(8)}.jpg`, alt: `Foto ${letra}`, pontos: [], ...(variante ? { variante } : {}) });
+
+  it('com 2 variantes fotografadas ou mais, a primeira foto de cada uma, com o nome e a REF; sem tabela quando todas têm foto', () => {
+    const fotos = [foto('a'), foto('b', 'polipropileno'), foto('c', 'couro'), foto('d', 'couro')];
+    const p = produtoPdf(produtoExemplo({ ref: null, grade: cintas(2), fotos }), c);
+    expect(p.fotos).toEqual([
+      { arquivo: 'cinto-bbbbbbbb.jpg', alt: 'Foto b', legenda: { id: 'polipropileno', rotulo: 'Polipropileno', ref: '1700' } },
+      { arquivo: 'cinto-cccccccc.jpg', alt: 'Foto c', legenda: { id: 'couro', rotulo: 'Couro', ref: '1701' } },
+    ]);
+    expect(p.grade.medidas).toBeNull();
+    expect(p.grade.valores).toBeNull();
+  });
+
+  it('com uma variante sem foto, a tabela continua, com todas as linhas', () => {
+    const p = produtoPdf(produtoExemplo({ ref: null, grade: cintas(3), fotos: [foto('b', 'polipropileno'), foto('c', 'couro')] }), c);
+    expect(p.fotos.map((f) => f.legenda?.id)).toEqual(['polipropileno', 'couro']);
+    expect(p.grade.medidas?.blocos.map((bloco) => bloco.map((linha) => linha.id))).toEqual([['polipropileno', 'couro', 'lona']]);
+  });
+
+  it('só uma variante fotografada: fica a foto de capa, sem legenda', () => {
+    const p = produtoPdf(produtoExemplo({ ref: null, grade: cintas(2), fotos: [foto('a'), foto('b', 'polipropileno')] }), c);
+    expect(p.fotos).toEqual([{ arquivo: 'cinto-aaaaaaaa.jpg', alt: 'Foto a', legenda: null }]);
+    expect(p.grade.medidas).not.toBeNull();
+  });
+
+  it('mais de 3 variantes fotografadas: as 3 primeiras fotos, e a tabela mostra a que ficou de fora', () => {
+    const fotos = [foto('a', 'polipropileno'), foto('b', 'couro'), foto('c', 'lona'), foto('d', 'nylon')];
+    const p = produtoPdf(produtoExemplo({ ref: null, grade: cintas(4), fotos }), c);
+    expect(p.fotos.map((f) => f.legenda?.rotulo)).toEqual(['Polipropileno', 'Couro', 'Lona']);
+    expect(p.grade.medidas?.blocos.flat().map((linha) => linha.id)).toEqual(['polipropileno', 'couro', 'lona', 'nylon']);
   });
 });

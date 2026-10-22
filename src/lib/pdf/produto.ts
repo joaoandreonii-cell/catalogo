@@ -4,6 +4,7 @@ import { chaveCelula } from '../grade/celulas';
 import { medidasDaGrade, type LinhaMedida } from '../grade/medidas';
 import { faixaReferencias } from '../grade/resumo';
 import { ID_SORTIDAS } from '../grade/sortidas';
+import { variantesDasFotos, type VarianteDaFoto } from '../grade/variantes';
 import { visaoDaGrade, type EixoVisao } from '../grade/visao';
 
 /** Spec da 7c, §4.2: até 5 linhas, a tabela fica num bloco só; acima disso, em 2 blocos lado a lado. */
@@ -13,6 +14,11 @@ export const LIMITE_VALORES_PDF = 60;
 /** Caracteres da nota de indisponíveis: até 2 linhas na largura da página; mais, vira o convite ao catálogo online. */
 export const LIMITE_NOTA_INDISPONIVEIS = 160;
 export const NOTA_CONSULTE_COMBINACOES = 'Consulte combinações no catálogo online';
+/** Nos produtos com variantes fotografadas, até 3 fotos lado a lado, cada uma com a legenda. */
+export const MAXIMO_FOTOS_DE_VARIANTE = 3;
+
+/** Uma foto do PDF e, quando ela mostra uma variante, a legenda com o nome e a REF (como na galeria do site). */
+export type FotoProdutoPdf = { arquivo: string; alt: string; legenda: VarianteDaFoto | null };
 
 export type AmostraPdf = { rotulo: string; hex: string | null };
 /** `sortidas`: o eixo de cor tem as Sortidas, que fecham a lista de cores (spec da 7b, §3.2). */
@@ -35,8 +41,8 @@ export type ProdutoPdf = {
   rotuloRef: string | null;
   resumo: string;
   ficha: ItemFicha[];
-  /** A foto de capa do produto. */
-  fotos: { arquivo: string; alt: string }[];
+  /** A foto de capa ou, com 2 variantes fotografadas ou mais, a primeira foto de cada uma (até 3), com a legenda. */
+  fotos: FotoProdutoPdf[];
   grade: GradePdf;
 };
 
@@ -51,6 +57,21 @@ function eixoPdf(eixo: EixoVisao | null): EixoPdf | null {
   if (!eixo) return null;
   const valores = eixo.valores.filter((v) => v.id !== ID_SORTIDAS);
   return { nome: eixo.nome, tipo: eixo.tipo, valores: valores.map((v) => ({ rotulo: v.rotulo, hex: v.hex })), sortidas: valores.length < eixo.valores.length };
+}
+
+/** Com 2 variantes fotografadas ou mais, a primeira foto de cada uma, na ordem das fotos; senão, só a capa. */
+function fotosPdf(produto: Produto, c: Conteudo): FotoProdutoPdf[] {
+  const variantes = variantesDasFotos(produto, c.cores);
+  const vistas = new Set<string>();
+  const deVariantes = produto.fotos.flatMap((foto, i) => {
+    const variante = variantes[i];
+    if (!variante || vistas.has(variante.id)) return [];
+    vistas.add(variante.id);
+    return [{ arquivo: foto.arquivo, alt: foto.alt, legenda: variante }];
+  });
+  if (deVariantes.length >= 2) return deVariantes.slice(0, MAXIMO_FOTOS_DE_VARIANTE);
+  const [capa] = produto.fotos;
+  return [{ arquivo: capa.arquivo, alt: capa.alt, legenda: null }];
 }
 
 function tabelaDeMedidas(produto: Produto, c: Conteudo): TabelaMedidasPdf | null {
@@ -77,8 +98,12 @@ function notaIndisponiveis(produto: Produto, c: Conteudo): string | null {
 /** O que o PDF mostra de um produto, numa página só dele (spec da 7c, §4.2). */
 export function produtoPdf(produto: Produto, c: Conteudo): ProdutoPdf {
   const visao = visaoDaGrade(produto, c.cores);
-  const medidas = tabelaDeMedidas(produto, c);
-  const [capa] = produto.fotos;
+  const fotos = fotosPdf(produto, c);
+  // Quando cada valor do eixo principal já está numa legenda (as cintas dos cintos), a tabela e a lista de valores somem.
+  const legendados = new Set(fotos.flatMap((f) => (f.legenda ? [f.legenda.id] : [])));
+  const principal = produto.grade.principal?.valores ?? [];
+  const tudoNasLegendas = principal.length > 0 && principal.every((v) => legendados.has(v.id));
+  const medidas = tudoNasLegendas ? null : tabelaDeMedidas(produto, c);
   return {
     id: produto.id,
     nome: produto.nome,
@@ -86,10 +111,10 @@ export function produtoPdf(produto: Produto, c: Conteudo): ProdutoPdf {
     rotuloRef: faixaReferencias(produto),
     resumo: resumoTexto(produto),
     ficha: produto.ficha,
-    fotos: [{ arquivo: capa.arquivo, alt: capa.alt }],
+    fotos,
     grade: {
       medidas,
-      valores: medidas ? null : eixoPdf(visao.principal),
+      valores: medidas || tudoNasLegendas ? null : eixoPdf(visao.principal),
       secundario: eixoPdf(visao.secundario),
       indisponiveis: notaIndisponiveis(produto, c),
     },

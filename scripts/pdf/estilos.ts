@@ -83,6 +83,10 @@ export const e = StyleSheet.create({
   amostraNome: { fontSize: T.dado - 1 },
   valorChip: { borderWidth: 1, borderColor: C.marinho, paddingVertical: mm(1), paddingHorizontal: mm(2), marginRight: mm(2), marginBottom: mm(2) },
 
+  legenda: { backgroundColor: C.marinho, paddingVertical: mm(1.6), paddingHorizontal: mm(2.2) },
+  legendaNome: { fontSize: T.dado - 1, fontWeight: 600, lineHeight: 1.2, color: C.papel },
+  legendaRef: { fontFamily: FONTE_MONO, fontWeight: 600, fontSize: T.dado - 1, color: C.amarelo, marginTop: mm(0.6) },
+
   nota: { fontFamily: FONTE_MONO, fontSize: T.rotulo, color: C.cinza, marginTop: mm(1.5) },
 
   tituloGrande: { fontFamily: FONTE_TITULO, fontWeight: 800, textTransform: 'uppercase', lineHeight: 0.86 },
