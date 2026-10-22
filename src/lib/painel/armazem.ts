@@ -1,3 +1,4 @@
+import type { Produto } from '../conteudo/esquemas';
 import type { Rascunho } from './rascunho';
 
 /** Onde o rascunho fica entre uma visita e outra (spec §9.5). A interface deixa os testes usarem a memória. */
@@ -9,6 +10,24 @@ export interface ArmazemRascunho {
   limpar(): Promise<void>;
 }
 
+/**
+ * A opção "Página inteira no PDF" saiu na fase 7c. O rascunho guardado antes dela leva `pdfPaginaInteira` em cada produto,
+ * e o painel o compara com o publicado, que já não tem o campo: sem tirá-lo, um produto que voltou ao texto publicado
+ * continuaria "alterado", e o que outra pessoa publicou igual viraria conflito.
+ */
+function semOCampoDaPaginaInteira(r: Rascunho): Rascunho {
+  if (!Object.values(r.produtos).some((p) => p && 'pdfPaginaInteira' in p)) return r;
+  const produtos = Object.fromEntries(
+    Object.entries(r.produtos).map(([id, p]) => {
+      if (!p || !('pdfPaginaInteira' in p)) return [id, p];
+      const atual: Record<string, unknown> = { ...p };
+      delete atual.pdfPaginaInteira;
+      return [id, atual as unknown as Produto];
+    }),
+  );
+  return { ...r, produtos };
+}
+
 /** O que se lê do disco só vale se tiver a forma de um rascunho desta versão: senão, é como se não houvesse rascunho. */
 export function rascunhoLido(valor: unknown): Rascunho | null {
   if (typeof valor !== 'object' || valor === null) return null;
@@ -16,7 +35,7 @@ export function rascunhoLido(valor: unknown): Rascunho | null {
   const objeto = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
   if (r.versao !== 1 || typeof r.baseSha !== 'string' || typeof r.iniciadoEm !== 'string') return null;
   if (!objeto(r.produtos) || !objeto(r.globais) || !objeto(r.fotos) || !objeto(r.shaOriginal)) return null;
-  return r as Rascunho;
+  return semOCampoDaPaginaInteira(r as Rascunho);
 }
 
 export function criarArmazemEmMemoria(inicial: Rascunho | null = null): ArmazemRascunho {

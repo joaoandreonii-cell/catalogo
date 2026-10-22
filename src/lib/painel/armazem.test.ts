@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { abrirArmazem, criarArmazemEmMemoria, rascunhoLido } from './armazem';
-import { definirProduto, rascunhoVazio } from './rascunho';
+import { definirProduto, normalizar, rascunhoVazio } from './rascunho';
 import { baseDeConteudo } from './teste-painel';
 
 const base = baseDeConteudo();
@@ -76,6 +76,15 @@ function fabricaFalsa(opcoes: { falhaAoAbrir?: boolean; falhaNoGet?: boolean; ab
 describe('rascunhoLido', () => {
   it('aceita um rascunho desta versão', () => {
     expect(rascunhoLido(comAlteracao)).toBe(comAlteracao);
+  });
+
+  it('tira "pdfPaginaInteira" dos produtos de um rascunho guardado antes da fase 7c: o produto igual ao publicado sai do rascunho', () => {
+    const antigo = { ...comAlteracao, produtos: { ...comAlteracao.produtos, [coleira.id]: { ...coleira, pdfPaginaInteira: false } } };
+    const lido = rascunhoLido(antigo)!;
+    expect(lido.produtos[coleira.id]).not.toHaveProperty('pdfPaginaInteira');
+    expect(lido.produtos[coleira.id]).toEqual(coleira);
+    // O publicado já não tem o campo: com ele, o produto nunca pareceria igual a ele.
+    expect(normalizar(lido, base).produtos).toEqual({});
   });
 
   it.each([
