@@ -124,7 +124,7 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
   - o rótulo do valor e a medida;
   - a REF, que é a do valor ou, se ele não tiver, a geral do produto;
   - um campo para Lojista e outro para Atacado.
-- **Campos:** aceitam `7,80`, `7.80`, `7`, `R$ 7,80` e `1.234,56`. Campo vazio quer dizer sem preço. Um valor que não se lê fica com erro em vermelho, e o "Publicar agora" desabilitado, como os outros erros do painel.
+- **Campos:** aceitam `7,80`, `7.80`, `7`, `R$ 7,80` e `1.234,56`. Campo vazio quer dizer sem preço. Um valor que não se lê fica com erro em vermelho e não é guardado: o preço continua o de antes (decidido no plano, §6.8).
 - **Busca** por nome do produto ou REF.
 - **Filtro "Só sem preço (N)"**, com o contador de itens sem preço em alguma categoria.
 - **Funciona no celular**, como o resto do painel (390 px sem rolagem lateral).
@@ -152,9 +152,9 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
 
 ### 6.5 Rascunho, publicação e histórico
 
-- **Rascunho:** os preços entram no mesmo rascunho do painel (IndexedDB), contam nas "N alterações não publicadas" e vão no mesmo commit "Painel: …" ao publicar.
+- **Rascunho:** os preços entram no mesmo rascunho do painel (IndexedDB) e vão no mesmo commit "Painel: …" ao publicar. Como são um arquivo só, todos os preços mudados contam como **uma** alteração ("Preços") nas "N alterações não publicadas".
 - **Histórico:** o Histórico, o "Desfazer a última publicação" e o "Restaurar" valem para os preços, porque eles estão dentro de `content/`.
-- **Aviso, não bloqueio:** "N itens sem preço aparecem para o cliente como sob consulta." Isso só tem efeito para o cliente depois da 8b.
+- **Aviso, não bloqueio:** a tela diz "N itens estão sem preço em alguma categoria" e tem o filtro "Só sem preço". Para o cliente, o item sem preço só aparece como "sob consulta" depois da 8b.
 - **O painel de hoje não conhece um quinto arquivo global.** A 8a tem que ensinar três lugares:
   - **`montarConteudo`**, em `src/lib/api/estado.ts`: hoje devolve só config, linhas, categorias, cores e produtos, e falha se um deles faltar. Ele passa a devolver também os preços, e trata o arquivo ausente como "sem preços".
   - **`caminhoPermitido`**, em `src/lib/api/caminhos.ts`: hoje recusa `content/precos.json` ao publicar, e passa a aceitar.
@@ -176,6 +176,23 @@ O João publica alguns preços de teste, ou os de verdade, e o agente confere po
 - o site continua igual;
 - o `conferir` dá tudo verde;
 - nenhum arquivo público tem preço.
+
+### 6.8 Detalhes decididos no plano (22/10/2026)
+
+Plano: [2026-10-22-fase-8a-precos-no-painel.md](../plans/2026-10-22-fase-8a-precos-no-painel.md), conferido num protótipo com replay tarefa a tarefa (os testes de cada tarefa falham antes do código e passam depois) e com o texto do plano aplicado do zero, que deu igual ao protótipo.
+
+- **No painel, os preços são um quinto arquivo global do rascunho** (como Cores e Linhas). O rascunho guarda o que a pessoa digitou, e a publicação grava os preços podados, só dos itens que ainda existem. Desfazer a exclusão de um produto antes de publicar devolve o preço dele.
+- **A primeira publicação de um preço cria o arquivo:** o commit diz "Painel: cria Preços", e as seguintes, "Painel: altera Preços".
+- **Campo com valor que não se lê:** fica em vermelho com "Use um valor como 7,80." e não é guardado. Isso segue o padrão do código da cor (Cores), em vez de travar o "Publicar agora".
+- **O preço mudado** fica com fundo amarelo-claro e o publicado riscado embaixo; o leitor de tela ouve "Publicado: 7,80". Vale para um preço digitado, colado ou reajustado.
+- **A busca** acha pelo nome do produto (sem acento nem maiúscula) ou pela REF, a do tamanho ou a geral. Os produtos inativos aparecem no fim, marcados "inativo".
+- **Colar** desce pela lista que está na tela (com a busca ou o filtro, a lista filtrada). Uma linha com tabulação (mais de uma coluna) recusa a colagem toda. A tela diz quantos preços foram colados e quantas linhas sobraram.
+- **Reajuste:** o percentual aceita até 2 casas, de −99,99 a 1.000, e não pode ser zero. O exemplo da janela é o primeiro item com preço numa categoria marcada. O aviso depois de aplicar diz o percentual, as categorias e quantos preços mudaram.
+- **"Descartar alterações dos preços"** só aparece com preço mexido, e pede confirmação.
+- **No celular, o menu do painel tem 6 telas.** Os rótulos curtos passam para a Archivo estreita, porque em 304 px a mono não cabe em "HISTÓRICO". Com "Clientes" na 8b, serão 7 telas, e o menu do celular precisa ser medido de novo.
+- **A cópia fixa dos testes ganha `precos.json`,** com um preço-sentinela (R$ 98.765,43) que o e2e procura em todo o `out/`. O `content/` de verdade não muda: o arquivo nasce na primeira publicação pelo painel.
+- **O `npm run conferir` passa a 13 conferências,** com "Preços fora do site público" (`/precos.json` e `/content/precos.json` dão 404).
+- **O guia do painel ganha a seção 15, "Preços",** no fim, para não renumerar as referências a outras seções. Ela tem duas capturas novas, e as três capturas que mostram o menu foram refeitas.
 
 ## 7. Fase 8b: área do cliente
 
