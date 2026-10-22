@@ -11,13 +11,11 @@ function documento(alvo: 'completo' | string, c = conteudoExemplo()): DocumentoP
   return montarDocumento(c, arquivo, { geradoEm: GERADO_EM, env: ENV });
 }
 
-/** Resume as páginas: "capa", "abertura pet", "cinto-teste+_", "[produto]" e "contracapa". */
+/** Resume as páginas: "capa", "abertura pet", o id do produto de cada página e "contracapa". */
 function resumo(paginas: PaginaPdf[]): string[] {
   return paginas.map((p) => {
     if (p.tipo === 'abertura') return `abertura ${p.secao.linhaId}`;
-    if (p.tipo !== 'produtos') return p.tipo;
-    const { conteudo } = p;
-    return conteudo.tipo === 'inteira' ? `[${conteudo.produto.id}]` : `${conteudo.cima.id}+${conteudo.baixo?.id ?? '_'}`;
+    return p.tipo === 'produto' ? p.produto.id : p.tipo;
   });
 }
 
@@ -38,17 +36,9 @@ describe('arquivosDePdf', () => {
 });
 
 describe('montarDocumento', () => {
-  it('completo: capa, cada linha com abertura e produtos, e contracapa, numeradas', () => {
+  it('completo: capa, cada linha com abertura e um produto por página, e contracapa, numeradas', () => {
     const doc = documento('completo');
-    expect(resumo(doc.paginas)).toEqual([
-      'capa',
-      'abertura profissional',
-      'cinto-teste+_', // a bainha é de outra categoria: começa noutra página
-      'bainha-teste+_',
-      'abertura pet',
-      'coleira-teste+_',
-      'contracapa',
-    ]);
+    expect(resumo(doc.paginas)).toEqual(['capa', 'abertura profissional', 'cinto-teste', 'bainha-teste', 'abertura pet', 'coleira-teste', 'contracapa']);
     expect(doc.paginas.map((p) => p.numero)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
@@ -67,7 +57,7 @@ describe('montarDocumento', () => {
     });
   });
 
-  it('abertura e cabeçalho das páginas de produtos', () => {
+  it('abertura e a linha e a categoria da faixa das páginas de produto', () => {
     const [, abertura, paginaCinto] = documento('completo').paginas;
     expect(abertura).toEqual({
       tipo: 'abertura',
@@ -80,7 +70,7 @@ describe('montarDocumento', () => {
         foto: { arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste' },
       },
     });
-    expect(paginaCinto).toMatchObject({ tipo: 'produtos', linha: 'Linha Profissional', categoria: 'Cintos para Carpinteiro' });
+    expect(paginaCinto).toMatchObject({ tipo: 'produto', numero: 3, linha: 'Linha Profissional', produto: { id: 'cinto-teste', categoria: 'Cintos para Carpinteiro' } });
   });
 
   it('capa do completo: o destaque, o primeiro de cada linha e depois os seguintes, sem repetir', () => {
@@ -101,7 +91,7 @@ describe('montarDocumento', () => {
       produtoExemplo({ id: 'coleira-d', ordem: 40 }),
     );
     const doc = documento('pet', c);
-    expect(resumo(doc.paginas)).toEqual(['capa', 'abertura pet', 'coleira-teste+coleira-b', 'coleira-c+coleira-d', 'contracapa']);
+    expect(resumo(doc.paginas)).toEqual(['capa', 'abertura pet', 'coleira-teste', 'coleira-b', 'coleira-c', 'coleira-d', 'contracapa']);
     expect(doc.subtitulo).toBe('Linha Pet');
     expect(doc.rotuloProdutos).toBe('4 produtos');
     expect(doc.fotosCapa).toHaveLength(3);
@@ -146,7 +136,7 @@ describe('montarDocumento', () => {
     const c = conteudoExemplo();
     c.produtos.push(produtoExemplo({ id: 'coleira-inativa', ativo: false }));
     const doc = documento('pet', c);
-    expect(resumo(doc.paginas)).not.toContain('coleira-inativa+_');
+    expect(resumo(doc.paginas)).not.toContain('coleira-inativa');
     expect(doc.rotuloProdutos).toBe('1 produto');
   });
 

@@ -5,18 +5,17 @@ import { medidasDaGrade, type LinhaMedida } from '../grade/medidas';
 import { faixaReferencias } from '../grade/resumo';
 import { ID_SORTIDAS } from '../grade/sortidas';
 import { visaoDaGrade, type EixoVisao } from '../grade/visao';
-import { LIMITE_FICHA_MEIA_PAGINA, usaPaginaInteira } from './paginacao';
 
-/** Spec §11: em meia página, a tabela tem 2 blocos de até 7 linhas. */
-export const LINHAS_POR_BLOCO_MEIA_PAGINA = 7;
-/** Na página inteira, a tabela tem 2 blocos lado a lado; acima disso, o resto fica para o catálogo online. */
-export const LIMITE_VALORES_PAGINA_INTEIRA = 60;
-/** Caracteres da nota de indisponíveis: 1 linha em meia página, até 3 na página inteira. */
-export const LIMITE_NOTA_INDISPONIVEIS = { meia: 76, inteira: 180 } as const;
+/** Spec da 7c, §4.2: até 5 linhas, a tabela fica num bloco só; acima disso, em 2 blocos lado a lado. */
+export const LINHAS_DE_UM_BLOCO = 5;
+/** A tabela mostra até 60 valores do eixo principal; o resto fica para o catálogo online (o painel avisa). */
+export const LIMITE_VALORES_PDF = 60;
+/** Caracteres da nota de indisponíveis: até 2 linhas na largura da página; mais, vira o convite ao catálogo online. */
+export const LIMITE_NOTA_INDISPONIVEIS = 160;
 export const NOTA_CONSULTE_COMBINACOES = 'Consulte combinações no catálogo online';
 
 export type AmostraPdf = { rotulo: string; hex: string | null };
-/** `sortidas`: o eixo de cor tem as Sortidas, e a lista de cores termina com "ou sortidas" (spec da 7b, §3.2). */
+/** `sortidas`: o eixo de cor tem as Sortidas, que fecham a lista de cores (spec da 7b, §3.2). */
 export type EixoPdf = { nome: string; tipo: Eixo['tipo']; valores: AmostraPdf[]; sortidas: boolean };
 export type TabelaMedidasPdf = { nomeEixo: string; temRef: boolean; temMedida: boolean; blocos: LinhaMedida[][]; restantes: number };
 
@@ -36,8 +35,8 @@ export type ProdutoPdf = {
   rotuloRef: string | null;
   resumo: string;
   ficha: ItemFicha[];
+  /** A foto de capa do produto. */
   fotos: { arquivo: string; alt: string }[];
-  paginaInteira: boolean;
   grade: GradePdf;
 };
 
@@ -47,25 +46,24 @@ function emBlocos<T>(itens: T[], porBloco: number): T[][] {
   return blocos;
 }
 
-/** O eixo como o PDF o desenha. As Sortidas da grade de pedido não viram amostra de cor: viram o "ou sortidas" no fim. */
+/** O eixo como o PDF o desenha. As Sortidas da grade de pedido não viram amostra de cor comum: fecham a lista. */
 function eixoPdf(eixo: EixoVisao | null): EixoPdf | null {
   if (!eixo) return null;
   const valores = eixo.valores.filter((v) => v.id !== ID_SORTIDAS);
   return { nome: eixo.nome, tipo: eixo.tipo, valores: valores.map((v) => ({ rotulo: v.rotulo, hex: v.hex })), sortidas: valores.length < eixo.valores.length };
 }
 
-function tabelaDeMedidas(produto: Produto, c: Conteudo, paginaInteira: boolean): TabelaMedidasPdf | null {
+function tabelaDeMedidas(produto: Produto, c: Conteudo): TabelaMedidasPdf | null {
   const medidas = medidasDaGrade(produto.grade, c.cores);
   if (!medidas) return null;
   const { linhas: todas, ...colunas } = medidas;
-  if (!paginaInteira) return { ...colunas, blocos: emBlocos(todas, LINHAS_POR_BLOCO_MEIA_PAGINA), restantes: 0 };
-  const linhas = todas.slice(0, LIMITE_VALORES_PAGINA_INTEIRA);
-  const porBloco = Math.max(LINHAS_POR_BLOCO_MEIA_PAGINA, Math.ceil(linhas.length / 2));
+  const linhas = todas.slice(0, LIMITE_VALORES_PDF);
+  const porBloco = linhas.length <= LINHAS_DE_UM_BLOCO ? LINHAS_DE_UM_BLOCO : Math.ceil(linhas.length / 2);
   return { ...colunas, blocos: emBlocos(linhas, porBloco), restantes: todas.length - linhas.length };
 }
 
 /** "Não disponível: Nº 02 Lilás, Nº 05 Rosa", na ordem da grade; longa demais, vira o convite ao catálogo online. */
-function notaIndisponiveis(produto: Produto, c: Conteudo, paginaInteira: boolean): string | null {
+function notaIndisponiveis(produto: Produto, c: Conteudo): string | null {
   const { principal, secundario } = visaoDaGrade(produto, c.cores);
   const fora = new Set(produto.grade.indisponiveis);
   if (!principal || !secundario || fora.size === 0) return null;
@@ -73,28 +71,27 @@ function notaIndisponiveis(produto: Produto, c: Conteudo, paginaInteira: boolean
     secundario.valores.filter((s) => fora.has(chaveCelula(p.id, s.id))).map((s) => `${p.rotulo} ${s.rotulo}`),
   );
   const nota = `Não disponível: ${nomes.join(', ')}`;
-  return nota.length <= LIMITE_NOTA_INDISPONIVEIS[paginaInteira ? 'inteira' : 'meia'] ? nota : NOTA_CONSULTE_COMBINACOES;
+  return nota.length <= LIMITE_NOTA_INDISPONIVEIS ? nota : NOTA_CONSULTE_COMBINACOES;
 }
 
-/** O que o PDF mostra de um produto (spec §11): meia página ou página inteira. */
+/** O que o PDF mostra de um produto, numa página só dele (spec da 7c, §4.2). */
 export function produtoPdf(produto: Produto, c: Conteudo): ProdutoPdf {
-  const paginaInteira = usaPaginaInteira(produto);
   const visao = visaoDaGrade(produto, c.cores);
-  const medidas = tabelaDeMedidas(produto, c, paginaInteira);
+  const medidas = tabelaDeMedidas(produto, c);
+  const [capa] = produto.fotos;
   return {
     id: produto.id,
     nome: produto.nome,
     categoria: obterCategoria(c, produto.categoria)?.nome ?? produto.categoria,
     rotuloRef: faixaReferencias(produto),
     resumo: resumoTexto(produto),
-    ficha: paginaInteira ? produto.ficha : produto.ficha.slice(0, LIMITE_FICHA_MEIA_PAGINA),
-    fotos: produto.fotos.slice(0, paginaInteira ? 2 : 1).map(({ arquivo, alt }) => ({ arquivo, alt })),
-    paginaInteira,
+    ficha: produto.ficha,
+    fotos: [{ arquivo: capa.arquivo, alt: capa.alt }],
     grade: {
       medidas,
       valores: medidas ? null : eixoPdf(visao.principal),
       secundario: eixoPdf(visao.secundario),
-      indisponiveis: notaIndisponiveis(produto, c, paginaInteira),
+      indisponiveis: notaIndisponiveis(produto, c),
     },
   };
 }

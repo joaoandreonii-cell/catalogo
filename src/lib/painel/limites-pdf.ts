@@ -1,6 +1,6 @@
 import type { Produto } from '../conteudo/esquemas';
 import { LIMITE_FICHA_MEIA_PAGINA, LIMITE_VALORES_MEIA_PAGINA, usaPaginaInteira } from '../pdf/paginacao';
-import { LIMITE_VALORES_PAGINA_INTEIRA } from '../pdf/produto';
+import { LIMITE_VALORES_PDF } from '../pdf/produto';
 
 /**
  * O que cabe numa página do PDF (spec §11), medido com o gerador de verdade na fase 5a. O build só AVISA quando uma
@@ -18,8 +18,8 @@ export const LIMITES_PDF = {
   valorDaFicha: 59,
   /** O valor de um item da ficha técnica, na página inteira. */
   valorDaFichaPaginaInteira: 128,
-  /** A tabela da página inteira mostra até 60 valores. */
-  valores: LIMITE_VALORES_PAGINA_INTEIRA,
+  /** A tabela do PDF mostra até 60 valores. */
+  valores: LIMITE_VALORES_PDF,
 } as const;
 
 export const AJUDA_PAGINA_INTEIRA = `O produto já vai para a página inteira do PDF com mais de ${LIMITE_VALORES_MEIA_PAGINA} valores no eixo principal ou mais de ${LIMITE_FICHA_MEIA_PAGINA} itens de ficha técnica.`;

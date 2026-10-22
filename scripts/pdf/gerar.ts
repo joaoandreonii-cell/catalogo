@@ -15,7 +15,7 @@ export type OpcoesGeracao = RecursosPdf & {
   env?: Record<string, string | undefined>;
 };
 
-/** `paginas` são as do documento; `paginasNoArquivo`, as que o react-pdf de fato gravou (uma a mais = algo transbordou). */
+/** `paginas` são as do documento; `paginasNoArquivo`, as que o react-pdf de fato gravou (uma a mais = um produto continuou na seguinte). */
 export type PdfGerado = { arquivo: string; titulo: string; bytes: number; paginas: number; paginasNoArquivo: number };
 
 export function avisoDeTamanho(pdf: PdfGerado): string | null {
@@ -23,10 +23,13 @@ export function avisoDeTamanho(pdf: PdfGerado): string | null {
   return `Aviso: ${pdf.arquivo} tem ${tamanhoArquivo(pdf.bytes)}, acima de 15 MB. Reduza as fotos ou divida o catálogo.`;
 }
 
-/** Transbordar uma página não dá erro no react-pdf: o conteúdo vai para uma página extra e a numeração erra. O build avisa e segue. */
+/**
+ * O produto que não cabe na página dele continua na seguinte, com a faixa repetida e a numeração certa (spec da 7c,
+ * §4.2). Não é erro, mas o build avisa: o produto ficou em duas páginas.
+ */
 export function avisoDePaginas(pdf: PdfGerado): string | null {
   if (pdf.paginasNoArquivo === pdf.paginas) return null;
-  return `Aviso: ${pdf.arquivo} tem ${pdf.paginasNoArquivo} páginas, mas o catálogo previa ${pdf.paginas}. Algum produto não coube na metade da página (nome, medida ou ficha longos): a numeração e o rodapé saem errados.`;
+  return `Aviso: ${pdf.arquivo} tem ${pdf.paginasNoArquivo} páginas, mas o catálogo previa ${pdf.paginas}. Algum produto não coube na página dele (nome, ficha ou tabela longos) e continuou na seguinte.`;
 }
 
 /** Conta os objetos `/Type /Page` do arquivo (sem `/Pages`), para não depender do pdfjs-dist, que só roda nos testes. */

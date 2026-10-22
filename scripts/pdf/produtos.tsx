@@ -1,11 +1,15 @@
 import { Image, Text, View } from '@react-pdf/renderer';
+import type { ItemFicha } from '../../src/lib/conteudo/esquemas';
 import type { DocumentoPdf, PaginaPdf } from '../../src/lib/pdf/documento';
-import type { EixoPdf, GradePdf, ProdutoPdf, TabelaMedidasPdf } from '../../src/lib/pdf/produto';
+import { LINHAS_DE_UM_BLOCO, type EixoPdf, type ProdutoPdf, type TabelaMedidasPdf } from '../../src/lib/pdf/produto';
 import { CORES_PDF as C } from '../../src/lib/pdf/tokens';
 import { plural } from '../../src/lib/texto/plural';
-import { e, FOTO_INTEIRA, FOTO_MEIA, mm } from './estilos';
+import { e, FOTO, mm, T, VAO } from './estilos';
 import { srcDaFoto, type RecursosPdf } from './fotos-pdf';
-import { CabecalhoPagina, Etiqueta, Folha, RodapePagina } from './moldura';
+import { Etiqueta, Folha } from './moldura';
+
+/** Acima disso o nome usa a letra menor, para caber em 2 ou 3 linhas. */
+const NOME_LONGO = 48;
 
 function QuadroFoto({ src, tamanho }: { src: string; tamanho: number }) {
   return (
@@ -15,13 +19,15 @@ function QuadroFoto({ src, tamanho }: { src: string; tamanho: number }) {
   );
 }
 
-function Ficha({ itens }: { itens: ProdutoPdf['ficha'] }) {
+/** Ficha técnica: o rótulo pequeno em cima e o valor grande embaixo (a coluna é estreita para os dois lado a lado). */
+function Ficha({ itens }: { itens: ItemFicha[] }) {
   if (itens.length === 0) return null;
   return (
-    <View style={e.ficha}>
+    <View style={e.secao}>
+      <Text style={e.tituloSecao}>Ficha técnica</Text>
       {itens.map((item, i) => (
-        <View key={i} style={e.fichaLinha}>
-          <Text style={e.fichaRotulo}>{item.rotulo}</Text>
+        <View key={i} wrap={false} style={e.fichaItem}>
+          <Text style={e.rotulo}>{item.rotulo}</Text>
           <Text style={e.fichaValor}>{item.valor}</Text>
         </View>
       ))}
@@ -29,44 +35,69 @@ function Ficha({ itens }: { itens: ProdutoPdf['ficha'] }) {
   );
 }
 
-/** Eixo sem tabela: amostras de cor com os nomes (tipo cor) ou a lista de valores (tipo texto). As cores terminam com "ou sortidas". */
-function Eixo({ eixo }: { eixo: EixoPdf }) {
-  const nomes = [...eixo.valores.map((v) => v.rotulo), ...(eixo.sortidas ? ['ou sortidas'] : [])].join(' · ');
+/** Cores em duas colunas, com a amostra e o nome; as Sortidas fecham a lista com uma amostra listrada das primeiras cores. */
+function Cores({ eixo }: { eixo: EixoPdf }) {
+  const listras = eixo.valores.slice(0, 4).map((v) => v.hex ?? C.fundoFoto);
   return (
-    <View style={{ marginBottom: mm(1.5) }}>
-      <Text style={e.eixoNome}>{eixo.nome}</Text>
-      {eixo.tipo === 'cor' ? (
-        <>
-          <View style={e.amostras}>
-            {eixo.valores.map((v, i) => (
-              <View key={i} style={[e.amostra, { backgroundColor: v.hex ?? C.fundoFoto }]} />
-            ))}
+    <View style={[e.secao, { marginTop: mm(4) }]}>
+      <Text style={e.tituloSecao}>{eixo.nome}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: mm(1) }}>
+        {eixo.valores.map((v, i) => (
+          <View key={i} style={e.amostraLinha}>
+            <View style={[e.amostra, { backgroundColor: v.hex ?? C.fundoFoto }]} />
+            <Text style={e.amostraNome}>{v.rotulo}</Text>
           </View>
-          <Text style={e.nomesCores}>{nomes}</Text>
-        </>
-      ) : (
-        <Text style={e.eixoValores}>{nomes}</Text>
-      )}
+        ))}
+        {eixo.sortidas ? (
+          <View style={e.amostraLinha}>
+            <View style={[e.amostra, { flexDirection: 'row' }]}>
+              {listras.map((cor, i) => (
+                <View key={i} style={{ flex: 1, backgroundColor: cor }} />
+              ))}
+            </View>
+            <Text style={[e.amostraNome, { fontWeight: 600 }]}>Sortidas</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
 
-/** Spec §11: colunas Valor · Ref. · Medida, em blocos lado a lado (a mesma ordem da página de produto). */
+/** Eixo de texto sem tabela (sem REF nem medida, como o tamanho do facão): os valores em caixinhas. */
+function Valores({ eixo }: { eixo: EixoPdf }) {
+  return (
+    <View style={[e.secao, { marginTop: mm(5) }]}>
+      <Text style={e.tituloSecao}>{eixo.nome}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: mm(1) }}>
+        {eixo.valores.map((v, i) => (
+          <View key={i} style={e.valorChip}>
+            <Text style={e.tabelaCelula}>{v.rotulo}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Valor · Ref. · Medida em até 2 blocos lado a lado, com a REF em azul (a mesma ordem da página do produto no site).
+ * Uma tabela que não cabe continua na página seguinte, sem partir uma linha ao meio.
+ */
 function TabelaMedidas({ tabela }: { tabela: TabelaMedidasPdf }) {
   return (
-    <View>
-      <View style={e.blocos}>
+    <View style={[e.secao, { marginTop: mm(5) }]}>
+      <View style={{ flexDirection: 'row', gap: mm(8) }}>
         {tabela.blocos.map((linhas, i) => (
-          <View key={i} style={e.bloco}>
-            <View style={e.tabelaLinha}>
-              <Text style={[e.tabelaCabeca, e.colValor]}>{tabela.nomeEixo}</Text>
-              {tabela.temRef ? <Text style={[e.tabelaCabeca, e.colRef]}>Ref.</Text> : null}
-              {tabela.temMedida ? <Text style={[e.tabelaCabeca, e.colMedida]}>Medida</Text> : null}
+          <View key={i} style={{ flex: 1 }}>
+            <View wrap={false} style={e.tabelaLinha}>
+              <Text style={[e.rotulo, e.colValor]}>{tabela.nomeEixo}</Text>
+              {tabela.temRef ? <Text style={[e.rotulo, e.colRef]}>Ref.</Text> : null}
+              {tabela.temMedida ? <Text style={[e.rotulo, e.colMedida]}>Medida</Text> : null}
             </View>
             {linhas.map((linha) => (
-              <View key={linha.id} style={e.tabelaLinha}>
+              <View key={linha.id} wrap={false} style={e.tabelaLinha}>
                 <Text style={[e.tabelaCelula, e.colValor]}>{linha.rotulo}</Text>
-                {tabela.temRef ? <Text style={[e.tabelaCelula, e.colRef]}>{linha.ref ?? '—'}</Text> : null}
+                {tabela.temRef ? <Text style={[e.tabelaRef, e.colRef]}>{linha.ref ?? '—'}</Text> : null}
                 {tabela.temMedida ? <Text style={[e.tabelaCelula, e.colMedida]}>{linha.medida ?? '—'}</Text> : null}
               </View>
             ))}
@@ -83,84 +114,60 @@ function TabelaMedidas({ tabela }: { tabela: TabelaMedidasPdf }) {
   );
 }
 
-function Grade({ grade }: { grade: GradePdf }) {
-  const { medidas, valores, secundario, indisponiveis } = grade;
-  if (!medidas && !valores && !secundario) return null;
-  return (
-    <View style={e.grade}>
-      {valores ? <Eixo eixo={valores} /> : null}
-      {secundario ? <Eixo eixo={secundario} /> : null}
-      {medidas ? <TabelaMedidas tabela={medidas} /> : null}
-      {indisponiveis ? <Text style={e.nota}>{indisponiveis}</Text> : null}
-    </View>
-  );
-}
-
-function Textos({ produto, grande = false }: { produto: ProdutoPdf; grande?: boolean }) {
+function Cabeca({ produto }: { produto: ProdutoPdf }) {
   return (
     <>
       {produto.rotuloRef ? <Etiqueta texto={produto.rotuloRef} /> : null}
-      <Text style={[e.nome, grande ? { fontSize: 24 } : {}]}>{produto.nome}</Text>
-      <Text style={[e.resumo, grande ? { fontSize: 9 } : {}]}>{produto.resumo}</Text>
-      <Ficha itens={produto.ficha} />
-      <Grade grade={produto.grade} />
+      <Text style={[e.nome, { fontSize: produto.nome.length > NOME_LONGO ? T.nomeLongo : T.nome }]}>{produto.nome}</Text>
+      <Text style={e.resumo}>{produto.resumo}</Text>
     </>
   );
 }
 
-function MeiaPagina({ produto, recursos }: { produto: ProdutoPdf; recursos: RecursosPdf }) {
+/** Sem nada embaixo da foto, ela cresce; com a tabela longa (mais de 5 linhas por bloco), encolhe para tudo caber na página. */
+function tamanhoDaFoto({ grade }: ProdutoPdf, textos: EixoPdf[]): number {
+  if (!grade.medidas && textos.length === 0) return FOTO.semTabela;
+  if ((grade.medidas?.blocos[0]?.length ?? 0) > LINHAS_DE_UM_BLOCO) return FOTO.comTabelaLonga;
+  return FOTO.normal;
+}
+
+/** A foto grande à esquerda, a ficha e as cores à direita; embaixo, os eixos de texto, a tabela e a nota dos indisponíveis. */
+function Corpo({ produto, recursos }: { produto: ProdutoPdf; recursos: RecursosPdf }) {
+  const { grade } = produto;
+  const eixos = [grade.valores, grade.secundario].filter((eixo): eixo is EixoPdf => eixo !== null);
+  const textos = eixos.filter((eixo) => eixo.tipo === 'texto');
+  const tamanho = tamanhoDaFoto(produto, textos);
   return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
-      <QuadroFoto src={srcDaFoto(recursos, produto.fotos[0])} tamanho={FOTO_MEIA} />
-      <View style={{ flex: 1, paddingLeft: mm(6) }}>
-        <Textos produto={produto} />
+    <>
+      <View style={{ flexDirection: 'row', marginTop: mm(5) }}>
+        <QuadroFoto src={srcDaFoto(recursos, produto.fotos[0])} tamanho={tamanho} />
+        <View style={{ flex: 1, paddingLeft: VAO }}>
+          <Ficha itens={produto.ficha} />
+          {eixos
+            .filter((eixo) => eixo.tipo === 'cor')
+            .map((eixo) => (
+              <Cores key={eixo.nome} eixo={eixo} />
+            ))}
+        </View>
       </View>
-    </View>
+      {textos.map((eixo) => (
+        <Valores key={eixo.nome} eixo={eixo} />
+      ))}
+      {grade.medidas ? <TabelaMedidas tabela={grade.medidas} /> : null}
+      {grade.indisponiveis ? <Text style={e.nota}>{grade.indisponiveis}</Text> : null}
+    </>
   );
 }
 
-/** Decisão 3: fotos empilhadas à esquerda; a coluna da direita usa a altura toda para a ficha e a tabela. */
-function PaginaInteira({ produto, recursos }: { produto: ProdutoPdf; recursos: RecursosPdf }) {
-  return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
-      <View style={{ width: FOTO_INTEIRA, gap: mm(6) }}>
-        {produto.fotos.map((foto, i) => (
-          <QuadroFoto key={i} src={srcDaFoto(recursos, foto)} tamanho={FOTO_INTEIRA} />
-        ))}
-      </View>
-      <View style={{ flex: 1, paddingLeft: mm(7) }}>
-        <Textos produto={produto} grande />
-      </View>
-    </View>
-  );
-}
+type Props = { pagina: Extract<PaginaPdf, { tipo: 'produto' }>; doc: DocumentoPdf; recursos: RecursosPdf };
 
-type Props = { pagina: Extract<PaginaPdf, { tipo: 'produtos' }>; doc: DocumentoPdf; recursos: RecursosPdf };
-
-/** Uma página de produtos: duas metades (spec §11) ou um produto em página inteira. */
-export function PaginaProdutos({ pagina, doc, recursos }: Props) {
-  const { conteudo } = pagina;
+/** A página de um produto (spec da 7c, §4.2): a faixa azul, a REF, o nome, o resumo, a foto, a ficha, as cores e a tabela. */
+export function PaginaProduto({ pagina, doc, recursos }: Props) {
+  const { produto } = pagina;
   return (
-    <Folha>
-      <CabecalhoPagina esquerda={pagina.linha} direita={pagina.categoria} />
-      <View style={{ flex: 1 }}>
-        {conteudo.tipo === 'inteira' ? (
-          <PaginaInteira produto={conteudo.produto} recursos={recursos} />
-        ) : (
-          <>
-            <MeiaPagina produto={conteudo.cima} recursos={recursos} />
-            {conteudo.baixo ? (
-              <>
-                <View style={{ borderTopWidth: 2, borderTopColor: C.marinho, marginVertical: mm(4) }} />
-                <MeiaPagina produto={conteudo.baixo} recursos={recursos} />
-              </>
-            ) : (
-              <View style={{ flex: 1 }} />
-            )}
-          </>
-        )}
-      </View>
-      <RodapePagina texto={doc.rodape} numero={pagina.numero} />
+    <Folha faixa={`${pagina.linha} · ${produto.categoria}`} rodape={{ texto: doc.rodape, numerada: false }}>
+      <Cabeca produto={produto} />
+      <Corpo produto={produto} recursos={recursos} />
     </Folha>
   );
 }

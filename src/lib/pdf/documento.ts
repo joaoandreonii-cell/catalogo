@@ -1,9 +1,8 @@
-import { fotoDaLinha, linhasVisiveis, nomeCurto, obterCategoria, obterProduto, produtosDaLinha } from '../conteudo/consultas';
+import { fotoDaLinha, linhasVisiveis, nomeCurto, obterProduto, produtosDaLinha } from '../conteudo/consultas';
 import type { Conteudo, Produto } from '../conteudo/esquemas';
 import { urlAbsoluta } from '../site/url';
 import { dataCurta, mesAno } from '../texto/datas';
 import { plural } from '../texto/plural';
-import { paginarProdutos, type PaginaDeProdutos } from './paginacao';
 import { produtoPdf, type ProdutoPdf } from './produto';
 
 export type AlvoPdf = { tipo: 'completo' } | { tipo: 'linha'; linhaId: string };
@@ -16,7 +15,8 @@ export type SecaoPdf = { linhaId: string; nome: string; rotulo: string; abertura
 export type PaginaPdf =
   | { tipo: 'capa'; numero: number }
   | { tipo: 'abertura'; numero: number; secao: SecaoPdf }
-  | { tipo: 'produtos'; numero: number; linha: string; categoria: string; conteudo: PaginaDeProdutos<ProdutoPdf> }
+  /** Um produto por página (spec da 7c, §4.2); o que não couber continua na página seguinte. */
+  | { tipo: 'produto'; numero: number; linha: string; produto: ProdutoPdf }
   | { tipo: 'contracapa'; numero: number };
 
 export type ContatoPdf = {
@@ -112,19 +112,8 @@ export function montarDocumento(c: Conteudo, arquivoPdf: ArquivoPdf, { geradoEm,
         foto: fotoDaLinha(c, linha.id),
       },
     });
-    for (const pagina of paginarProdutos(produtos)) {
-      const primeiro = pagina.tipo === 'inteira' ? pagina.produto : pagina.cima;
-      const conteudo: PaginaDeProdutos<ProdutoPdf> =
-        pagina.tipo === 'inteira'
-          ? { tipo: 'inteira', produto: produtoPdf(pagina.produto, c) }
-          : { tipo: 'meia', cima: produtoPdf(pagina.cima, c), baixo: pagina.baixo ? produtoPdf(pagina.baixo, c) : null };
-      paginas.push({
-        tipo: 'produtos',
-        numero: paginas.length + 1,
-        linha: linha.nome,
-        categoria: obterCategoria(c, primeiro.categoria)?.nome ?? primeiro.categoria,
-        conteudo,
-      });
+    for (const produto of produtos) {
+      paginas.push({ tipo: 'produto', numero: paginas.length + 1, linha: linha.nome, produto: produtoPdf(produto, c) });
     }
   });
   paginas.push({ tipo: 'contracapa', numero: paginas.length + 1 });

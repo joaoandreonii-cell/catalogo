@@ -8,7 +8,7 @@ import { conteudoExemplo, produtoExemplo } from '../../src/lib/conteudo/exemplo'
 import { criarDiretorioTemporario } from '../../src/lib/conteudo/teste-disco';
 import { prepararRecursosPdf, type RecursosPdf } from './fotos-pdf';
 import { avisoDePaginas, avisoDeTamanho, gerarPdfs } from './gerar';
-import { lerPdf } from './ler-pdf';
+import { lerPdf, type TextoPdf } from './ler-pdf';
 
 /** Os 16 produtos do protótipo, como foram importados: uma cópia fixa. O `content/` de hoje muda pelo painel e não serve de gabarito. */
 const CONTEUDO_INICIAL = path.resolve('scripts/fixtures/conteudo-inicial');
@@ -31,31 +31,21 @@ async function recursosDeTeste(c: Conteudo, dir: string): Promise<RecursosPdf> {
   return prepararRecursosPdf(fotos, logo, path.join(dir, 'cache'));
 }
 
-/** A Linha Pet com duas coleiras no limite da meia página (nome longo, resumo de 180 caracteres, 6 itens de ficha, 14 valores, 8 cores). */
-function conteudoComDuasColeirasPesadas(medida: string): Conteudo {
+/** O exemplo com um cinto de 40 tamanhos logo depois do cinto de teste: a tabela não cabe na página dele. */
+function conteudoComCintoLongo(): Conteudo {
   const c = conteudoExemplo();
-  const cores = ['amarelo', 'verde-musgo', 'vermelho', 'lilas', 'rosa', 'verde'];
-  c.cores.push(...cores.map((id, i) => ({ id, nome: `Cor ${id}`, hex: `#${String(i + 1).repeat(6)}` })));
-  const pesado = (id: string, ordem: number) =>
+  const valores = Array.from({ length: 40 }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida: `${30 + i} cm`, ref: String(2000 + i) }));
+  c.produtos.push(
     produtoExemplo({
-      id,
-      ordem,
-      nome: 'Coleira Dupla de Polipropileno Reforçada com Fivela de Metal e Argola Soldada Extra',
-      resumo: 'Coleira resistente e durável, com camada dupla de polipropileno, fivela de metal e argola soldada, leve, confortável e fácil de limpar com um pano úmido, em 14 tamanhos e 8 cores.',
-      ficha: Array.from({ length: 6 }, (_, i) => ({ rotulo: `Característica ${i + 1}`, valor: 'Valor longo que ocupa quase a linha inteira da ficha técnica' })),
-      fotos: [{ arquivo: `${id}-em-pe-00000000.jpg`, alt: 'Foto em pé', pontos: [] }],
-      grade: {
-        principal: {
-          nome: 'Tamanho',
-          tipo: 'texto',
-          valores: Array.from({ length: 14 }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida, ref: String(1590 + i) })),
-        },
-        secundario: { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }, ...cores.map((idCor) => ({ id: idCor }))] },
-        indisponiveis: ['n-1|lilas', 'n-2|rosa', 'n-3|verde'],
-      },
-    });
-  c.produtos[2] = pesado('coleira-a', 10);
-  c.produtos.push(pesado('coleira-b', 20));
+      id: 'cinto-longo',
+      nome: 'Cinto Longo',
+      linha: 'profissional',
+      categoria: 'cintos-carpinteiro',
+      ordem: 20,
+      ref: null,
+      grade: { principal: { nome: 'Tamanho', tipo: 'texto', valores }, secundario: null, indisponiveis: [] },
+    }),
+  );
   return c;
 }
 
@@ -68,6 +58,9 @@ async function gerarDeTeste(c: Conteudo) {
   return { destinoDir, gerados, ler };
 }
 
+const tamanhoDe = (textos: TextoPdf[], trecho: string) => textos.find((t) => t.texto.includes(trecho))?.tamanho;
+const menorLetra = (textos: TextoPdf[]) => Math.min(...textos.map((t) => t.tamanho));
+
 describe('gerarPdfs com o conteúdo de exemplo', () => {
   it('gera o completo e um por linha, com as páginas, os textos e os metadados esperados', async () => {
     const { destinoDir, gerados, ler } = await gerarDeTeste(conteudoExemplo());
@@ -79,7 +72,7 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(fs.readdirSync(destinoDir).sort()).toEqual(['catalogo-completo.pdf', 'linha-pet.pdf', 'linha-profissional.pdf']);
 
     const completo = await ler('catalogo-completo.pdf');
-    expect(completo.paginas).toHaveLength(7); // nada transbordou para uma página a mais
+    expect(completo.paginas).toHaveLength(7); // nada continuou numa página a mais
     expect(completo.titulo).toBe('Pacce Coleiras · Catálogo completo · Edição 2026');
     expect(completo.idioma).toBe('pt-BR');
     const [capa, abertura, cinto, bainha, , coleira, contracapa] = completo.paginas;
@@ -87,12 +80,14 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(capa).toContain('FEITO PARA O TRABALHO.');
     expect(capa).toContain('COMPLETO · PROFISSIONAL + PET 3 PRODUTOS');
     expect(abertura).toContain('SEÇÃO 01 — 2 PRODUTOS LINHA PROFISSIONAL Abertura profissional.');
-    expect(cinto).toMatch(/^LINHA PROFISSIONAL CINTOS PARA CARPINTEIRO REF\. 1727 CINTO TESTE/);
-    expect(cinto).toContain(`${RODAPE} 03`);
-    expect(bainha).toMatch(/^LINHA PROFISSIONAL BAINHAS PARA FACÃO REF\. 23 BAINHA TESTE/);
-    expect(coleira).toContain('REFS. 1593 · 1594 · 1595 COLEIRA TESTE');
-    expect(coleira).toContain('COR Preto · Azul · ou sortidas TAMANHO REF. MEDIDA');
-    expect(coleira).toContain('TAMANHO REF. MEDIDA Nº 02 1593 1,5 × 33 cm Nº 03 1594 1,5 × 36 cm Nº 04 1595 2 × 40 cm');
+    expect(abertura).toContain(`${RODAPE} 02`);
+    // A faixa azul: a linha, a categoria e o número da página; o rodapé, sem o número.
+    expect(cinto).toMatch(/^LINHA PROFISSIONAL · CINTOS PARA CARPINTEIRO 03 REF\. 1727 CINTO TESTE/);
+    expect(cinto).toContain(RODAPE);
+    expect(bainha).toMatch(/^LINHA PROFISSIONAL · BAINHAS PARA FACÃO 04 REF\. 23 BAINHA TESTE/);
+    expect(coleira).toMatch(/^LINHA PET · COLEIRAS 06 REFS\. 1593 · 1594 · 1595 COLEIRA TESTE/);
+    expect(coleira).toContain('FICHA TÉCNICA MATERIAL Couro DESTORCEDOR Sim COR Natural');
+    expect(coleira).toContain('COR Preto Azul Sortidas TAMANHO REF. MEDIDA Nº 02 1593 1,5 × 33 cm Nº 03 1594 1,5 × 36 cm Nº 04 1595 2 × 40 cm');
     expect(coleira).toContain('Não disponível: Nº 02 Azul');
     expect(contracapa).toContain('COMO FAZER SEU PEDIDO');
     expect(contracapa).toContain('CATÁLOGO ONLINE catalogo-3yn.pages.dev WHATSAPP (49) 3555-2636 ENDEREÇO Rua Fortunato Melotto');
@@ -109,6 +104,17 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(pet.paginas[0]).toContain('LINHA PET 1 PRODUTO');
     expect(pet.paginas.join(' ')).not.toContain('PROFISSIONAL');
     expect(pet.paginas[3]).toContain('catalogo-3yn.pages.dev/linha/pet');
+  });
+
+  it('a página do produto se lê no celular: o nome com 30 pt, os dados com 15 a 16 pt e nada menor que 10 pt', async () => {
+    const { ler } = await gerarDeTeste(conteudoExemplo());
+    const coleira = (await ler('linha-pet.pdf')).textos[2];
+    expect(tamanhoDe(coleira, 'COLEIRA TESTE')).toBe(30);
+    expect(tamanhoDe(coleira, 'Coleira de teste.')).toBe(16); // o resumo
+    expect(tamanhoDe(coleira, 'Couro')).toBe(16); // um valor da ficha
+    expect(tamanhoDe(coleira, 'Nº 02')).toBe(15); // a tabela de tamanhos
+    expect(tamanhoDe(coleira, '1593')).toBe(15);
+    expect(menorLetra(coleira)).toBe(10); // o rodapé
   });
 
   it('a data dos arquivos é a do build, a mesma impressa no rodapé', async () => {
@@ -128,88 +134,70 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(fs.readdirSync(destinoDir).sort()).toEqual(['catalogo-completo.pdf', 'linha-profissional.pdf']);
   });
 
-  it('meia página no pior caso cabe na metade, nas duas metades, mesmo com foto em pé', async () => {
-    const c = conteudoComDuasColeirasPesadas('2,5 × 47 cm');
+  it('um eixo de texto sem tabela (como "Modelo") aparece em caixinhas, mesmo sendo o eixo secundário', async () => {
+    const c = conteudoExemplo();
+    const coleira = c.produtos[2];
+    const modelo = { nome: 'Modelo', tipo: 'texto' as const, valores: [{ id: 'simples', rotulo: 'Simples' }, { id: 'duplo', rotulo: 'Duplo' }] };
+    c.produtos[2] = { ...coleira, grade: { ...coleira.grade, secundario: modelo, indisponiveis: [] } };
     const { ler } = await gerarDeTeste(c);
-    const pet = await ler('linha-pet.pdf');
-    expect(pet.paginas).toHaveLength(4); // capa, abertura, as duas coleiras na mesma página, contracapa
-    expect(pet.paginas[2].match(/COLEIRA DUPLA DE POLIPROPILENO REFORÇADA/g)).toHaveLength(2);
-    expect(pet.paginas[2].match(/Não disponível: Nº 01 Cor lilas, Nº 02 Cor rosa, Nº 03 Cor verde/g)).toHaveLength(2);
-    expect(pet.paginas[2]).toContain(`${RODAPE} 03`);
+    expect((await ler('linha-pet.pdf')).paginas[2]).toContain('MODELO Simples Duplo TAMANHO REF. MEDIDA');
   });
 
   it('o build conta as páginas do arquivo gerado e não avisa quando são as do documento', async () => {
-    const { gerados } = await gerarDeTeste(conteudoComDuasColeirasPesadas('2,5 × 47 cm'));
+    const { gerados } = await gerarDeTeste(conteudoExemplo());
     for (const pdf of gerados) {
       expect(pdf.paginasNoArquivo, pdf.arquivo).toBe(pdf.paginas);
       expect(avisoDePaginas(pdf), pdf.arquivo).toBeNull();
     }
   });
 
-  it('conteúdo que transborda a meia página gera uma página a mais, e o build avisa em vez de seguir em silêncio', async () => {
-    // Medida de 22 caracteres: a coluna "Medida" quebra de linha e empurra o rodapé para uma página só dele.
-    const { gerados, ler } = await gerarDeTeste(conteudoComDuasColeirasPesadas('2,5 cm largura × 47 cm'));
-    const pet = gerados.find((p) => p.arquivo === 'linha-pet.pdf')!;
-    const lido = await ler('linha-pet.pdf');
-    expect(pet.paginas).toBe(4);
-    expect(lido.paginas.length).toBeGreaterThan(4); // a prova de que transbordou
-    expect(pet.paginasNoArquivo).toBe(lido.paginas.length);
-    expect(avisoDePaginas(pet)).toBe(`Aviso: linha-pet.pdf tem ${pet.paginasNoArquivo} páginas, mas o catálogo previa 4. Algum produto não coube na metade da página (nome, medida ou ficha longos): a numeração e o rodapé saem errados.`);
-  });
-
-  it('página inteira: fotos empilhadas, ficha completa e tabela em 2 blocos, sem transbordar', async () => {
-    const c = conteudoExemplo();
-    const valores = Array.from({ length: 20 }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida: `${30 + i} cm` }));
-    c.produtos.push(
-      produtoExemplo({
-        id: 'coleira-grande',
-        nome: 'Coleira Grande',
-        ordem: 20,
-        ficha: Array.from({ length: 8 }, (_, i) => ({ rotulo: `Item ${i + 1}`, valor: `Valor ${i + 1}` })),
-        fotos: [
-          { arquivo: 'coleira-grande-aaaaaaaa.jpg', alt: 'Frente', pontos: [] },
-          { arquivo: 'coleira-grande-bbbbbbbb.jpg', alt: 'Verso', pontos: [] },
-        ],
-        grade: { principal: { nome: 'Tamanho', tipo: 'texto', valores }, secundario: null, indisponiveis: [] },
-      }),
+  it('o produto que não cabe continua na página seguinte, com a faixa repetida e a numeração certa, e o build avisa', async () => {
+    const { gerados, ler } = await gerarDeTeste(conteudoComCintoLongo());
+    const completo = gerados.find((p) => p.arquivo === 'catalogo-completo.pdf')!;
+    expect([completo.paginas, completo.paginasNoArquivo]).toEqual([8, 9]);
+    const { paginas } = await ler('catalogo-completo.pdf');
+    expect(paginas[3]).toMatch(/^LINHA PROFISSIONAL · CINTOS PARA CARPINTEIRO 04 REFS\. 2000–2039 CINTO LONGO/);
+    // A tabela continua na página seguinte, abaixo da faixa repetida e sem partir uma linha ao meio.
+    expect(paginas[4]).toMatch(/^LINHA PROFISSIONAL · CINTOS PARA CARPINTEIRO 05 Nº \d\d 20\d\d \d\d cm /);
+    expect(paginas[4]).toContain('Nº 40 2039 69 cm');
+    expect(paginas[4]).toContain(RODAPE);
+    // As páginas depois dele têm o número de verdade.
+    expect(paginas[5]).toMatch(/^LINHA PROFISSIONAL · BAINHAS PARA FACÃO 06 /);
+    expect(paginas[6]).toContain(`LINHA PET Abertura pet. ${RODAPE} 07`);
+    expect(avisoDePaginas(completo)).toBe(
+      'Aviso: catalogo-completo.pdf tem 9 páginas, mas o catálogo previa 8. Algum produto não coube na página dele (nome, ficha ou tabela longos) e continuou na seguinte.',
     );
-    const { ler } = await gerarDeTeste(c);
-    const pet = await ler('linha-pet.pdf');
-    expect(pet.paginas).toHaveLength(5); // capa, abertura, coleira-teste (só em cima), coleira grande, contracapa
-    const inteira = pet.paginas[3];
-    expect(inteira).toMatch(/^LINHA PET COLEIRAS REF\. 1000 COLEIRA GRANDE/);
-    expect(inteira).toContain('ITEM 8 Valor 8');
-    expect(inteira).toContain('Nº 01 30 cm');
-    expect(inteira).toContain('Nº 20 49 cm');
-    expect(inteira).toContain(`${RODAPE} 04`);
   });
 });
 
 describe('gerarPdfs com o conteúdo inicial (cópia fixa, não o content/ de hoje)', () => {
-  it('os 12 produtos da cópia fixa (16 iniciais, com os cintos mesclados): 3 PDFs, todas as páginas e o completo com no máximo 8 MB (spec §4)', { timeout: 120_000 }, async () => {
+  it('os 12 produtos da cópia fixa: 3 PDFs com um produto por página, nada continuando e o completo com no máximo 8 MB (spec §4)', { timeout: 120_000 }, async () => {
     const c = obterConteudo(CONTEUDO_INICIAL);
     const dir = criarDiretorioTemporario('pdfs-reais-');
     const recursos = await prepararRecursosPdf(path.join(CONTEUDO_INICIAL, 'fotos'),path.resolve('public/marca/logo-completo-clara.svg'), path.join(dir, 'cache'));
     const destinoDir = path.join(dir, 'pdf');
     const gerados = await gerarPdfs(c, { ...recursos, destinoDir, geradoEm: GERADO_EM, env: ENV });
     expect(gerados.map((g) => [g.arquivo, g.paginas])).toEqual([
-      ['catalogo-completo.pdf', 10],
-      ['linha-profissional.pdf', 6],
-      ['linha-pet.pdf', 6],
+      ['catalogo-completo.pdf', 16],
+      ['linha-profissional.pdf', 9],
+      ['linha-pet.pdf', 9],
     ]);
     expect(gerados[0].bytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     for (const pdf of gerados) expect(avisoDePaginas(pdf), pdf.arquivo).toBeNull();
 
     const completo = await lerPdf(fs.readFileSync(path.join(destinoDir, 'catalogo-completo.pdf')));
-    expect(completo.paginas).toHaveLength(10);
+    expect(completo.paginas).toHaveLength(16);
     const texto = completo.paginas.join(' ');
     for (const produto of c.produtos) expect(texto, produto.id).toContain(produto.nome.toUpperCase());
     expect(texto).toContain('REFS. 1593–1782');
     expect(texto).toContain('Nº 14 1782 4 × 81 cm');
-    // O cinto mesclado sai com a tabela Cinta / Ref. (spec da 7b, §3.1); as fotos das variantes entram com o PDF novo (7c).
     expect(texto).toContain('REFS. 1727 · 1690 CINTO PARA CARPINTEIRO EM COURO CROMO');
     expect(texto).toContain('CINTA REF. Polipropileno 1727 Couro 1690');
-    expect(texto).toContain('COR Preto · Amarelo · Verde-musgo · Azul · Vermelho · Lilás · Rosa · Verde · ou sortidas');
+    expect(texto).toContain('COR Preto Amarelo Verde-musgo Azul Vermelho Lilás Rosa Verde Sortidas');
+    // Toda página de produto (as que começam pela faixa) se lê no celular.
+    completo.paginas.forEach((pagina, i) => {
+      if (pagina.startsWith('LINHA ')) expect(menorLetra(completo.textos[i]), `página ${i + 1}`).toBeGreaterThanOrEqual(10);
+    });
   });
 });
 

@@ -4,7 +4,7 @@ import { CORES_PDF as C } from '../../src/lib/pdf/tokens';
 import { e, mm } from './estilos';
 import { FONTE_MONO } from './fontes';
 import { srcDaFoto, srcDoArquivo, type RecursosPdf } from './fotos-pdf';
-import { Folha, RodapePagina, TituloDestacado } from './moldura';
+import { Folha, TituloDestacado } from './moldura';
 import { desenharQr } from './qr';
 
 /** Os 3 passos da contracapa (spec §11), como os do rodapé do site, com o QR code no lugar do primeiro. */
@@ -54,7 +54,7 @@ export function Capa({ doc, recursos }: { doc: DocumentoPdf; recursos: RecursosP
 export function Abertura({ pagina, doc, recursos }: { pagina: Extract<PaginaPdf, { tipo: 'abertura' }>; doc: DocumentoPdf; recursos: RecursosPdf }) {
   const { secao } = pagina;
   return (
-    <Folha>
+    <Folha rodape={{ texto: doc.rodape, numerada: true }}>
       <View style={[e.quadroFoto, { height: mm(140) }]}>
         {secao.foto ? <Image src={srcDaFoto(recursos, secao.foto)} style={e.foto} /> : null}
       </View>
@@ -66,7 +66,6 @@ export function Abertura({ pagina, doc, recursos }: { pagina: Extract<PaginaPdf,
         <TituloDestacado texto={secao.nome} cor={C.marinho} corDestaque={C.marinho} estilo={{ fontSize: 64, marginTop: mm(4) }} />
         <Text style={{ fontSize: 10.5, lineHeight: 1.45, marginTop: mm(5), maxWidth: mm(130) }}>{secao.abertura}</Text>
       </View>
-      <RodapePagina texto={doc.rodape} numero={pagina.numero} />
     </Folha>
   );
 }

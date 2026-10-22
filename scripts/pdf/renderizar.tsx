@@ -3,7 +3,7 @@ import type { DocumentoPdf } from '../../src/lib/pdf/documento';
 import { Abertura, Capa, Contracapa } from './capas';
 import { registrarFontes } from './fontes';
 import type { RecursosPdf } from './fotos-pdf';
-import { PaginaProdutos } from './produtos';
+import { PaginaProduto } from './produtos';
 
 export function CatalogoPdf({ doc, recursos }: { doc: DocumentoPdf; recursos: RecursosPdf }) {
   return (
@@ -22,8 +22,8 @@ export function CatalogoPdf({ doc, recursos }: { doc: DocumentoPdf; recursos: Re
             return <Capa key={pagina.numero} doc={doc} recursos={recursos} />;
           case 'abertura':
             return <Abertura key={pagina.numero} pagina={pagina} doc={doc} recursos={recursos} />;
-          case 'produtos':
-            return <PaginaProdutos key={pagina.numero} pagina={pagina} doc={doc} recursos={recursos} />;
+          case 'produto':
+            return <PaginaProduto key={pagina.numero} pagina={pagina} doc={doc} recursos={recursos} />;
           case 'contracapa':
             return <Contracapa key={pagina.numero} doc={doc} />;
         }

@@ -22,7 +22,7 @@ function gradeComTamanhos(n: number, comRef = true): Grade {
   };
 }
 
-describe('produtoPdf', () => {
+describe('produtoPdf (uma página por produto, spec da 7c §4.2)', () => {
   it('sem grade: REF geral, categoria, resumo, ficha e só a capa', () => {
     const cinto = produtoPdf(c.produtos[0], c);
     expect(cinto).toEqual({
@@ -33,7 +33,6 @@ describe('produtoPdf', () => {
       resumo: 'Coleira de teste.',
       ficha: c.produtos[0].ficha,
       fotos: [{ arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste' }],
-      paginaInteira: false,
       grade: { medidas: null, valores: null, secundario: null, indisponiveis: null },
     });
   });
@@ -73,10 +72,12 @@ describe('produtoPdf', () => {
     expect(coleira.grade.indisponiveis).toBe('Não disponível: Nº 02 Azul');
   });
 
-  it('meia página: até 14 valores em 2 blocos de até 7 linhas', () => {
-    const p = produtoPdf(produtoExemplo({ grade: gradeComTamanhos(13) }), c);
-    expect(p.paginaInteira).toBe(false);
-    expect(p.grade.medidas?.blocos.map((b) => b.length)).toEqual([7, 6]);
+  it('até 5 valores a tabela fica num bloco; acima disso, em 2 blocos lado a lado', () => {
+    const blocos = (n: number) => produtoPdf(produtoExemplo({ grade: gradeComTamanhos(n) }), c).grade.medidas?.blocos.map((b) => b.length);
+    expect(blocos(5)).toEqual([5]);
+    expect(blocos(6)).toEqual([3, 3]);
+    expect(blocos(13)).toEqual([7, 6]);
+    expect(blocos(60)).toEqual([30, 30]);
   });
 
   it('eixo principal sem medida nem ref: só a lista de valores', () => {
@@ -98,29 +99,30 @@ describe('produtoPdf', () => {
     });
   });
 
-  it('a nota dos indisponíveis segue a ordem da grade e vira o convite ao catálogo quando não cabe numa linha', () => {
+  it('a nota dos indisponíveis segue a ordem da grade e vira o convite ao catálogo quando passa de 2 linhas (160 caracteres)', () => {
     const grade = gradeTamanhoCor();
     grade.indisponiveis = ['n-04|preto', 'n-02|azul'];
     expect(produtoPdf(produtoExemplo({ grade }), c).grade.indisponiveis).toBe('Não disponível: Nº 02 Azul, Nº 04 Preto');
 
-    const muitas = gradeComTamanhos(12, false);
-    muitas.secundario = { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }] };
-    muitas.indisponiveis = muitas.principal!.valores.map((v) => `${v.id}|azul`);
-    expect(produtoPdf(produtoExemplo({ grade: muitas }), c).grade.indisponiveis).toBe(NOTA_CONSULTE_COMBINACOES);
+    const semAzul = (n: number) => {
+      const g = gradeComTamanhos(n, false);
+      g.secundario = { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }] };
+      g.indisponiveis = g.principal!.valores.map((v) => `${v.id}|azul`);
+      return produtoPdf(produtoExemplo({ grade: g }), c).grade.indisponiveis;
+    };
+    expect(semAzul(12)).toHaveLength(158); // "Não disponível: Nº 01 Azul, ..., Nº 12 Azul"
+    expect(semAzul(13)).toBe(NOTA_CONSULTE_COMBINACOES);
   });
 
-  it('página inteira: ficha completa, até 2 fotos e a tabela em 2 blocos', () => {
+  it('a ficha vem inteira e a foto é só a de capa', () => {
     const fotos = ['a', 'b', 'c'].map((x) => ({ arquivo: `coleira-teste-${x.repeat(8)}.jpg`, alt: `Foto ${x}`, pontos: [] }));
     const ficha = Array.from({ length: 9 }, (_, i) => ({ rotulo: `Item ${i + 1}`, valor: 'x' }));
-    const p = produtoPdf(produtoExemplo({ grade: gradeComTamanhos(20), ficha, fotos }), c);
-    expect(p.paginaInteira).toBe(true);
+    const p = produtoPdf(produtoExemplo({ ficha, fotos }), c);
     expect(p.ficha).toHaveLength(9);
-    expect(p.fotos.map((f) => f.alt)).toEqual(['Foto a', 'Foto b']);
-    expect(p.grade.medidas?.blocos.map((b) => b.length)).toEqual([10, 10]);
-    expect(p.grade.medidas?.restantes).toBe(0);
+    expect(p.fotos).toEqual([{ arquivo: 'coleira-teste-aaaaaaaa.jpg', alt: 'Foto a' }]);
   });
 
-  it('página inteira com mais de 60 valores: mostra 60 e conta o resto', () => {
+  it('mais de 60 valores: mostra os 60 primeiros em 2 blocos e conta o resto', () => {
     const p = produtoPdf(produtoExemplo({ grade: gradeComTamanhos(64) }), c);
     expect(p.grade.medidas?.blocos.map((b) => b.length)).toEqual([30, 30]);
     expect(p.grade.medidas?.restantes).toBe(4);

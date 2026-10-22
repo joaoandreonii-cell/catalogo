@@ -1,7 +1,7 @@
 import { Page, Path, Svg, Text, View, type Styles } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
 import { GRADE_TECNICA } from '../../src/lib/pdf/tokens';
-import { e, PAGINA, PASSO_GRADE } from './estilos';
+import { e, FAIXA, PAGINA, PASSO_GRADE, RODAPE } from './estilos';
 
 type Estilo = Styles[string];
 
@@ -14,51 +14,60 @@ function caminhoDaGrade(): string {
 
 const CAMINHO_GRADE = caminhoDaGrade();
 
-/** Grade de desenho técnico no fundo da página inteira (spec §7.3). */
+/** Grade de desenho técnico no fundo da página inteira (spec §7.3), repetida na página em que um produto continua. */
 export function GradeTecnica({ escura = false }: { escura?: boolean }) {
   const { cor, opacidade } = escura ? GRADE_TECNICA.escura : GRADE_TECNICA.clara;
   return (
-    <Svg style={{ position: 'absolute', top: 0, left: 0 }} width={PAGINA.largura} height={PAGINA.altura}>
+    <Svg fixed style={{ position: 'absolute', top: 0, left: 0 }} width={PAGINA.largura} height={PAGINA.altura}>
       <Path d={CAMINHO_GRADE} stroke={cor} strokeOpacity={opacidade} strokeWidth={0.6} />
     </Svg>
   );
 }
 
-/**
- * Uma página A4 (spec §11) com a grade técnica no fundo e o conteúdo dentro das margens de 14 mm.
- * A página fica sem padding de propósito: com padding, a grade (do tamanho do A4) não cabe na área útil
- * e o react-pdf a joga numa página só dela.
- */
-export function Folha({ escura = false, children }: { escura?: boolean; children: ReactNode }) {
+/** O número de verdade da página: se um produto continuar na página seguinte, os das páginas depois dele não se perdem. */
+const numeroDaPagina = ({ pageNumber }: { pageNumber: number }) => String(pageNumber).padStart(2, '0');
+
+/** A faixa azul do alto da página de produto, de ponta a ponta: no celular, marca onde cada produto começa. */
+function Faixa({ texto }: { texto: string }) {
   return (
-    <Page size="A4" style={escura ? e.paginaEscura : e.pagina}>
+    <View fixed style={e.faixa}>
+      <Text style={e.faixaTexto}>{texto}</Text>
+      <Text style={e.faixaNumero} render={numeroDaPagina} />
+    </View>
+  );
+}
+
+/** "<loja> · Edição <edicao> · atualizado em <data>" e, nas páginas sem a faixa, o número da página. */
+function RodapePagina({ texto, numerada }: { texto: string; numerada: boolean }) {
+  return (
+    <View fixed style={[e.rodape, e.rodapeFixo]}>
+      <Text style={e.meta}>{texto}</Text>
+      {numerada ? <Text style={e.meta} render={numeroDaPagina} /> : null}
+    </View>
+  );
+}
+
+type PropsFolha = { escura?: boolean; faixa?: string; rodape?: { texto: string; numerada: boolean }; children: ReactNode };
+
+/**
+ * Uma página A4 com a grade técnica no fundo. A margem fica no padding da página, que também reserva o lugar
+ * da faixa e do rodapé: o que não couber continua na página seguinte, com a grade, a faixa e o rodapé repetidos
+ * (`fixed`) e o número certo (spec da 7c, §4.2).
+ */
+export function Folha({ escura = false, faixa, rodape, children }: PropsFolha) {
+  const { margem } = PAGINA;
+  const espaco = { paddingTop: faixa ? FAIXA + margem : margem, paddingBottom: rodape ? RODAPE + margem : margem, paddingHorizontal: margem };
+  return (
+    <Page size="A4" style={[escura ? e.paginaEscura : e.pagina, espaco]}>
       <GradeTecnica escura={escura} />
-      <View style={e.miolo}>{children}</View>
+      {faixa ? <Faixa texto={faixa} /> : null}
+      <View style={{ flex: 1 }}>{children}</View>
+      {rodape ? <RodapePagina texto={rodape.texto} numerada={rodape.numerada} /> : null}
     </Page>
   );
 }
 
-/** Spec §11: "LINHA <X>" e a categoria. */
-export function CabecalhoPagina({ esquerda, direita }: { esquerda: string; direita: string }) {
-  return (
-    <View style={e.cabecalho}>
-      <Text style={e.meta}>{esquerda}</Text>
-      <Text style={e.meta}>{direita}</Text>
-    </View>
-  );
-}
-
-/** Spec §11: "<nome da loja> · Edição <edicao> · atualizado em <data>" e o número da página. */
-export function RodapePagina({ texto, numero }: { texto: string; numero: number }) {
-  return (
-    <View style={e.rodape}>
-      <Text style={e.meta}>{texto}</Text>
-      <Text style={e.meta}>{String(numero).padStart(2, '0')}</Text>
-    </View>
-  );
-}
-
-/** Etiqueta de referência: caixa marinho com texto mono branco (spec §7.3). */
+/** Etiqueta de referência: o amarelo do logo com a letra azul (spec da 7c, §4.1). */
 export function Etiqueta({ texto }: { texto: string }) {
   return (
     <View style={e.etiqueta}>
