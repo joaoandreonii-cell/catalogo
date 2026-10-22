@@ -115,11 +115,84 @@ Plano: [2026-10-21-fase-7b-variantes-sortidas-descricao.md](../plans/2026-10-21-
 - **Pedido guardado no navegador com um cinto antigo:** sai do pedido com o aviso de sempre ("saiu do catálogo"), sem migração para o produto novo.
 - **Cópia fixa dos testes:** as REFs 15491 e 16911 ficam 1549 e 1691, como no catálogo, para a mescla rodar nela também.
 
-## 4. Fase 7c: cores da Pacce e PDF novo (entendimento; falta o desenho visual)
+## 4. Fase 7c: cores da Pacce e PDF novo (desenho aprovado)
 
-- Cores: o site e o PDF passam para o amarelo (`#FFEC17`) e o azul (`#3E4095`) do logo. O amarelo não serve para texto sobre fundo claro: a paleta tem de ser redesenhada e a leitura conferida em todas as telas.
-- PDF: usado **na tela** (celular, pelo WhatsApp; computador; visita de representante); o impresso não importa. No PDF de hoje, **tudo ficou pouco visível**: ficha técnica, tabela de tamanhos e medidas, REF e cores, e a foto (um terço da largura); cada produto ocupa meia página e usa só pouco mais da metade dela.
-- Rumo: letra e foto bem maiores, menos produtos por página e as fotos das variantes com legenda. O desenho sai com imagens de comparação, antes do plano.
+Plano: [2026-10-22-fase-7c-cores-e-pdf.md](../plans/2026-10-22-fase-7c-cores-e-pdf.md).
+
+- **Ponto de partida:** o site, o painel e o PDF usam o azul-marinho (`#133163`) e o caramelo da identidade "Oficina". O PDF é usado **na tela** (celular, pelo WhatsApp; computador; visita de representante), e o impresso não importa. No PDF de hoje **tudo ficou pouco visível**: ficha técnica, tabela de tamanhos e medidas, REF e cores, e a foto (um terço da largura). Cada produto ocupa meia página e usa só pouco mais da metade dela.
+- **Aprovação:** o João aprovou ("aprovado", 21/10/2026) a página de comparação com antes e depois do site, do painel e do PDF em tamanho de celular, montada num protótipo com os 12 produtos reais, e o PDF proposto, que ele recebeu para abrir no celular. Em 22/10/2026 ele pediu uma mudança: o azul fica o azul-marinho de hoje (`#133163`), e não o azul do logo (`#3E4095`) que a página mostrava. O resto ficou como aprovado.
+
+### 4.1 Cores da Pacce no site, no painel e no PDF
+
+- O amarelo vem do logo, o azul-marinho de hoje continua, e cada cor tem um papel fixo. O caramelo deixa de existir.
+
+  | Cor | Papel |
+  |---|---|
+  | Azul-marinho `#133163` (o de hoje) | Continua em tudo: cabeçalho, rodapé, títulos, bordas, botões secundários e a REF nas tabelas. O azul do logo (`#3E4095`) não entra. |
+  | Amarelo `#FFEC17` | Botões de ação (Adicionar ao pedido, Enviar pelo WhatsApp, Publicar agora, Novo produto), contador do Pedido, selo "No pedido", pontos A a D da foto e etiqueta da REF no PDF. |
+  | Amarelo-claro `#FFF6B0` | Quantidades escolhidas na grade, linha destacada, avisos e o fundo ao passar o mouse nos menus. |
+  | Vermelho `#B3261E` (novo) | Mensagens de erro, campo com erro, Excluir e Limpar, e o selo "A revisar" do painel. Hoje tudo isso usa o caramelo. |
+
+- **A regra do amarelo:** ele nunca é letra sobre fundo claro (sobre o concreto, o contraste é de 1,0:1). Ele é fundo com letra marinho (10,5:1), como as letras no oval do logo, ou letra sobre o marinho (10,5:1).
+- **Botões de ação:** amarelos, com borda e letra marinho. Ao passar o mouse, invertem: fundo marinho e letra amarela. Desabilitados ficam cinza com letra branca.
+- O destaque do título da página inicial ("TRABALHO.") vira uma faixa amarela com letra marinho. As quantidades escolhidas na grade ganham fundo amarelo-claro e número marinho. Os pontos A a D da foto ficam amarelos com borda marinho.
+- Os neutros continuam os de hoje (concreto, tinta, cinza, fundo das fotos, papel), porque combinam com as fotos de couro. Também ficam como estão as fontes, a borda e a grade técnica do fundo, o layout do site, o logo e o ícone da aba.
+- **Leitura conferida** com o axe, a ferramenta de acessibilidade dos testes, nas páginas do site, do pedido e do painel, no celular e no computador: nenhum problema de contraste.
+
+### 4.2 PDF novo
+
+- **A4 em pé, um produto por página.** A letra fica cerca de 2,3 vezes maior. No WhatsApp a página ocupa a largura da tela (595 pt viram uns 375 px):
+
+  | No PDF | Hoje | Proposta |
+  |---|---|---|
+  | Ficha e tabela de tamanhos | 6,5 pt (uns 4 px no celular) | 15 a 16 pt (uns 10 px) |
+  | Nome do produto | 16 pt | 30 pt (25 pt nos nomes longos) |
+  | Foto | 70 mm, um terço da largura | 90 a 118 mm, mais da metade |
+  | Produtos por página | 2 | 1 |
+  | Catálogo completo | 10 páginas, 1,2 MB | 16 páginas, 1,7 MB |
+
+- **O que vem em cada página de produto:**
+  1. Faixa azul-marinho no alto, de ponta a ponta, com a linha, a categoria e o número da página. Rolando no celular, ela marca onde cada produto começa.
+  2. A REF numa etiqueta amarela, o nome grande e o resumo.
+  3. Foto grande à esquerda; ficha técnica (rótulo pequeno em cima, valor grande embaixo) e cores à direita. As cores têm amostras grandes com o nome, e as Sortidas fecham a lista com uma amostra listrada.
+  4. Tamanho, Ref. e Medida embaixo, em até dois blocos, com a REF em azul.
+  5. Nos produtos com variantes fotografadas (os cintos), uma foto por variante, lado a lado, com o nome e a REF embaixo de cada uma. A tabela some quando as legendas já mostram todas as REFs.
+  6. Botão amarelo "Ver no catálogo online e fazer o pedido", que abre a página do produto no site. No celular, um toque basta. Foi sugestão do agente, aceita junto com o desenho.
+- **Capa, aberturas das linhas e contracapa** ficam no azul-marinho, com os destaques em amarelo. As aberturas, hoje claras, passam ao azul-marinho, e a letra da contracapa cresce.
+- O PDF continua mostrando só o resumo. A descrição completa fica no site, a um toque do botão amarelo.
+- **Produto que não couber numa página** continua na página seguinte, com a faixa azul repetida, e a numeração das páginas não se perde. O build continua avisando quando isso acontece.
+- **Formato rejeitado:** uma página no formato da tela do celular (9:16). No celular ficaria um pouco melhor, mas no computador e no tablet do representante a página fica estreita. O A4 com letra grande atende os três usos.
+
+### 4.3 Painel
+
+- A opção **"Página inteira no PDF"** deixa de existir, porque todo produto passa a ter a sua página.
+- Os avisos do painel sobre o que cabe no PDF (contadores e a seção PDF do produto) são refeitos para o novo layout. Continuam sendo só avisos: dá para publicar mesmo assim.
+
+### 4.4 Detalhes decididos no plano (22/10/2026)
+
+- **Nomes das cores:** o token `marinho` continua, com o mesmo valor. O caramelo dá lugar a `amarelo`, `amarelo-claro` e `erro`. Um teste de guarda falha se algum arquivo de código voltar a citar `caramelo`, porque o Tailwind não dá erro com uma cor que não existe no tema: ela só some da tela.
+- **Os papéis do caramelo:**
+  - Botões de ação: amarelos, com borda e letra marinho. Ao passar o mouse, invertem; desabilitados, ficam cinza.
+  - Vermelho: erro, campo inválido, Excluir, Limpar, Remover, o selo "A revisar" e o contador que passou do limite.
+  - Amarelo-claro com marinho: os realces.
+  - Amarelo cheio: "No pedido" e o contador do botão Pedido.
+  - Amarelo: os detalhes sobre o marinho.
+  - Marinho: os selos informativos ("Capa", "Versão atual", "Em breve").
+- **Tabela do PDF:**
+  - Até 5 valores, um bloco só; acima disso, 2 blocos lado a lado.
+  - Até 60 valores, como na página inteira de hoje, e o resto vira "+ N valores no catálogo online".
+  - A nota dos indisponíveis vai até 160 caracteres (2 linhas); mais longa, vira o convite ao catálogo online.
+- **Produto que não cabe:**
+  - A margem fica no padding da página, que reserva o lugar da faixa (14 mm) e do rodapé (10 mm).
+  - A faixa, o rodapé e a grade do fundo se repetem, e o número da página é o de verdade.
+  - Nenhuma linha da tabela nem item da ficha se parte ao meio. Na página seguinte, a tabela continua sem repetir o cabeçalho.
+- **Fotos das variantes:** com 2 variantes fotografadas ou mais, entra a primeira foto de cada uma, na ordem das fotos, até 3. A tabela e a lista de valores somem só quando todas as variantes do eixo principal têm foto; senão, a tabela fica com todas as linhas.
+- **Eixo de texto sem tabela:** sai em caixinhas, também quando é o eixo secundário (por exemplo, "Modelo").
+- **Botão de pedido:** leva a `<SITE_URL>/p/<id>` e fica no pé do conteúdo, logo acima do rodapé. No produto que continua na página seguinte, vai para a última página dele.
+- **Painel, o campo:** `pdfPaginaInteira` sai do esquema. Os arquivos e os rascunhos antigos com o campo continuam valendo, porque o zod o descarta. A cópia fixa dos testes fica com o campo de propósito.
+- **Painel, o que aparece:** a seção "PDF" do editor diz "No PDF, cada produto tem uma página só dele. O que não couber continua na página seguinte." e lista os avisos.
+- **Painel, os limites:** foram medidos no gerador com um produto comum. São nome 90, medida 13, valor da ficha 88, 7 itens de ficha, 18 valores na página e 60 no PDF. As mensagens dizem que "o produto pode ocupar 2 páginas no PDF", e o guia mostra o contador "15/90".
+- **Fora desta fase:** em algumas combinações de letras, o react-pdf grava a camada de texto da fonte mono com uma letra trocada. O desenho sai certo, mas a busca e o copiar do PDF erram a letra. Isso não aparece nos PDFs do catálogo de hoje e fica só registrado.
 
 ## 5. Fase 8: área do cliente (entendimento; falta a spec própria)
 
