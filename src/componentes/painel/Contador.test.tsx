@@ -5,20 +5,20 @@ import { Contador } from './Contador';
 
 describe('Contador', () => {
   it('o número não é anunciado a cada tecla (não é uma região ao vivo); o campo o lê pela descrição', () => {
-    render(<Contador id="contador-nome" atual={12} limite={86} />);
-    const numero = screen.getByText('12/86');
+    render(<Contador id="contador-nome" atual={12} limite={90} />);
+    const numero = screen.getByText('12/90');
     expect(numero).toHaveAttribute('id', 'contador-nome');
     expect(numero).not.toHaveAttribute('aria-live');
     expect(numero).not.toHaveAttribute('role');
   });
 
   it('passar do limite do PDF é anunciado uma vez, numa região à parte; voltar para dentro do limite a esvazia', () => {
-    const { rerender } = render(<Contador id="c" atual={86} limite={86} />);
+    const { rerender } = render(<Contador id="c" atual={90} limite={90} />);
     expect(screen.getByRole('status')).toHaveTextContent(/^$/);
-    rerender(<Contador id="c" atual={87} limite={86} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Passou de 86 caracteres: o PDF pode estourar a página.');
-    expect(screen.getByText('87/86 · acima de 86 o PDF pode estourar a página')).toBeInTheDocument();
-    rerender(<Contador id="c" atual={80} limite={86} />);
+    rerender(<Contador id="c" atual={91} limite={90} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Passou de 90 caracteres: o produto pode ocupar 2 páginas no PDF.');
+    expect(screen.getByText('91/90 · acima de 90 o produto pode ocupar 2 páginas no PDF')).toBeInTheDocument();
+    rerender(<Contador id="c" atual={80} limite={90} />);
     expect(screen.getByRole('status')).toHaveTextContent(/^$/);
   });
 

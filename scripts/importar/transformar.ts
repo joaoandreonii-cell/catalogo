@@ -47,7 +47,6 @@ function montarProduto(
     ficha: cur.ficha,
     fotos: [{ arquivo, alt: cur.nome, pontos: cur.pontos ?? [] }],
     grade: cur.grade ?? { principal: null, secundario: null, indisponiveis: [] },
-    pdfPaginaInteira: false,
     revisar: cur.revisar,
   };
 }

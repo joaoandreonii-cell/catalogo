@@ -20,7 +20,6 @@ function produtosDaCuradoria(): Produto[] {
     ficha: c.ficha,
     fotos: [{ arquivo: `${id}-00000000.jpg`, alt: c.nome, pontos: c.pontos ?? [] }],
     grade: c.grade ?? { principal: null, secundario: null, indisponiveis: [] },
-    pdfPaginaInteira: false,
     revisar: c.revisar,
   }));
 }

@@ -35,7 +35,6 @@ export function produtoExemplo(sobrescrever: Partial<Produto> = {}): Produto {
     ],
     fotos: [{ arquivo: 'coleira-teste-0a1b2c3d.jpg', alt: 'Coleira de teste', pontos: [] }],
     grade: { principal: null, secundario: null, indisponiveis: [] },
-    pdfPaginaInteira: false,
     revisar: [],
     ...sobrescrever,
   };

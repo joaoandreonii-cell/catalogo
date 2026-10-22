@@ -37,15 +37,15 @@ describe('EditorDeProduto', () => {
       escrever('Nome', 'Coleira Dupla de Polipropileno');
       expect(produtoAtual(central).nome).toBe('Coleira Dupla de Polipropileno');
       expect(screen.getByRole('heading', { level: 1, name: 'Coleira Dupla de Polipropileno' })).toBeInTheDocument();
-      expect(screen.getByText('30/86')).toBeInTheDocument();
+      expect(screen.getByText('30/90')).toBeInTheDocument();
       expect(central.obter().alteracoes).toBe(1);
     });
 
-    it('nome acima de 86 caracteres avisa que o PDF pode estourar a página, sem impedir', async () => {
+    it('nome acima de 90 caracteres avisa que o produto pode ocupar 2 páginas no PDF, sem impedir', async () => {
       const { central } = await renderizarNoPainel(<EditorDeProduto />);
-      escrever('Nome', 'a'.repeat(87));
-      expect(screen.getByText('87/86 · acima de 86 o PDF pode estourar a página')).toBeInTheDocument();
-      expect(produtoAtual(central).nome).toHaveLength(87);
+      escrever('Nome', 'a'.repeat(91));
+      expect(screen.getByText('91/90 · acima de 90 o produto pode ocupar 2 páginas no PDF')).toBeInTheDocument();
+      expect(produtoAtual(central).nome).toHaveLength(91);
     });
 
     it('o resumo para em 180 caracteres e conta', async () => {
@@ -165,10 +165,10 @@ describe('EditorDeProduto', () => {
       expect(document.activeElement).toBe(descer);
     });
 
-    it('valor de ficha acima do limite da meia página avisa', async () => {
+    it('valor de ficha acima do limite do PDF avisa', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
-      escrever('Valor do item 1', 'x'.repeat(60));
-      expect(screen.getByText('60/59 · acima de 59 o PDF pode estourar a página')).toBeInTheDocument();
+      escrever('Valor do item 1', 'x'.repeat(89));
+      expect(screen.getByText('89/88 · acima de 88 o produto pode ocupar 2 páginas no PDF')).toBeInTheDocument();
     });
 
     it('sem itens, sugere um exemplo', async () => {
@@ -181,19 +181,18 @@ describe('EditorDeProduto', () => {
   });
 
   describe('PDF', () => {
-    it('"Página inteira no PDF" liga e desliga, com o texto de ajuda e o que o PDF faz hoje', async () => {
-      const { central } = await renderizarNoPainel(<EditorDeProduto />);
-      expect(screen.getByText(/mais de 14 valores no eixo principal ou mais de 6 itens de ficha técnica/)).toBeInTheDocument();
-      expect(screen.getByText('Neste produto, o PDF usa meia página.')).toBeInTheDocument();
-      fireEvent.click(screen.getByLabelText('Página inteira no PDF'));
-      expect(produtoAtual(central).pdfPaginaInteira).toBe(true);
-      expect(screen.getByText('Neste produto, o PDF usa a página inteira.')).toBeInTheDocument();
+    it('diz que cada produto tem a sua página e não tem mais a opção "Página inteira no PDF"', async () => {
+      await renderizarNoPainel(<EditorDeProduto />);
+      const pdf = within(screen.getByRole('region', { name: 'PDF' }));
+      expect(pdf.getByText('No PDF, cada produto tem uma página só dele. O que não couber continua na página seguinte.')).toBeInTheDocument();
+      expect(pdf.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByLabelText('Página inteira no PDF')).toBeNull();
     });
 
-    it('lista o que pode estourar a página', async () => {
+    it('lista o que pode fazer o produto ocupar 2 páginas', async () => {
       await renderizarNoPainel(<EditorDeProduto />);
       escrever('Nome', 'a'.repeat(100));
-      const aviso = screen.getByText('O nome tem 100 caracteres. Acima de 86, o PDF pode estourar a página.');
+      const aviso = screen.getByText('O nome tem 100 caracteres. Acima de 90, ele vai para a 3ª linha no PDF e o produto pode ocupar 2 páginas.');
       // Um item de uma lista de verdade (a `ul` sem `role`), dentro da região ao vivo.
       expect(aviso.tagName).toBe('LI');
       expect(aviso.closest('ul')).not.toHaveAttribute('role');

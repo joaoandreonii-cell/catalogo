@@ -73,7 +73,6 @@ function mesclar(mescla: Mescla, absorvidos: Produto[]): Produto {
       secundario: null,
       indisponiveis: [],
     },
-    pdfPaginaInteira: absorvidos.some((p) => p.pdfPaginaInteira),
     revisar: MARCADORES_REVISAR.filter((m) => m === 'ficha' || absorvidos.some((p) => p.revisar.includes(m))),
   };
 }

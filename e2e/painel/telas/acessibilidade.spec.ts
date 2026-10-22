@@ -6,7 +6,7 @@ import { entrarNoPainel, ipDeTeste } from './apoio-telas';
 test.use({ extraHTTPHeaders: ipDeTeste(31) });
 
 const COLEIRA = '/admin/produto?id=coleira-dupla-de-polipropileno';
-const NOME_LONGO = 'Coleira Dupla de Polipropileno com um Nome Comprido Demais para Caber na Meia Página do PDF';
+const NOME_LONGO = 'Coleira Dupla de Polipropileno com um Nome Comprido Demais para Caber em Duas Linhas do PDF';
 
 async function semViolacoes(page: Page) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -15,7 +15,7 @@ async function semViolacoes(page: Page) {
 test('o editor com avisos na tela: nome acima do limite do PDF, lembrete da grade, foto recusada e pontos de anatomia abertos', async ({ page }) => {
   await entrarNoPainel(page, COLEIRA);
   await page.getByLabel('Nome', { exact: true }).fill(NOME_LONGO);
-  await expect(page.getByText('acima de 86 o PDF pode estourar a página').first()).toBeVisible();
+  await expect(page.getByText('acima de 90 o produto pode ocupar 2 páginas no PDF').first()).toBeVisible();
   await page.getByLabel('Nome do eixo principal').fill('');
   await expect(page.getByText('Dê um nome ao eixo principal.')).toBeVisible();
   const fotos = page.getByRole('region', { name: 'Fotos' });

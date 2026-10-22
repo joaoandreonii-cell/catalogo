@@ -70,6 +70,10 @@ export const esquemaItemFicha = z.object({
 
 export const MARCADORES_REVISAR = ['cores', 'medidas', 'referencia', 'grade', 'ficha', 'fotos'] as const;
 
+/**
+ * Os arquivos gravados antes da fase 7c ainda têm `pdfPaginaInteira` (a opção "Página inteira no PDF" saiu: todo produto
+ * tem a sua página). O esquema descarta o campo ao ler, e o painel grava o produto sem ele na próxima publicação.
+ */
 export const esquemaProduto = z.object({
   id: esquemaId,
   nome: textoObrigatorio,
@@ -83,7 +87,6 @@ export const esquemaProduto = z.object({
   ficha: z.array(esquemaItemFicha),
   fotos: z.array(esquemaFoto).min(1, 'Cadastre pelo menos uma foto'),
   grade: esquemaGrade,
-  pdfPaginaInteira: z.boolean(),
   revisar: z.array(z.enum(MARCADORES_REVISAR)),
 });
 

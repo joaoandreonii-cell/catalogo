@@ -99,7 +99,6 @@ describe('planejarImportacao', () => {
       ref: '1656',
       revisar: ['referencia'],
       ativo: true,
-      pdfPaginaInteira: false,
     });
     expect(coleira.descricao).not.toMatch(/Tam\./);
   });

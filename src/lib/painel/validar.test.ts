@@ -19,6 +19,12 @@ describe('validarTrabalho', () => {
     expect(temErro([])).toBe(false);
   });
 
+  it('um produto do rascunho guardado antes da 7c, ainda com "pdfPaginaInteira", não tem problema', () => {
+    // O IndexedDB devolve o rascunho como foi gravado, sem passar pelo zod: o campo que saiu do esquema pode vir junto.
+    const antigo = { ...coleira, nome: 'Coleira Antiga', pdfPaginaInteira: true } as Produto;
+    expect(validarTrabalho(base, definirProduto(vazio, base, antigo))).toEqual([]);
+  });
+
   it('campo obrigatório vazio: o nome do produto, a mensagem com o campo e o link para ele', () => {
     expect(erros(editar({ nome: '' }))).toEqual([
       { nivel: 'erro', onde: 'coleira-teste', mensagem: 'Nome: Campo obrigatório', href: '/admin/produto?id=coleira-teste#campo-nome' },
@@ -153,10 +159,15 @@ describe('validarTrabalho', () => {
       expect(avisos(r).map((p) => p.mensagem)).toEqual(['Referência 1727 usada mais de uma vez: cinto-teste, coleira-teste']);
     });
 
-    it('o que pode estourar a página do PDF, com link para o campo', () => {
+    it('o que pode fazer o produto ocupar 2 páginas no PDF, com link para o campo', () => {
       const r = editar({ nome: 'a'.repeat(100) });
       expect(avisos(r)).toEqual([
-        { nivel: 'aviso', onde: 'a'.repeat(100), mensagem: 'O nome tem 100 caracteres. Acima de 86, o PDF pode estourar a página.', href: '/admin/produto?id=coleira-teste#campo-nome' },
+        {
+          nivel: 'aviso',
+          onde: 'a'.repeat(100),
+          mensagem: 'O nome tem 100 caracteres. Acima de 90, ele vai para a 3ª linha no PDF e o produto pode ocupar 2 páginas.',
+          href: '/admin/produto?id=coleira-teste#campo-nome',
+        },
       ]);
       expect(temErro(validarTrabalho(base, r))).toBe(false);
     });

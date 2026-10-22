@@ -2,7 +2,6 @@
 
 import { comItem, semItem, trocar } from '@/lib/painel/listas';
 import { LIMITES_PDF } from '@/lib/painel/limites-pdf';
-import { usaPaginaInteira } from '@/lib/pdf/paginacao';
 import { BotaoDeOrdem } from './BotaoDeOrdem';
 import { BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO, TITULO_DE_SECAO } from './classes';
 import { Contador } from './Contador';
@@ -12,7 +11,6 @@ import { useChavesEstaveis } from './useChavesEstaveis';
 /** Seção "Ficha técnica" (spec §9.3): pares rótulo/valor que se adicionam, removem e reordenam. */
 export function SecaoFicha({ produto, alterar }: PropsDaSecao) {
   const { chaves, aoAdicionar, aoRemover, aoMover, refDoRemover, refSeVazia } = useChavesEstaveis(produto.ficha.length);
-  const limiteDoValor = usaPaginaInteira(produto) ? LIMITES_PDF.valorDaFichaPaginaInteira : LIMITES_PDF.valorDaFicha;
 
   return (
     <section id="campo-ficha" aria-labelledby="titulo-ficha" className={CARTAO}>
@@ -45,7 +43,7 @@ export function SecaoFicha({ produto, alterar }: PropsDaSecao) {
                 aria-describedby={`ficha-contador-${chaves[i]}`}
                 className={CAMPO}
               />
-              <Contador id={`ficha-contador-${chaves[i]}`} atual={item.valor.length} limite={limiteDoValor} />
+              <Contador id={`ficha-contador-${chaves[i]}`} atual={item.valor.length} limite={LIMITES_PDF.valorDaFicha} />
             </div>
             <div className="flex gap-2 sm:mt-5">
               <BotaoDeOrdem

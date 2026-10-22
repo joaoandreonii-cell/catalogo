@@ -69,7 +69,6 @@ describe('mesclarProdutos', () => {
       ref: null,
       resumo: 'Cinto com cinta de polipropileno.',
       descricao: 'Cinto profissional.\n\nCuidados:\nLimpe com pano úmido;\nGuarde seco.',
-      pdfPaginaInteira: false,
     });
     expect(mesclado.grade).toEqual({
       principal: {

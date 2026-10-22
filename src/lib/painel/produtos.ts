@@ -31,7 +31,6 @@ export function novoProduto(conteudo: Conteudo, { nome, linha, categoria }: { no
     ficha: [],
     fotos: [],
     grade: { principal: null, secundario: null, indisponiveis: [] },
-    pdfPaginaInteira: false,
     revisar: [],
   };
 }

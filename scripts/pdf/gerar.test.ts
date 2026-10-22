@@ -3,9 +3,10 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { obterConteudo } from '../../src/lib/conteudo/carregar';
-import type { Conteudo } from '../../src/lib/conteudo/esquemas';
+import type { Conteudo, Grade, Produto } from '../../src/lib/conteudo/esquemas';
 import { conteudoExemplo, produtoExemplo } from '../../src/lib/conteudo/exemplo';
 import { criarDiretorioTemporario } from '../../src/lib/conteudo/teste-disco';
+import { LIMITES_PDF } from '../../src/lib/painel/limites-pdf';
 import { prepararRecursosPdf, type RecursosPdf } from './fotos-pdf';
 import { avisoDePaginas, avisoDeTamanho, gerarPdfs } from './gerar';
 import { lerPdf, type TextoPdf } from './ler-pdf';
@@ -187,6 +188,62 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(avisoDePaginas(completo)).toBe(
       'Aviso: catalogo-completo.pdf tem 9 páginas, mas o catálogo previa 8. Algum produto não coube na página dele (nome, ficha ou tabela longos) e continuou na seguinte.',
     );
+  });
+});
+
+describe('os limites do painel (spec da 7c, §4.3) valem no PDF', () => {
+  const tamanhos = (n: number, medida = '4 × 81 cm'): Grade => ({
+    principal: { nome: 'Tamanho', tipo: 'texto', valores: Array.from({ length: n }, (_, i) => ({ id: `n-${i + 1}`, rotulo: `Nº ${String(i + 1).padStart(2, '0')}`, medida, ref: String(1590 + i) })) },
+    secundario: null,
+    indisponiveis: [],
+  });
+  const itens = (n: number) => Array.from({ length: n }, (_, i) => ({ rotulo: `Item ${i + 1}`, valor: 'Valor curto' }));
+
+  /** A Linha Pet só com um produto comum, como os do catálogo: nome de 1 linha, resumo de 1 linha, 3 itens de ficha e sem cores. */
+  async function lerProdutoComum(sobrescrever: Partial<Produto>) {
+    const c = conteudoExemplo();
+    c.produtos = [
+      ...c.produtos.filter((p) => p.linha !== 'pet'),
+      produtoExemplo({
+        id: 'coleira-comum',
+        nome: 'Coleira de couro cromo sem destorcedor',
+        resumo: 'Coleira clássica em couro cromo, resistente à água, à sujeira e ao desgaste.',
+        ficha: [
+          { rotulo: 'Couro', valor: 'Cromo' },
+          { rotulo: 'Destorcedor', valor: 'Não' },
+          { rotulo: 'Resistência', valor: 'Água, sujeira e desgaste' },
+        ],
+        grade: tamanhos(6),
+        ...sobrescrever,
+      }),
+    ];
+    const { ler } = await gerarDeTeste(c);
+    const pet = await ler('linha-pet.pdf');
+    // Sem a capa, a abertura e a contracapa: as páginas do produto.
+    return { paginas: pet.paginas.length - 3, textos: pet.textos[2] };
+  }
+
+  it('no limite, o nome fica em 2 linhas, a medida numa linha da tabela e o valor da ficha em 3 linhas', async () => {
+    const frase = 'Coleira de couro natural atanado dupla com destorcedor fivela de metal argola soldada reforçada';
+    const nome = await lerProdutoComum({ nome: frase.slice(0, LIMITES_PDF.nome) });
+    expect(nome.textos.filter((t) => t.tamanho === 25)).toHaveLength(2);
+    const medidaNoLimite = '2,5 × 47,5 cm';
+    expect(medidaNoLimite).toHaveLength(LIMITES_PDF.medida);
+    const medida = await lerProdutoComum({ grade: tamanhos(6, medidaNoLimite) });
+    expect(medida.textos.filter((t) => t.texto === medidaNoLimite)).toHaveLength(6); // as 6 linhas, sem quebrar
+    const texto = 'Couro atanado natural curtido em tanino, sem tingimento, costurado com linha sintética resistente à umidade';
+    const ficha = await lerProdutoComum({ ficha: [{ rotulo: 'Material', valor: texto.slice(0, LIMITES_PDF.valorDaFicha) }] });
+    expect(ficha.textos.filter((t) => t.tamanho === 16 && texto.includes(t.texto.trim()))).toHaveLength(3);
+  });
+
+  it(`até ${LIMITES_PDF.valoresNumaPagina} tamanhos o produto comum cabe numa página; com um a mais, ocupa 2`, async () => {
+    expect((await lerProdutoComum({ grade: tamanhos(LIMITES_PDF.valoresNumaPagina) })).paginas).toBe(1);
+    expect((await lerProdutoComum({ grade: tamanhos(LIMITES_PDF.valoresNumaPagina + 1) })).paginas).toBe(2);
+  });
+
+  it(`com 13 tamanhos, até ${LIMITES_PDF.itensDaFicha} itens de ficha cabem ao lado da foto; com um a mais, o produto ocupa 2 páginas`, async () => {
+    expect((await lerProdutoComum({ grade: tamanhos(13), ficha: itens(LIMITES_PDF.itensDaFicha) })).paginas).toBe(1);
+    expect((await lerProdutoComum({ grade: tamanhos(13), ficha: itens(LIMITES_PDF.itensDaFicha + 1) })).paginas).toBe(2);
   });
 });
 

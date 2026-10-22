@@ -1,8 +1,7 @@
 'use client';
 
 import { MARCADORES_REVISAR, type MarcadorRevisar } from '@/lib/conteudo/esquemas';
-import { AJUDA_PAGINA_INTEIRA, avisosDePdf } from '@/lib/painel/limites-pdf';
-import { usaPaginaInteira } from '@/lib/pdf/paginacao';
+import { avisosDePdf } from '@/lib/painel/limites-pdf';
 import { AVISO, CARTAO, TITULO_DE_SECAO } from './classes';
 import type { PropsDaSecao } from './SecaoBasico';
 
@@ -15,30 +14,15 @@ const ROTULO_DO_MARCADOR: Record<MarcadorRevisar, string> = {
   fotos: 'Fotos',
 };
 
-/** Seção "PDF" (spec §9.3): "Página inteira no PDF", com o que o PDF aguenta deste produto. */
-export function SecaoPdf({ produto, alterar }: PropsDaSecao) {
+/** Seção "PDF" (spec da 7c, §4.3): cada produto tem a sua página no PDF; aqui ficam os avisos do que pode não caber nela. */
+export function SecaoPdf({ produto }: PropsDaSecao) {
   const avisos = avisosDePdf(produto);
-  const inteira = usaPaginaInteira(produto);
   return (
-    <section id="campo-pdfPaginaInteira" aria-labelledby="titulo-pdf" className={CARTAO}>
+    <section id="secao-pdf" aria-labelledby="titulo-pdf" className={CARTAO}>
       <h2 id="titulo-pdf" className={TITULO_DE_SECAO}>
         PDF
       </h2>
-      <label htmlFor="campo-pagina-inteira" className="mt-3 flex min-h-11 items-start gap-3 text-sm">
-        <input
-          id="campo-pagina-inteira"
-          type="checkbox"
-          checked={produto.pdfPaginaInteira}
-          onChange={(e) => alterar((p) => ({ ...p, pdfPaginaInteira: e.target.checked }))}
-          aria-describedby="ajuda-pagina-inteira"
-          className="mt-0.5 size-5 shrink-0 accent-marinho"
-        />
-        <strong>Página inteira no PDF</strong>
-      </label>
-      <p id="ajuda-pagina-inteira" className="text-sm text-cinza">
-        {AJUDA_PAGINA_INTEIRA}
-      </p>
-      <p className="mt-2 font-mono text-xs uppercase text-marinho">{inteira ? 'Neste produto, o PDF usa a página inteira.' : 'Neste produto, o PDF usa meia página.'}</p>
+      <p className="mt-1 text-sm text-cinza">No PDF, cada produto tem uma página só dele. O que não couber continua na página seguinte.</p>
       {avisos.length > 0 && (
         // A região ao vivo fica em volta da lista: com o `role` na própria `ul`, ela deixa de ser lista e os itens ficam soltos.
         <div role="status" className={`${AVISO} mt-3`}>

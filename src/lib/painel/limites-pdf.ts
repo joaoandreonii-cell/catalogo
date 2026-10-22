@@ -1,78 +1,72 @@
 import type { Produto } from '../conteudo/esquemas';
-import { LIMITE_FICHA_MEIA_PAGINA, LIMITE_VALORES_MEIA_PAGINA, usaPaginaInteira } from '../pdf/paginacao';
 import { LIMITE_VALORES_PDF } from '../pdf/produto';
 
 /**
- * O que cabe numa página do PDF (spec §11), medido com o gerador de verdade na fase 5a. O build só AVISA quando uma
- * página transborda, e o painel faz o mesmo: contadores com aviso, nunca bloqueio. Os limites não são independentes
- * (é a soma das alturas que estoura), então cada número vale com o resto do produto no pior caso.
+ * O que cabe na página de um produto no PDF (spec da 7c, §4.3), medido com o gerador de verdade num produto comum
+ * (foto, 3 itens de ficha, nome de 1 ou 2 linhas). O PDF não quebra quando passa: o produto continua na página
+ * seguinte. Por isso o painel só avisa, com contadores e avisos, e nunca bloqueia.
  */
 export const LIMITES_PDF = {
-  /** O nome do produto, em 2 linhas da meia página (53 com um nome só de letras largas, como W e M). */
-  nome: 86,
-  /** A medida de um valor do eixo principal, na meia página. */
-  medida: 18,
-  /** A medida, na página inteira com muitos valores. */
-  medidaComMuitosValores: 15,
-  /** O valor de um item da ficha técnica, na meia página com 6 itens. */
-  valorDaFicha: 59,
-  /** O valor de um item da ficha técnica, na página inteira. */
-  valorDaFichaPaginaInteira: 128,
-  /** A tabela do PDF mostra até 60 valores. */
+  /** O nome em até 2 linhas (25 pt); acima disso, vai para a 3ª. */
+  nome: 90,
+  /** A medida numa linha da tabela, com a coluna Ref. */
+  medida: 13,
+  /** O valor de um item da ficha em até 3 linhas, na coluna ao lado da foto. */
+  valorDaFicha: 88,
+  /** Itens de ficha ao lado da foto, com uma tabela de 13 tamanhos embaixo. */
+  itensDaFicha: 7,
+  /** Valores do eixo principal que cabem na tabela da página. */
+  valoresNumaPagina: 18,
+  /** A tabela mostra até 60 valores; o resto fica para o catálogo online. */
   valores: LIMITE_VALORES_PDF,
 } as const;
 
-export const AJUDA_PAGINA_INTEIRA = `O produto já vai para a página inteira do PDF com mais de ${LIMITE_VALORES_MEIA_PAGINA} valores no eixo principal ou mais de ${LIMITE_FICHA_MEIA_PAGINA} itens de ficha técnica.`;
-
-/** Quantos itens de ficha cabem na página inteira, conforme o tamanho da tabela da grade. */
-export function maximoDeItensDeFicha(valores: number): number {
-  if (valores <= 14) return 20;
-  if (valores <= 30) return 15;
-  if (valores <= 40) return 12;
-  return 6;
-}
-
 export type AvisoDePdf = { campo: 'nome' | 'ficha' | 'grade'; mensagem: string };
 
-/** O que o produto tem a mais para o PDF. Só avisa: quem decide se publica assim é a pessoa. */
+/** O que o produto tem a mais para a página dele no PDF. Só avisa: quem decide se publica assim é a pessoa. */
 export function avisosDePdf(produto: Produto): AvisoDePdf[] {
   const avisos: AvisoDePdf[] = [];
   const valores = produto.grade.principal?.valores ?? [];
-  const inteira = usaPaginaInteira(produto);
 
   if (produto.nome.length > LIMITES_PDF.nome) {
-    avisos.push({ campo: 'nome', mensagem: `O nome tem ${produto.nome.length} caracteres. Acima de ${LIMITES_PDF.nome}, o PDF pode estourar a página.` });
-  }
-
-  const limiteDaMedida = inteira && valores.length > 40 ? LIMITES_PDF.medidaComMuitosValores : LIMITES_PDF.medida;
-  const medidaLonga = valores.filter((v) => (v.medida ?? '').length > limiteDaMedida);
-  if (medidaLonga.length > 0) {
     avisos.push({
-      campo: 'grade',
-      mensagem: `A medida "${medidaLonga[0].medida}" tem ${medidaLonga[0].medida?.length} caracteres${medidaLonga.length > 1 ? ` (e mais ${medidaLonga.length - 1} valores com medida longa)` : ''}. Acima de ${limiteDaMedida}, a tabela do PDF pode estourar a página.`,
+      campo: 'nome',
+      mensagem: `O nome tem ${produto.nome.length} caracteres. Acima de ${LIMITES_PDF.nome}, ele vai para a 3ª linha no PDF e o produto pode ocupar 2 páginas.`,
     });
   }
 
-  if (inteira && valores.length > LIMITES_PDF.valores) {
+  const medidaLonga = valores.filter((v) => (v.medida ?? '').length > LIMITES_PDF.medida);
+  if (medidaLonga.length > 0) {
+    avisos.push({
+      campo: 'grade',
+      mensagem: `A medida "${medidaLonga[0].medida}" tem ${medidaLonga[0].medida?.length} caracteres${medidaLonga.length > 1 ? ` (e mais ${medidaLonga.length - 1} valores com medida longa)` : ''}. Acima de ${LIMITES_PDF.medida}, ela quebra a linha na tabela do PDF.`,
+    });
+  }
+
+  if (valores.length > LIMITES_PDF.valores) {
     avisos.push({
       campo: 'grade',
       mensagem: `São ${valores.length} valores no eixo principal. O PDF mostra os ${LIMITES_PDF.valores} primeiros e avisa "+ ${valores.length - LIMITES_PDF.valores} valores no catálogo online".`,
     });
-  }
-
-  const limiteDaFicha = inteira ? LIMITES_PDF.valorDaFichaPaginaInteira : LIMITES_PDF.valorDaFicha;
-  const fichaLonga = produto.ficha.filter((item) => item.valor.length > limiteDaFicha);
-  if (fichaLonga.length > 0) {
+  } else if (valores.length > LIMITES_PDF.valoresNumaPagina) {
     avisos.push({
-      campo: 'ficha',
-      mensagem: `O valor de "${fichaLonga[0].rotulo}" tem ${fichaLonga[0].valor.length} caracteres${fichaLonga.length > 1 ? ` (e mais ${fichaLonga.length - 1} itens longos)` : ''}. Acima de ${limiteDaFicha}, o PDF pode estourar a página.`,
+      campo: 'grade',
+      mensagem: `São ${valores.length} valores no eixo principal. Acima de ${LIMITES_PDF.valoresNumaPagina}, a tabela não cabe na página do PDF e o produto ocupa 2 páginas.`,
     });
   }
 
-  if (inteira && produto.ficha.length > maximoDeItensDeFicha(valores.length)) {
+  const fichaLonga = produto.ficha.filter((item) => item.valor.length > LIMITES_PDF.valorDaFicha);
+  if (fichaLonga.length > 0) {
     avisos.push({
       campo: 'ficha',
-      mensagem: `Com ${valores.length} valores na grade, cabem até ${maximoDeItensDeFicha(valores.length)} itens de ficha técnica no PDF (são ${produto.ficha.length}).`,
+      mensagem: `O valor de "${fichaLonga[0].rotulo}" tem ${fichaLonga[0].valor.length} caracteres${fichaLonga.length > 1 ? ` (e mais ${fichaLonga.length - 1} itens longos)` : ''}. Acima de ${LIMITES_PDF.valorDaFicha}, ele passa de 3 linhas na ficha do PDF e o produto pode ocupar 2 páginas.`,
+    });
+  }
+
+  if (produto.ficha.length > LIMITES_PDF.itensDaFicha) {
+    avisos.push({
+      campo: 'ficha',
+      mensagem: `São ${produto.ficha.length} itens de ficha técnica. Acima de ${LIMITES_PDF.itensDaFicha}, a ficha fica mais alta que a foto e o produto pode ocupar 2 páginas no PDF.`,
     });
   }
   return avisos;

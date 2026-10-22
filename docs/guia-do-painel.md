@@ -38,7 +38,7 @@ Na descrição, deixe uma linha em branco entre os parágrafos e use os botões 
 
 ![A seção Básico do editor, com nome, linha, categoria, REF, resumo e descrição](guia-do-painel/04-dados-basicos.png)
 
-Os contadores ao lado dos campos ("15/86") avisam quando um texto pode não caber na página do PDF. É só um aviso: dá para publicar mesmo assim.
+No PDF, cada produto tem uma página só dele. Os contadores ao lado dos campos ("15/90") avisam quando um texto pode fazer o produto ocupar 2 páginas, e a seção **PDF**, no fim do produto, lista os avisos. É só um aviso: dá para publicar mesmo assim, e o que não couber continua na página seguinte do PDF.
 
 ## 4. Fotos
 

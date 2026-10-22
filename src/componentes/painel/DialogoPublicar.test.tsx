@@ -65,7 +65,7 @@ describe('DialogoPublicar', () => {
     expect(aoFechar).toHaveBeenCalled();
   });
 
-  it('um aviso (PDF pode estourar) aparece, mas não impede', async () => {
+  it('um aviso (o produto pode ocupar 2 páginas no PDF) aparece, mas não impede', async () => {
     await abrir({
       editar: (central) => {
         const coleira = central.obter().base!.conteudo.produtos.find((p) => p.id === 'coleira-teste')!;

@@ -26,7 +26,7 @@ describe('idParaProduto e novoProduto', () => {
   it('um produto novo vem vazio, ativo, no fim da categoria (de 10 em 10) e só falta o que o editor pede', () => {
     const c = conteudoComColeiras();
     const p = novoProduto(c, { nome: '  Guia Nova ', linha: 'pet', categoria: 'coleiras' });
-    expect(p).toMatchObject({ id: 'guia-nova', nome: 'Guia Nova', linha: 'pet', categoria: 'coleiras', ordem: 40, ativo: true, ref: null, resumo: '', descricao: '', ficha: [], fotos: [], pdfPaginaInteira: false, revisar: [] });
+    expect(p).toMatchObject({ id: 'guia-nova', nome: 'Guia Nova', linha: 'pet', categoria: 'coleiras', ordem: 40, ativo: true, ref: null, resumo: '', descricao: '', ficha: [], fotos: [], revisar: [] });
     expect(p.grade).toEqual({ principal: null, secundario: null, indisponiveis: [] });
     const erros = esquemaProduto.safeParse(p);
     expect(erros.success).toBe(false);

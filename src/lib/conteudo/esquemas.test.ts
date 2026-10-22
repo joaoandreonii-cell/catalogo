@@ -26,6 +26,14 @@ describe('esquemaProduto', () => {
     expect(r.success).toBe(false);
     expect(r.error?.issues[0].message).toBe('Cadastre pelo menos uma foto');
   });
+
+  it('um arquivo de antes da 7c, com "pdfPaginaInteira", continua valendo e o campo some ao ler', () => {
+    for (const pdfPaginaInteira of [false, true]) {
+      const r = esquemaProduto.safeParse({ ...produtoExemplo(), pdfPaginaInteira });
+      expect(r.success).toBe(true);
+      expect(r.data).not.toHaveProperty('pdfPaginaInteira');
+    }
+  });
 });
 
 describe('esquemaFoto', () => {

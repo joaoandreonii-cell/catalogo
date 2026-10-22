@@ -23,7 +23,6 @@ const ROTULO_CAMPO: Record<string, string> = {
   ficha: 'Ficha técnica',
   fotos: 'Fotos',
   grade: 'Grade',
-  pdfPaginaInteira: 'Página inteira no PDF',
   revisar: 'Revisão',
   principal: 'eixo principal',
   secundario: 'eixo secundário',
@@ -139,7 +138,7 @@ function problemasDeLimiteDaApi(itens: ItemAlterado[], r: Rascunho, c: Conteudo)
  * Tudo o que impede (erro) ou merece atenção (aviso) no que o rascunho vai publicar: os esquemas e as regras do spec §6.4,
  * as mesmas do build, e os limites da API. A API só confere a forma do pedido, então esta é a defesa contra um conteúdo
  * que o build recusaria (e deixaria o site sem atualizar). Os avisos só cobrem o que o rascunho mexeu, para não repetir
- * o que já está publicado: "a revisar", referências repetidas e o que pode estourar a página do PDF.
+ * o que já está publicado: "a revisar", referências repetidas e o que pode fazer o produto ocupar 2 páginas no PDF.
  */
 export function validarTrabalho(base: Base, r: Rascunho): ProblemaDoPainel[] {
   const c = conteudoDeTrabalho(base, r);
