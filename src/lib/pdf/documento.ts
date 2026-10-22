@@ -113,7 +113,7 @@ export function montarDocumento(c: Conteudo, arquivoPdf: ArquivoPdf, { geradoEm,
       },
     });
     for (const produto of produtos) {
-      paginas.push({ tipo: 'produto', numero: paginas.length + 1, linha: linha.nome, produto: produtoPdf(produto, c) });
+      paginas.push({ tipo: 'produto', numero: paginas.length + 1, linha: linha.nome, produto: produtoPdf(produto, c, env) });
     }
   });
   paginas.push({ tipo: 'contracapa', numero: paginas.length + 1 });

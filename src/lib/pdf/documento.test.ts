@@ -70,7 +70,12 @@ describe('montarDocumento', () => {
         foto: { arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste' },
       },
     });
-    expect(paginaCinto).toMatchObject({ tipo: 'produto', numero: 3, linha: 'Linha Profissional', produto: { id: 'cinto-teste', categoria: 'Cintos para Carpinteiro' } });
+    expect(paginaCinto).toMatchObject({
+      tipo: 'produto',
+      numero: 3,
+      linha: 'Linha Profissional',
+      produto: { id: 'cinto-teste', categoria: 'Cintos para Carpinteiro', url: 'https://catalogo-3yn.pages.dev/p/cinto-teste' },
+    });
   });
 
   it('capa do completo: o destaque, o primeiro de cada linha e depois os seguintes, sem repetir', () => {

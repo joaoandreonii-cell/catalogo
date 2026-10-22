@@ -88,7 +88,14 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(coleira).toMatch(/^LINHA PET · COLEIRAS 06 REFS\. 1593 · 1594 · 1595 COLEIRA TESTE/);
     expect(coleira).toContain('FICHA TÉCNICA MATERIAL Couro DESTORCEDOR Sim COR Natural');
     expect(coleira).toContain('COR Preto Azul Sortidas TAMANHO REF. MEDIDA Nº 02 1593 1,5 × 33 cm Nº 03 1594 1,5 × 36 cm Nº 04 1595 2 × 40 cm');
-    expect(coleira).toContain('Não disponível: Nº 02 Azul');
+    expect(coleira).toContain('Não disponível: Nº 02 Azul Ver no catálogo online e fazer o pedido →');
+    // O botão de cada página de produto abre o produto no site, onde se monta o pedido.
+    expect(completo.links.slice(2, 6)).toEqual([
+      ['https://catalogo-3yn.pages.dev/p/cinto-teste'],
+      ['https://catalogo-3yn.pages.dev/p/bainha-teste'],
+      [],
+      ['https://catalogo-3yn.pages.dev/p/coleira-teste'],
+    ]);
     expect(contracapa).toContain('COMO FAZER SEU PEDIDO');
     expect(contracapa).toContain('CATÁLOGO ONLINE catalogo-3yn.pages.dev WHATSAPP (49) 3555-2636 ENDEREÇO Rua Fortunato Melotto');
     expect(contracapa).not.toContain('INSTAGRAM');
@@ -155,12 +162,14 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     const { gerados, ler } = await gerarDeTeste(conteudoComCintoLongo());
     const completo = gerados.find((p) => p.arquivo === 'catalogo-completo.pdf')!;
     expect([completo.paginas, completo.paginasNoArquivo]).toEqual([8, 9]);
-    const { paginas } = await ler('catalogo-completo.pdf');
+    const { paginas, links } = await ler('catalogo-completo.pdf');
     expect(paginas[3]).toMatch(/^LINHA PROFISSIONAL · CINTOS PARA CARPINTEIRO 04 REFS\. 2000–2039 CINTO LONGO/);
     // A tabela continua na página seguinte, abaixo da faixa repetida e sem partir uma linha ao meio.
     expect(paginas[4]).toMatch(/^LINHA PROFISSIONAL · CINTOS PARA CARPINTEIRO 05 Nº \d\d 20\d\d \d\d cm /);
     expect(paginas[4]).toContain('Nº 40 2039 69 cm');
     expect(paginas[4]).toContain(RODAPE);
+    // O botão de pedido fica no fim do produto, na página em que ele termina.
+    expect([links[3], links[4]]).toEqual([[], ['https://catalogo-3yn.pages.dev/p/cinto-longo']]);
     // As páginas depois dele têm o número de verdade.
     expect(paginas[5]).toMatch(/^LINHA PROFISSIONAL · BAINHAS PARA FACÃO 06 /);
     expect(paginas[6]).toContain(`LINHA PET Abertura pet. ${RODAPE} 07`);

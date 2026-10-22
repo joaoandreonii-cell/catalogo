@@ -89,5 +89,20 @@ export const e = StyleSheet.create({
 
   nota: { fontFamily: FONTE_MONO, fontSize: T.rotulo, color: C.cinza, marginTop: mm(1.5) },
 
+  // O botão de pedido fica no pé do conteúdo, logo acima do rodapé.
+  pedido: { marginTop: 'auto', paddingTop: mm(5), textDecoration: 'none' },
+  pedidoBotao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: C.amarelo,
+    borderWidth: 1.5,
+    borderColor: C.marinho,
+    paddingVertical: mm(2.2),
+    paddingHorizontal: mm(4),
+  },
+  pedidoTexto: { fontFamily: FONTE_TEXTO, fontWeight: 600, fontSize: T.dado, color: C.marinho },
+  pedidoSeta: { fontFamily: FONTE_MONO, fontWeight: 600, fontSize: T.dado + 2, color: C.marinho },
+
   tituloGrande: { fontFamily: FONTE_TITULO, fontWeight: 800, textTransform: 'uppercase', lineHeight: 0.86 },
 });

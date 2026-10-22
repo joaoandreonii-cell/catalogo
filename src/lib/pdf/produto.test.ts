@@ -4,6 +4,7 @@ import type { Grade } from '../conteudo/esquemas';
 import { NOTA_CONSULTE_COMBINACOES, produtoPdf } from './produto';
 
 const c = conteudoExemplo();
+const ENV = { SITE_URL: 'https://catalogo-3yn.pages.dev' };
 
 function gradeComTamanhos(n: number, comRef = true): Grade {
   return {
@@ -23,8 +24,8 @@ function gradeComTamanhos(n: number, comRef = true): Grade {
 }
 
 describe('produtoPdf (uma página por produto, spec da 7c §4.2)', () => {
-  it('sem grade: REF geral, categoria, resumo, ficha e só a capa', () => {
-    const cinto = produtoPdf(c.produtos[0], c);
+  it('sem grade: REF geral, categoria, resumo, ficha, só a capa e o endereço do produto no site', () => {
+    const cinto = produtoPdf(c.produtos[0], c, ENV);
     expect(cinto).toEqual({
       id: 'cinto-teste',
       nome: 'Cinto Teste',
@@ -34,6 +35,7 @@ describe('produtoPdf (uma página por produto, spec da 7c §4.2)', () => {
       ficha: c.produtos[0].ficha,
       fotos: [{ arquivo: 'cinto-teste-11111111.jpg', alt: 'Cinto de teste', legenda: null }],
       grade: { medidas: null, valores: null, secundario: null, indisponiveis: null },
+      url: 'https://catalogo-3yn.pages.dev/p/cinto-teste',
     });
   });
 

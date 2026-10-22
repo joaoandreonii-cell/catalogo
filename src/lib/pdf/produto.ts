@@ -6,6 +6,7 @@ import { faixaReferencias } from '../grade/resumo';
 import { ID_SORTIDAS } from '../grade/sortidas';
 import { variantesDasFotos, type VarianteDaFoto } from '../grade/variantes';
 import { visaoDaGrade, type EixoVisao } from '../grade/visao';
+import { urlAbsoluta } from '../site/url';
 
 /** Spec da 7c, §4.2: até 5 linhas, a tabela fica num bloco só; acima disso, em 2 blocos lado a lado. */
 export const LINHAS_DE_UM_BLOCO = 5;
@@ -44,6 +45,8 @@ export type ProdutoPdf = {
   /** A foto de capa ou, com 2 variantes fotografadas ou mais, a primeira foto de cada uma (até 3), com a legenda. */
   fotos: FotoProdutoPdf[];
   grade: GradePdf;
+  /** A página do produto no site, onde se monta o pedido: o botão "Ver no catálogo online e fazer o pedido". */
+  url: string;
 };
 
 function emBlocos<T>(itens: T[], porBloco: number): T[][] {
@@ -96,7 +99,7 @@ function notaIndisponiveis(produto: Produto, c: Conteudo): string | null {
 }
 
 /** O que o PDF mostra de um produto, numa página só dele (spec da 7c, §4.2). */
-export function produtoPdf(produto: Produto, c: Conteudo): ProdutoPdf {
+export function produtoPdf(produto: Produto, c: Conteudo, env?: Record<string, string | undefined>): ProdutoPdf {
   const visao = visaoDaGrade(produto, c.cores);
   const fotos = fotosPdf(produto, c);
   // Quando cada valor do eixo principal já está numa legenda (as cintas dos cintos), a tabela e a lista de valores somem.
@@ -118,5 +121,6 @@ export function produtoPdf(produto: Produto, c: Conteudo): ProdutoPdf {
       secundario: eixoPdf(visao.secundario),
       indisponiveis: notaIndisponiveis(produto, c),
     },
+    url: urlAbsoluta(`/p/${produto.id}`, env),
   };
 }

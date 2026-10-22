@@ -1,4 +1,4 @@
-import { Image, Text, View } from '@react-pdf/renderer';
+import { Image, Link, Text, View } from '@react-pdf/renderer';
 import type { ItemFicha } from '../../src/lib/conteudo/esquemas';
 import type { DocumentoPdf, PaginaPdf } from '../../src/lib/pdf/documento';
 import { LINHAS_DE_UM_BLOCO, type EixoPdf, type FotoProdutoPdf, type GradePdf, type ProdutoPdf, type TabelaMedidasPdf } from '../../src/lib/pdf/produto';
@@ -218,15 +218,28 @@ function ComVariantes({ produto, recursos }: { produto: ProdutoPdf; recursos: Re
   );
 }
 
+/** O botão amarelo que abre a página do produto no site, onde se monta o pedido (no celular, é só tocar). */
+function LinkPedido({ url }: { url: string }) {
+  return (
+    <Link src={url} style={e.pedido}>
+      <View wrap={false} style={e.pedidoBotao}>
+        <Text style={e.pedidoTexto}>Ver no catálogo online e fazer o pedido</Text>
+        <Text style={e.pedidoSeta}>→</Text>
+      </View>
+    </Link>
+  );
+}
+
 type Props = { pagina: Extract<PaginaPdf, { tipo: 'produto' }>; doc: DocumentoPdf; recursos: RecursosPdf };
 
-/** A página de um produto (spec da 7c, §4.2): a faixa azul, a REF, o nome, o resumo, as fotos, a ficha, as cores e a tabela. */
+/** A página de um produto (spec da 7c, §4.2): a faixa azul, a REF, o nome, o resumo, as fotos, a ficha, as cores, a tabela e o botão de pedido. */
 export function PaginaProduto({ pagina, doc, recursos }: Props) {
   const { produto } = pagina;
   return (
     <Folha faixa={`${pagina.linha} · ${produto.categoria}`} rodape={{ texto: doc.rodape, numerada: false }}>
       <Cabeca produto={produto} />
       {produto.fotos.length > 1 ? <ComVariantes produto={produto} recursos={recursos} /> : <UmaFoto produto={produto} recursos={recursos} />}
+      <LinkPedido url={produto.url} />
     </Folha>
   );
 }
