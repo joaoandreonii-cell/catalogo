@@ -85,7 +85,8 @@ export const e = StyleSheet.create({
   amostraNome: { fontSize: T.dado - 1 },
   valorChip: { borderWidth: 1, borderColor: C.marinho, paddingVertical: mm(1), paddingHorizontal: mm(2), marginRight: mm(2), marginBottom: mm(2) },
 
-  legenda: { backgroundColor: C.marinho, paddingVertical: mm(1.6), paddingHorizontal: mm(2.2) },
+  // flexGrow: a linha das fotos estica as três até a mais alta, e a legenda ocupa o que sobra (o nome em 1 ou 2 linhas).
+  legenda: { flexGrow: 1, backgroundColor: C.marinho, paddingVertical: mm(1.6), paddingHorizontal: mm(2.2) },
   legendaNome: { fontSize: T.dado - 1, fontWeight: 600, lineHeight: 1.2, color: C.papel },
   legendaRef: { fontFamily: FONTE_MONO, fontWeight: 600, fontSize: T.dado - 1, color: C.amarelo, marginTop: mm(0.6) },
 

@@ -7,6 +7,7 @@ import type { Conteudo, Grade, Produto } from '../../src/lib/conteudo/esquemas';
 import { conteudoExemplo, produtoExemplo } from '../../src/lib/conteudo/exemplo';
 import { criarDiretorioTemporario } from '../../src/lib/conteudo/teste-disco';
 import { LIMITES_PDF } from '../../src/lib/painel/limites-pdf';
+import { mm } from './estilos';
 import { prepararRecursosPdf, type RecursosPdf } from './fotos-pdf';
 import { avisoDePaginas, avisoDeTamanho, gerarPdfs } from './gerar';
 import { lerPdf, type TextoPdf } from './ler-pdf';
@@ -188,6 +189,87 @@ describe('gerarPdfs com o conteúdo de exemplo', () => {
     expect(avisoDePaginas(completo)).toBe(
       'Aviso: catalogo-completo.pdf tem 9 páginas, mas o catálogo previa 8. Algum produto não coube na página dele (nome, ficha ou tabela longos) e continuou na seguinte.',
     );
+  });
+});
+
+describe('o acabamento do desenho em produtos mais cheios', () => {
+  it('as legendas azuis das fotos das variantes têm a mesma altura, com o nome em 1 ou 2 linhas', async () => {
+    const c = conteudoExemplo();
+    const cintas = [
+      { id: 'fivela', rotulo: 'Polipropileno com fivela', ref: '894' },
+      { id: 'couro', rotulo: 'Couro', ref: '1548' },
+      { id: 'pinhao', rotulo: 'Polipropileno com fecho, cor pinhão', ref: '1549' },
+    ];
+    c.produtos.push(
+      produtoExemplo({
+        id: 'cinto-tres-cintas',
+        nome: 'Cinto de três cintas',
+        linha: 'profissional',
+        categoria: 'cintos-carpinteiro',
+        ordem: 20,
+        ref: null,
+        fotos: cintas.map((cinta, i) => ({ arquivo: `cinto-tres-${String(i).repeat(8)}.jpg`, alt: `Cinta ${i + 1}`, pontos: [], variante: cinta.id })),
+        grade: { principal: { nome: 'Cinta', tipo: 'texto', valores: cintas }, secundario: null, indisponiveis: [] },
+      }),
+    );
+    const { ler } = await gerarDeTeste(c);
+    const { paginas, preenchimentos } = await ler('linha-profissional.pdf');
+    const pagina = paginas.findIndex((p) => p.includes('CINTO DE TRÊS CINTAS'));
+    // A faixa azul tem a largura da página; as legendas, a de uma foto.
+    const legendas = preenchimentos[pagina].filter((forma) => forma.cor === '#133163' && forma.largura < 300);
+    expect(legendas).toHaveLength(3);
+    expect(new Set(legendas.map((legenda) => legenda.altura)).size).toBe(1);
+  });
+
+  it('nenhuma amostra de cor é cortada ao meio quando a lista continua na página seguinte', async () => {
+    const hexes = Array.from({ length: 40 }, (_, i) => `#${(0x203040 + i * 0x010203).toString(16)}`);
+    // Mais ou menos itens de ficha deslocam a lista de cores para cima ou para baixo, e a quebra da página cai em pontos diferentes dela.
+    for (const itensDeFicha of [2, 3, 4]) {
+      const c = conteudoExemplo();
+      c.cores.push(...hexes.map((hex, i) => ({ id: `cor-${i}`, nome: `Cor número ${i + 1}`, hex })));
+      c.produtos = [
+        ...c.produtos.filter((p) => p.linha !== 'pet'),
+        produtoExemplo({
+          id: 'coleira-muitas-cores',
+          nome: 'Coleira de muitas cores',
+          ficha: Array.from({ length: itensDeFicha }, (_, i) => ({ rotulo: `Item ${i + 1}`, valor: 'Valor curto' })),
+          grade: {
+            principal: { nome: 'Tamanho', tipo: 'texto', valores: [{ id: 'p', rotulo: 'P' }] },
+            secundario: { nome: 'Cor', tipo: 'cor', valores: hexes.map((_, i) => ({ id: `cor-${i}` })) },
+            indisponiveis: [],
+          },
+        }),
+      ];
+      const { gerados, ler } = await gerarDeTeste(c);
+      expect(gerados.find((p) => p.arquivo === 'linha-pet.pdf')!.paginasNoArquivo, `${itensDeFicha} itens: o produto continua na página seguinte`).toBeGreaterThan(4);
+      const { preenchimentos } = await ler('linha-pet.pdf');
+      // As 4 primeiras cores também listram a amostra das Sortidas: ficam de fora, para cada cor ter um só preenchimento.
+      for (const hex of hexes.slice(4)) {
+        const amostras = preenchimentos.flat().filter((forma) => forma.cor === hex);
+        expect(amostras, `${itensDeFicha} itens: ${hex}`).toHaveLength(1);
+        expect(amostras[0].altura).toBeCloseTo(mm(5.5), 0);
+      }
+    }
+  });
+
+  it('nenhuma caixinha de valor é cortada ao meio quando a lista continua na página seguinte', async () => {
+    const c = conteudoExemplo();
+    c.produtos = [
+      ...c.produtos.filter((p) => p.linha !== 'pet'),
+      produtoExemplo({
+        id: 'coleira-muitos-modelos',
+        nome: 'Coleira de muitos modelos',
+        grade: { principal: { nome: 'Modelo', tipo: 'texto', valores: Array.from({ length: 150 }, (_, i) => ({ id: `m-${i}`, rotulo: `Modelo ${i + 1}` })) }, secundario: null, indisponiveis: [] },
+      }),
+    ];
+    const { gerados, ler } = await gerarDeTeste(c);
+    expect(gerados.find((p) => p.arquivo === 'linha-pet.pdf')!.paginasNoArquivo).toBeGreaterThan(4);
+    const { contornos } = await ler('linha-pet.pdf');
+    // Cada caixinha tem um lado esquerdo e um direito com a altura inteira dela; um lado mais baixo é uma caixinha cortada.
+    // (O botão de pedido também tem lados azuis, mais altos que uma caixinha.)
+    const lados = contornos.flat().filter((forma) => forma.cor === '#133163' && forma.largura === 0 && forma.altura < 30);
+    expect(lados).toHaveLength(2 * 150);
+    expect(Math.min(...lados.map((lado) => lado.altura))).toBeCloseTo(Math.max(...lados.map((lado) => lado.altura)), 0);
   });
 });
 

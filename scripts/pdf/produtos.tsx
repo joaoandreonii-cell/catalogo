@@ -69,13 +69,13 @@ function Cores({ eixo }: { eixo: EixoPdf }) {
       <Text style={e.tituloSecao}>{eixo.nome}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: mm(1) }}>
         {eixo.valores.map((v, i) => (
-          <View key={i} style={e.amostraLinha}>
+          <View key={i} wrap={false} style={e.amostraLinha}>
             <View style={[e.amostra, { backgroundColor: v.hex ?? C.fundoFoto }]} />
             <Text style={e.amostraNome}>{v.rotulo}</Text>
           </View>
         ))}
         {eixo.sortidas ? (
-          <View style={e.amostraLinha}>
+          <View wrap={false} style={e.amostraLinha}>
             <View style={[e.amostra, { flexDirection: 'row' }]}>
               {listras.map((cor, i) => (
                 <View key={i} style={{ flex: 1, backgroundColor: cor }} />
@@ -96,7 +96,7 @@ function Valores({ eixo }: { eixo: EixoPdf }) {
       <Text style={e.tituloSecao}>{eixo.nome}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: mm(1) }}>
         {eixo.valores.map((v, i) => (
-          <View key={i} style={e.valorChip}>
+          <View key={i} wrap={false} style={e.valorChip}>
             <Text style={e.tabelaCelula}>{v.rotulo}</Text>
           </View>
         ))}
