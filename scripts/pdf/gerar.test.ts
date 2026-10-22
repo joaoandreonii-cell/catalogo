@@ -264,6 +264,21 @@ describe('o acabamento do desenho em produtos mais cheios', () => {
     }
   });
 
+  it('um valor de ficha tão longo que não cabe numa página continua na seguinte, sem perder o fim do texto', async () => {
+    const palavras = Array.from({ length: 400 }, (_, i) => `p${String(i + 1).padStart(3, '0')}`);
+    const c = conteudoExemplo();
+    c.produtos = [
+      ...c.produtos.filter((p) => p.linha !== 'pet'),
+      produtoExemplo({ id: 'coleira-ficha-enorme', nome: 'Coleira de ficha enorme', ficha: [{ rotulo: 'Detalhes', valor: palavras.join(' ') }] }),
+    ];
+    const { ler } = await gerarDeTeste(c);
+    const { textos } = await ler('linha-pet.pdf');
+    // O que passa do pé da página não aparece: o texto visível de todas as páginas tem de ter a primeira e a última palavra.
+    const visivel = textos.flat().filter((texto) => texto.dentroDaPagina).map((texto) => texto.texto).join(' ');
+    expect(visivel).toContain('p001');
+    expect(visivel).toContain('p400');
+  });
+
   it('nenhuma caixinha de valor é cortada ao meio quando a lista continua na página seguinte', async () => {
     const c = conteudoExemplo();
     c.produtos = [

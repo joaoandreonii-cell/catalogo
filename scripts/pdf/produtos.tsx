@@ -10,6 +10,8 @@ import { Etiqueta, Folha } from './moldura';
 
 /** Acima disso o nome usa a letra menor, para caber em 2 ou 3 linhas. */
 const NOME_LONGO = 48;
+/** Um item de ficha não parte entre páginas, a não ser que o valor seja tão longo que não caberia numa página (o fim ficaria cortado). */
+const VALOR_QUE_PODE_PARTIR = 600;
 
 function QuadroFoto({ src, tamanho }: { src: string; tamanho: number }) {
   return (
@@ -49,7 +51,7 @@ function Ficha({ itens, colunas = 1 }: { itens: ItemFicha[]; colunas?: number })
         {emColunas(itens, colunas).map((coluna, i) => (
           <View key={i} style={{ flex: 1 }}>
             {coluna.map((item, j) => (
-              <View key={j} wrap={false} style={e.fichaItem}>
+              <View key={j} wrap={item.valor.length > VALOR_QUE_PODE_PARTIR} style={e.fichaItem}>
                 <Text style={e.rotulo}>{item.rotulo}</Text>
                 <Text style={e.fichaValor}>{item.valor}</Text>
               </View>

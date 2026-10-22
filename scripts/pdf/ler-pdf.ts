@@ -1,7 +1,10 @@
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-/** Um pedaço de texto da página e o tamanho da letra, em pontos: no celular, cada ponto vira uns 0,63 px. */
-export type TextoPdf = { texto: string; tamanho: number };
+/**
+ * Um pedaço de texto da página e o tamanho da letra, em pontos: no celular, cada ponto vira uns 0,63 px.
+ * `dentroDaPagina`: a linha de base cai na página (o que passa do pé existe no arquivo, mas ninguém vê).
+ */
+export type TextoPdf = { texto: string; tamanho: number; dentroDaPagina: boolean };
 /** Um caminho desenhado na página: a cor ("#133163") e a largura e a altura, em pontos, da caixa que o contém. */
 export type FormaPdf = { cor: string; largura: number; altura: number };
 export type PdfLido = {
@@ -38,9 +41,12 @@ export async function lerPdf(dados: Uint8Array): Promise<PdfLido> {
       const { items } = await pagina.getTextContent();
       const texto = items.map((item) => ('str' in item ? item.str : '')).join(' ');
       paginas.push(texto.replace(/\s+/g, ' ').trim());
+      const altura = pagina.getViewport({ scale: 1 }).height;
       textos.push(
         items.flatMap((item) =>
-          'str' in item && item.str.trim() ? [{ texto: item.str, tamanho: Math.round(Math.hypot(item.transform[0], item.transform[1]) * 10) / 10 }] : [],
+          'str' in item && item.str.trim()
+            ? [{ texto: item.str, tamanho: Math.round(Math.hypot(item.transform[0], item.transform[1]) * 10) / 10, dentroDaPagina: item.transform[5] >= 0 && item.transform[5] <= altura }]
+            : [],
         ),
       );
       const anotacoes = (await pagina.getAnnotations()) as { subtype: string; url?: string }[];
