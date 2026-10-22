@@ -30,7 +30,7 @@ export function Descricao({ texto, nivelDoSubtitulo = 2 }: Props) {
         }
         if (bloco.tipo === 'lista') {
           return (
-            <ul key={i} className="mt-3 list-disc space-y-1.5 pl-5 marker:text-caramelo first:mt-0">
+            <ul key={i} className="mt-3 list-disc space-y-1.5 pl-5 marker:text-marinho first:mt-0">
               {bloco.itens.map((item, j) => (
                 <li key={j}>
                   <Trechos trechos={item} />

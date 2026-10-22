@@ -6,7 +6,7 @@ import { Busca } from './Busca';
 import { LinkLinha } from './LinkLinha';
 import { MenuCelular } from './MenuCelular';
 
-const ATUAL = 'border-b-2 border-transparent aria-[current=page]:border-caramelo-luz aria-[current=page]:text-white';
+const ATUAL = 'border-b-2 border-transparent aria-[current=page]:border-amarelo aria-[current=page]:text-white';
 
 function ItensLinhas({ linhas, vertical = false }: { linhas: LinhaVisivel[]; vertical?: boolean }) {
   const item = `flex items-center gap-2 text-sm font-bold uppercase [font-stretch:75%] ${vertical ? 'min-h-11 px-4' : ''}`;

@@ -30,7 +30,7 @@ export const e = StyleSheet.create({
   },
   meta: { fontFamily: FONTE_MONO, fontSize: 7, textTransform: 'uppercase', letterSpacing: 0.4, color: C.marinho },
   metaClaro: { fontFamily: FONTE_MONO, fontSize: 7.5, textTransform: 'uppercase', letterSpacing: 0.4, color: 'rgba(244, 241, 234, 0.75)' },
-  quadradinho: { width: mm(2.4), height: mm(2.4), backgroundColor: C.caramelo, marginRight: mm(2) },
+  quadradinho: { width: mm(2.4), height: mm(2.4), backgroundColor: C.amarelo, marginRight: mm(2) },
 
   etiqueta: { alignSelf: 'flex-start', backgroundColor: C.marinho, paddingVertical: mm(1), paddingHorizontal: mm(1.8) },
   etiquetaTexto: { fontFamily: FONTE_MONO, fontWeight: 600, fontSize: 7, color: C.branco, letterSpacing: 0.4 },

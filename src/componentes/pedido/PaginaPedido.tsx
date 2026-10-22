@@ -42,7 +42,7 @@ export function PaginaPedido({ whatsapp, nomeLoja, hrefMontar }: Props) {
   }, [temItens]);
 
   const avisoMemoria = !persistente && (
-    <p className="mt-4 border-l-2 border-caramelo bg-caramelo-claro px-3 py-2 text-sm">
+    <p className="mt-4 border-l-4 border-marinho bg-amarelo-claro px-3 py-2 text-sm">
       O pedido não será salvo se você fechar a página.
     </p>
   );

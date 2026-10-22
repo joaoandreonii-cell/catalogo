@@ -26,7 +26,7 @@ export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar }: Props
           <li
             key={p.id}
             aria-current={destacada ? 'true' : undefined}
-            className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-borda px-3 py-1.5 ${destacada ? 'bg-caramelo-claro' : ''}`}
+            className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-borda px-3 py-1.5 ${destacada ? 'bg-amarelo-claro' : ''}`}
           >
             {comFotos && <Miniatura arquivo={p.foto} />}
             {/* Com a miniatura, o nome fica com pelo menos 8rem: no celular, os botões descem para a linha de baixo. */}

@@ -14,7 +14,7 @@ export function Contador({ id, atual, limite, tipo = 'aviso' }: Props) {
   const passou = tipo === 'aviso' && atual > limite;
   return (
     <>
-      <p id={id} className={`mt-1 text-right font-mono text-[11px] ${passou ? 'font-semibold text-caramelo-acao' : 'text-cinza'}`}>
+      <p id={id} className={`mt-1 text-right font-mono text-[11px] ${passou ? 'font-semibold text-erro' : 'text-cinza'}`}>
         {atual}/{limite}
         {passou && ` · acima de ${limite} o PDF pode estourar a página`}
       </p>

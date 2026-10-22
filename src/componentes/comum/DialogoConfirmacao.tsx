@@ -53,7 +53,7 @@ export function DialogoConfirmacao({ aberto, titulo, children, confirmar, cancel
           <button
             type="button"
             onClick={aoConfirmar}
-            className="min-h-11 bg-caramelo-acao px-4 text-sm font-bold uppercase tracking-wide text-white [font-stretch:80%] hover:bg-caramelo-acao/90"
+            className="min-h-11 bg-erro px-4 text-sm font-bold uppercase tracking-wide text-white [font-stretch:80%] hover:bg-erro/90"
           >
             {confirmar}
           </button>

@@ -50,7 +50,7 @@ export function CartaoDeLinha({ linha, conteudo, reduzir = reduzirNoNavegador }:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={`linha-${linha.id}-titulo`} className={`${TITULO_DE_SECAO} [overflow-wrap:anywhere]`}>
           {linha.nome || linha.id}
-          {linha.emBreve && <span className="ml-2 border border-current px-1.5 py-0.5 align-middle font-mono text-[10px] font-normal uppercase text-caramelo-acao">Em breve</span>}
+          {linha.emBreve && <span className="ml-2 border border-current px-1.5 py-0.5 align-middle font-mono text-[10px] font-normal uppercase text-marinho">Em breve</span>}
         </h2>
         <div className="flex gap-2">
           <BotaoDeOrdem sentido="subir" rotulo={`Subir a linha ${linha.nome || linha.id}`} naPonta={posicao <= 0} aoClicar={() => central?.editar(editarGlobal('linhas', (linhas) => moverLinha(linhas, linha.id, -1)))} />
@@ -78,7 +78,7 @@ export function CartaoDeLinha({ linha, conteudo, reduzir = reduzirNoNavegador }:
             className={CAMPO}
           />
           {nomeVazio && (
-            <p id={`linha-${linha.id}-erro`} className="mt-1 text-sm text-caramelo-acao">
+            <p id={`linha-${linha.id}-erro`} className="mt-1 text-sm text-erro">
               O nome é obrigatório.
             </p>
           )}

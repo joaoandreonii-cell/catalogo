@@ -23,7 +23,7 @@ export function BarraGrade({ total, rotuloBotao, desabilitado, aoConfirmar, avis
           type="button"
           onClick={aoConfirmar}
           disabled={desabilitado}
-          className="ml-auto min-h-12 bg-caramelo-acao px-5 text-sm font-extrabold uppercase tracking-wide text-white [font-stretch:80%] hover:bg-caramelo-acao/90 disabled:cursor-not-allowed disabled:bg-cinza"
+          className="ml-auto min-h-12 border-2 border-marinho bg-amarelo px-5 text-sm font-extrabold uppercase tracking-wide text-marinho [font-stretch:80%] hover:bg-marinho hover:text-amarelo disabled:cursor-not-allowed disabled:border-cinza disabled:bg-cinza disabled:text-white"
         >
           {rotuloBotao}
         </button>
@@ -39,7 +39,7 @@ export function BarraGrade({ total, rotuloBotao, desabilitado, aoConfirmar, avis
           </span>
         )}
       </p>
-      {!persistente && <p className="mt-1 text-xs text-caramelo-acao">O pedido não será salvo se você fechar a página.</p>}
+      {!persistente && <p className="mt-1 text-xs text-erro">O pedido não será salvo se você fechar a página.</p>}
     </div>
   );
 }

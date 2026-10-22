@@ -23,12 +23,12 @@ export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <section aria-labelledby="rodape-como-pedir">
           <h2 id="rodape-como-pedir" className="texto-secao text-3xl">
-            Como fazer seu <span className="text-caramelo-luz">pedido</span>
+            Como fazer seu <span className="text-amarelo">pedido</span>
           </h2>
           <ol className="mt-5 space-y-3 text-sm">
             {PASSOS.map((passo, i) => (
               <li key={passo} className="flex gap-3">
-                <span className="font-mono text-caramelo-luz">{String(i + 1).padStart(2, '0')}</span>
+                <span className="font-mono text-amarelo">{String(i + 1).padStart(2, '0')}</span>
                 <span>{passo}</span>
               </li>
             ))}
@@ -56,7 +56,7 @@ export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) 
           <h2 id="rodape-marca" className="font-mono text-xs uppercase tracking-wider text-papel/75">
             {loja.nome}
           </h2>
-          {loja.slogan.trim() && <p className="mt-3 text-sm font-semibold text-caramelo-luz">{loja.slogan.trim()}</p>}
+          {loja.slogan.trim() && <p className="mt-3 text-sm font-semibold text-amarelo">{loja.slogan.trim()}</p>}
           <p className="mt-3 text-sm text-papel/80">Fabricação própria em couro desde {loja.fundacao}.</p>
           {redes.length > 0 && (
             <ul className="mt-3 flex gap-4 text-sm">

@@ -20,7 +20,7 @@ function Seta({ href, rotulo }: SetaDoCartao) {
     <Link
       href={href}
       aria-label={rotulo}
-      className="absolute -right-6 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-marinho text-papel shadow-lg ring-2 ring-papel hover:bg-caramelo-acao sm:-right-[38px]"
+      className="absolute -right-6 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-marinho text-papel shadow-lg ring-2 ring-papel hover:bg-amarelo hover:text-marinho sm:-right-[38px]"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.5}>
         <path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="square" />

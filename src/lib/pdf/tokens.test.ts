@@ -5,7 +5,7 @@ import { CORES_PDF, GRADE_TECNICA } from './tokens';
 
 const css = fs.readFileSync(path.resolve('src/app/globals.css'), 'utf8');
 
-/** "rgb(19 49 99 / 0.2)", "rgba(19, 49, 99, 0.2)" ou "#bf6429" → números comparáveis. */
+/** "rgb(19 49 99 / 0.2)", "rgba(19, 49, 99, 0.2)" ou "#133163" → números comparáveis. */
 function normalizar(cor: string): number[] {
   const hex = /^#([0-9a-f]{6})$/i.exec(cor.trim());
   if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1);
@@ -23,10 +23,8 @@ describe('CORES_PDF', () => {
   it('são as mesmas cores dos tokens do site', () => {
     const pares: [keyof typeof CORES_PDF, string][] = [
       ['marinho', 'marinho'],
-      ['caramelo', 'caramelo'],
-      ['carameloAcao', 'caramelo-acao'],
-      ['carameloClaro', 'caramelo-claro'],
-      ['carameloLuz', 'caramelo-luz'],
+      ['amarelo', 'amarelo'],
+      ['amareloClaro', 'amarelo-claro'],
       ['concreto', 'concreto'],
       ['tinta', 'tinta'],
       ['cinza', 'cinza'],

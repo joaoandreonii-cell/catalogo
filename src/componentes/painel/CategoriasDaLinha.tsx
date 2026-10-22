@@ -54,7 +54,7 @@ export function CategoriasDaLinha({ linha, conteudo }: Props) {
                     className={CAMPO}
                   />
                   {vazio && (
-                    <p id={`categoria-${categoria.id}-erro`} className="mt-1 text-sm text-caramelo-acao">
+                    <p id={`categoria-${categoria.id}-erro`} className="mt-1 text-sm text-erro">
                       O nome é obrigatório.
                     </p>
                   )}

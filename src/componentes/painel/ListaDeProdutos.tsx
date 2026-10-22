@@ -143,7 +143,7 @@ export function ListaDeProdutos() {
                         {novo && <span className={`${SELO} text-marinho`}>Novo</span>}
                         {!novo && alterados.has(produto.id) && <span className={`${SELO} text-marinho`}>Alterado</span>}
                         {produto.revisar.length > 0 && (
-                          <span className={`${SELO} text-caramelo-acao`} title={`A revisar: ${produto.revisar.join(', ')}`}>
+                          <span className={`${SELO} text-erro`} title={`A revisar: ${produto.revisar.join(', ')}`}>
                             A revisar
                           </span>
                         )}

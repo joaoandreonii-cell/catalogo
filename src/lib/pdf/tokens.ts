@@ -1,13 +1,11 @@
 /**
- * Cores da identidade Oficina para o PDF (spec §7.1). O PDF não lê CSS, então os valores repetem os
- * tokens de `src/app/globals.css`; o teste ao lado garante que os dois continuam iguais.
+ * As cores da Pacce no PDF (spec da 7c, §4.1). O PDF não lê CSS, então os valores repetem os tokens de
+ * `src/app/globals.css`; o teste ao lado garante que os dois continuam iguais.
  */
 export const CORES_PDF = {
   marinho: '#133163',
-  caramelo: '#BF6429',
-  carameloAcao: '#A3521E',
-  carameloClaro: '#FBEBDD',
-  carameloLuz: '#E89A62',
+  amarelo: '#FFEC17',
+  amareloClaro: '#FFF6B0',
   concreto: '#EEECE6',
   tinta: '#15171C',
   cinza: '#5A5F6A',

@@ -137,7 +137,7 @@ export function TelaDeHistorico({ api }: { api?: ClienteApi }) {
                 <p className="font-semibold text-marinho [overflow-wrap:anywhere]">{item.mensagem}</p>
                 <p className="mt-1 flex flex-wrap gap-1.5 font-mono text-[10px] uppercase">
                   <span className={`${SELO} ${item.origem === 'painel' ? 'text-marinho' : 'text-cinza'}`}>{item.origem === 'painel' ? 'Painel' : 'Outra origem'}</span>
-                  {i === 0 && <span className={`${SELO} text-caramelo-acao`}>Versão atual</span>}
+                  {i === 0 && <span className={`${SELO} text-marinho`}>Versão atual</span>}
                 </p>
               </div>
               <button type="button" disabled={bloqueado || i === 0} onClick={() => setAlvo({ item, desfazer: false })} className={BOTAO_SECUNDARIO}>

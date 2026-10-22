@@ -42,7 +42,7 @@ function comValor(config: Config, caminho: string, valor: string | number): Conf
 
 function Erro({ id, texto }: { id: string; texto: string | undefined }) {
   return texto ? (
-    <p id={id} className="mt-1 text-sm text-caramelo-acao">
+    <p id={id} className="mt-1 text-sm text-erro">
       {texto}
     </p>
   ) : null;

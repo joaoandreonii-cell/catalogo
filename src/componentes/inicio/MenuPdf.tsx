@@ -40,7 +40,7 @@ export function MenuPdf({ pdfs }: { pdfs: PdfIndice[] }) {
       <ul className="absolute left-0 top-full z-30 mt-2 w-full max-w-sm border-t-2 border-marinho bg-papel py-1 shadow-xl">
         {pdfs.map((pdf) => (
           <li key={pdf.arquivo}>
-            <a href={urlDoPdf(pdf)} type="application/pdf" className="flex min-h-11 flex-col justify-center px-4 py-2 hover:bg-caramelo-claro">
+            <a href={urlDoPdf(pdf)} type="application/pdf" className="flex min-h-11 flex-col justify-center px-4 py-2 hover:bg-amarelo-claro">
               <span className="text-sm font-bold text-marinho">{pdf.titulo}</span>{' '}
               <span className="font-mono text-[11px] text-cinza">{descricaoPdf(pdf)}</span>
             </a>

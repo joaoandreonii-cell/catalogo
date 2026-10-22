@@ -33,7 +33,7 @@ export function Capa({ doc, recursos }: { doc: DocumentoPdf; recursos: RecursosP
           <View style={e.quadradinho} />
           <Text style={e.metaClaro}>Catálogo de atacado</Text>
         </View>
-        <TituloDestacado texto={doc.tituloCatalogo} cor={C.papel} corDestaque={C.carameloLuz} estilo={{ fontSize: 76, marginTop: mm(5) }} />
+        <TituloDestacado texto={doc.tituloCatalogo} cor={C.papel} corDestaque={C.amarelo} estilo={{ fontSize: 76, marginTop: mm(5) }} />
       </View>
       <View style={{ flexDirection: 'row', gap: mm(4) }}>
         {doc.fotosCapa.map((foto, i) => (
@@ -63,7 +63,7 @@ export function Abertura({ pagina, doc, recursos }: { pagina: Extract<PaginaPdf,
           <View style={e.quadradinho} />
           <Text style={e.meta}>{secao.rotulo}</Text>
         </View>
-        <TituloDestacado texto={secao.nome} cor={C.marinho} corDestaque={C.caramelo} estilo={{ fontSize: 64, marginTop: mm(4) }} />
+        <TituloDestacado texto={secao.nome} cor={C.marinho} corDestaque={C.marinho} estilo={{ fontSize: 64, marginTop: mm(4) }} />
         <Text style={{ fontSize: 10.5, lineHeight: 1.45, marginTop: mm(5), maxWidth: mm(130) }}>{secao.abertura}</Text>
       </View>
       <RodapePagina texto={doc.rodape} numero={pagina.numero} />
@@ -96,11 +96,11 @@ export function Contracapa({ doc }: { doc: DocumentoPdf }) {
         <Text style={e.metaClaro}>Como pedir</Text>
       </View>
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <TituloDestacado texto="Como fazer seu pedido" cor={C.papel} corDestaque={C.carameloLuz} estilo={{ fontSize: 60 }} />
+        <TituloDestacado texto="Como fazer seu pedido" cor={C.papel} corDestaque={C.amarelo} estilo={{ fontSize: 60 }} />
         <View style={{ marginTop: mm(9), gap: mm(3) }}>
           {PASSOS_PDF.map((passo, i) => (
             <View key={passo} style={{ flexDirection: 'row' }}>
-              <Text style={{ fontFamily: FONTE_MONO, fontSize: 9, color: C.carameloLuz, width: mm(8) }}>{String(i + 1).padStart(2, '0')}</Text>
+              <Text style={{ fontFamily: FONTE_MONO, fontSize: 9, color: C.amarelo, width: mm(8) }}>{String(i + 1).padStart(2, '0')}</Text>
               <Text style={{ flex: 1, fontSize: 10.5, color: C.papel }}>{passo}</Text>
             </View>
           ))}

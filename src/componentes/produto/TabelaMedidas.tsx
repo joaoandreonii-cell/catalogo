@@ -39,7 +39,7 @@ export function TabelaMedidas({ medidas, refDestacada }: Props) {
               <tr
                 key={linha.id}
                 aria-current={destacada ? 'true' : undefined}
-                className={`border-b border-borda ${destacada ? 'bg-caramelo-claro font-semibold' : ''}`}
+                className={`border-b border-borda ${destacada ? 'bg-amarelo-claro font-semibold' : ''}`}
               >
                 <th scope="row" className={`${CELULA} font-semibold text-marinho`}>
                   {linha.rotulo}

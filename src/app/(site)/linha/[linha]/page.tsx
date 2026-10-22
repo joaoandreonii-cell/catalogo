@@ -48,7 +48,7 @@ export default async function PaginaLinha({ params }: Props) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <p className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-wide text-marinho">
-        <span aria-hidden="true" className="size-2.5 shrink-0 bg-caramelo" />
+        <span aria-hidden="true" className="size-2.5 shrink-0 bg-amarelo ring-1 ring-marinho" />
         {visivel.numero} — {contagem(produtos.length, 'produto', 'produtos')}
       </p>
       <h1 className="texto-display mt-3 text-[clamp(2.75rem,7vw,5rem)] text-marinho">{visivel.linha.nome}</h1>

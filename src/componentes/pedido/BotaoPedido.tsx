@@ -31,7 +31,7 @@ export function BotaoPedido() {
         Pedido
       </span>
       {quantidade > 0 && (
-        <span aria-hidden="true" className="min-w-5 bg-caramelo-acao px-1 text-center font-mono text-[11px] font-semibold leading-5 text-white">
+        <span aria-hidden="true" className="min-w-5 bg-amarelo px-1 text-center font-mono text-[11px] font-semibold leading-5 text-marinho">
           {quantidade}
         </span>
       )}

@@ -93,9 +93,9 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
               <tr
                 key={p.id}
                 aria-current={destacada ? 'true' : undefined}
-                className={`border-b border-borda ${destacada ? 'bg-caramelo-claro' : ''}`}
+                className={`border-b border-borda ${destacada ? 'bg-amarelo-claro' : ''}`}
               >
-                <th scope="row" className={`${FIXA} px-2 text-left font-semibold text-marinho ${destacada ? 'bg-caramelo-claro' : 'bg-papel'}`}>
+                <th scope="row" className={`${FIXA} px-2 text-left font-semibold text-marinho ${destacada ? 'bg-amarelo-claro' : 'bg-papel'}`}>
                   {comFotos ? (
                     <span className="flex items-center gap-2">
                       <Miniatura arquivo={p.foto} tamanho="size-8" />
@@ -135,7 +135,7 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
                         onMouseUp={selecionarAoFocar.onMouseUp}
                         onBlur={selecionarAoFocar.onBlur}
                         className={`block h-9 w-full min-w-14 scroll-mt-20 scroll-mb-32 text-center placeholder:text-cinza ${
-                          n > 0 ? 'bg-caramelo-claro font-semibold text-caramelo-acao' : 'bg-white/70'
+                          n > 0 ? 'bg-amarelo-claro font-semibold text-marinho' : 'bg-white/70'
                         }`}
                       />
                     </td>
@@ -160,7 +160,7 @@ export function PlanilhaGrade({ visao, quantidades, refDestacada, aoMudar, aoSel
                 </td>
               );
             })}
-            <td className="px-2 py-2 text-right text-caramelo-acao">{totalDe(quantidades)}</td>
+            <td className="px-2 py-2 text-right font-semibold text-marinho">{totalDe(quantidades)}</td>
           </tr>
         </tfoot>
       </table>

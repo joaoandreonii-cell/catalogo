@@ -104,7 +104,7 @@ export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, limiteMensagem
       <div className="mt-6 flex flex-wrap gap-2">
         <button
           type="submit"
-          className="min-h-12 bg-caramelo-acao px-5 text-sm font-extrabold uppercase tracking-wide text-white [font-stretch:80%] hover:bg-caramelo-acao/90"
+          className="min-h-12 border-2 border-marinho bg-amarelo px-5 text-sm font-extrabold uppercase tracking-wide text-marinho [font-stretch:80%] hover:bg-marinho hover:text-amarelo"
         >
           Enviar pelo WhatsApp
         </button>
@@ -124,7 +124,7 @@ export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, limiteMensagem
         </button>
       </div>
       {temErros && (
-        <p role="alert" className="mt-3 text-sm text-caramelo-acao">
+        <p role="alert" className="mt-3 text-sm text-erro">
           Confira os campos destacados.
         </p>
       )}

@@ -6,7 +6,7 @@ type Elemento = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const ROTULO = 'block font-mono text-[11px] uppercase text-cinza';
 const CAMPO =
-  'mt-1 block min-h-11 w-full border-2 border-marinho bg-white px-3 text-base text-tinta placeholder:text-cinza aria-[invalid=true]:border-caramelo-acao';
+  'mt-1 block min-h-11 w-full border-2 border-marinho bg-white px-3 text-base text-tinta placeholder:text-cinza aria-[invalid=true]:border-erro';
 
 /** Exemplos dentro das caixas: somem quando a pessoa digita; o rótulo continua em cima. A UF não tem. */
 const EXEMPLOS_LOJISTA: Partial<Record<CampoLojista, string>> = {
@@ -35,7 +35,7 @@ export function FormularioLojista({ dados, erros, aoMudar }: Props) {
 
   function erro(campo: CampoLojista) {
     return erros[campo] ? (
-      <p id={`lojista-${campo}-erro`} className="mt-1 text-sm text-caramelo-acao">
+      <p id={`lojista-${campo}-erro`} className="mt-1 text-sm text-erro">
         {erros[campo]}
       </p>
     ) : null;

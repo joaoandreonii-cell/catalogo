@@ -93,7 +93,7 @@ export function SecaoFotos({ produto, conteudo, alterar, reduzir = reduzirNoNave
                 className={CAMPO}
               />
               <p className="mt-1 flex flex-wrap gap-1.5 font-mono text-[10px] uppercase">
-                {i === 0 && <span className={`${SELO} text-caramelo-acao`}>Capa</span>}
+                {i === 0 && <span className={`${SELO} text-marinho`}>Capa</span>}
                 {foto.arquivo in novas && <span className={`${SELO} text-marinho`}>Nova, ainda não publicada</span>}
               </p>
               {eixo && (

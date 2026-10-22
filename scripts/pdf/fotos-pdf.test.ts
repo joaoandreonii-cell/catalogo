@@ -21,11 +21,11 @@ describe('gerarFotoPdf', () => {
   it('pré-compõe em multiply: o branco vira o fundo das fotos (#E3E1DB) e as cores escurecem na proporção', async () => {
     const dir = criarDiretorioTemporario('fotos-pdf-');
     await criarJpg(path.join(dir, 'branca.jpg'), 400, 300, { r: 255, g: 255, b: 255 });
-    await criarJpg(path.join(dir, 'caramelo.jpg'), 400, 300, { r: 200, g: 100, b: 50 });
+    await criarJpg(path.join(dir, 'couro.jpg'), 400, 300, { r: 200, g: 100, b: 50 });
     await gerarFotoPdf(path.join(dir, 'branca.jpg'), path.join(dir, 'branca-pdf.jpg'));
-    await gerarFotoPdf(path.join(dir, 'caramelo.jpg'), path.join(dir, 'caramelo-pdf.jpg'));
+    await gerarFotoPdf(path.join(dir, 'couro.jpg'), path.join(dir, 'couro-pdf.jpg'));
     perto(await corDoCentro(path.join(dir, 'branca-pdf.jpg')), [0xe3, 0xe1, 0xdb]);
-    perto(await corDoCentro(path.join(dir, 'caramelo-pdf.jpg')), [Math.round((200 * 0xe3) / 255), Math.round((100 * 0xe1) / 255), Math.round((50 * 0xdb) / 255)]);
+    perto(await corDoCentro(path.join(dir, 'couro-pdf.jpg')), [Math.round((200 * 0xe3) / 255), Math.round((100 * 0xe1) / 255), Math.round((50 * 0xdb) / 255)]);
   });
 
   it('reduz para 1200 px de largura e não amplia foto pequena', async () => {

@@ -41,7 +41,7 @@ function CampoDeHex({ id, rotulo, valor, aoConfirmar }: { id: string; rotulo: st
           onKeyDown={(e) => e.key === 'Enter' && confirmar()}
           aria-invalid={hex ? undefined : true}
           aria-describedby={hex ? undefined : `${id}-erro`}
-          className="block min-h-11 w-full border-2 border-marinho bg-white px-3 font-mono text-base text-tinta aria-[invalid=true]:border-caramelo-acao"
+          className="block min-h-11 w-full border-2 border-marinho bg-white px-3 font-mono text-base text-tinta aria-[invalid=true]:border-erro"
         />
         <input
           type="color"
@@ -58,7 +58,7 @@ function CampoDeHex({ id, rotulo, valor, aoConfirmar }: { id: string; rotulo: st
         />
       </div>
       {!hex && (
-        <p id={`${id}-erro`} className="mt-1 text-sm text-caramelo-acao">
+        <p id={`${id}-erro`} className="mt-1 text-sm text-erro">
           {MENSAGEM_DO_HEX}
         </p>
       )}
@@ -114,12 +114,12 @@ export function TelaDeCores() {
                     className={CAMPO}
                   />
                   {nomeVazio && (
-                    <p id={`cor-${cor.id}-erro`} className="mt-1 text-sm text-caramelo-acao">
+                    <p id={`cor-${cor.id}-erro`} className="mt-1 text-sm text-erro">
                       O nome é obrigatório.
                     </p>
                   )}
                   {nomeDasSortidas && (
-                    <p id={`cor-${cor.id}-erro`} className="mt-1 text-sm text-caramelo-acao">
+                    <p id={`cor-${cor.id}-erro`} className="mt-1 text-sm text-erro">
                       As Sortidas já aparecem sozinhas em todo produto com duas cores ou mais. Escolha outro nome.
                     </p>
                   )}
@@ -166,7 +166,7 @@ export function TelaDeCores() {
             className={CAMPO}
           />
           {reservado && (
-            <p id="nova-cor-nome-erro" className="mt-1 text-sm text-caramelo-acao">
+            <p id="nova-cor-nome-erro" className="mt-1 text-sm text-erro">
               As Sortidas já aparecem sozinhas em todo produto com duas cores ou mais. Escolha outro nome.
             </p>
           )}
@@ -185,7 +185,7 @@ export function TelaDeCores() {
             className={`${CAMPO} font-mono`}
           />
           {hex !== '' && !hexNovo && (
-            <p id="nova-cor-erro" className="mt-1 text-sm text-caramelo-acao">
+            <p id="nova-cor-erro" className="mt-1 text-sm text-erro">
               {MENSAGEM_DO_HEX}
             </p>
           )}

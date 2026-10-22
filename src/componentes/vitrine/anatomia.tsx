@@ -6,14 +6,14 @@ export function letraPonto(i: number): string {
 
 type PropsMarcador = { indice: number; tamanho?: 'grande' | 'pequeno'; ativo?: boolean };
 
-/** Círculo caramelo com a letra do ponto (spec §7.3). O grande pulsa uma vez ao aparecer. */
+/** Círculo amarelo, com a borda e a letra do ponto em azul (spec §7.3 e §4.1 da 7c). O grande pulsa uma vez ao aparecer. */
 export function Marcador({ indice, tamanho = 'grande', ativo = false }: PropsMarcador) {
   const medida = tamanho === 'grande' ? 'size-7 text-xs animate-pulso' : 'size-5 text-[10px]';
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full bg-caramelo-acao font-mono font-bold text-white ${medida} ${
-        ativo ? 'ring-4 ring-caramelo/40' : ''
+      className={`grid shrink-0 place-items-center rounded-full border-2 border-marinho bg-amarelo font-mono font-bold text-marinho ${medida} ${
+        ativo ? 'ring-4 ring-marinho/30' : ''
       }`}
     >
       {letraPonto(indice)}
@@ -29,7 +29,7 @@ export function LegendaPontos({ pontos, ativo = null }: { pontos: Ponto[]; ativo
         <li
           key={i}
           aria-current={ativo === i ? 'true' : undefined}
-          className={`flex items-center gap-2 px-1 py-0.5 ${ativo === i ? 'bg-caramelo-claro' : ''}`}
+          className={`flex items-center gap-2 px-1 py-0.5 ${ativo === i ? 'bg-amarelo-claro' : ''}`}
         >
           <Marcador indice={i} tamanho="pequeno" />
           {ponto.texto}

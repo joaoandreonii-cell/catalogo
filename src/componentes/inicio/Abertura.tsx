@@ -29,11 +29,11 @@ export function Abertura({ config, totalLinhas, totalProdutos, hrefPedido, desta
     <section className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:py-14">
       <div>
         <p className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-wide text-marinho">
-          <span aria-hidden="true" className="size-2.5 shrink-0 bg-caramelo" />
+          <span aria-hidden="true" className="size-2.5 shrink-0 bg-amarelo ring-1 ring-marinho" />
           {meta}
         </p>
         <h1 className="texto-display mt-5 text-[clamp(3.25rem,9vw,6.5rem)] text-marinho">
-          {palavras.join(' ')} <span className="block text-caramelo">{ultima}</span>
+          {palavras.join(' ')} <span className="block"><span className="marca-texto">{ultima}</span></span>
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-tinta/85">{config.catalogo.subtitulo}</p>
         <div className="relative mt-8 flex flex-wrap gap-3">

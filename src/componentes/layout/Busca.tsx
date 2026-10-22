@@ -184,7 +184,7 @@ export function Busca() {
                 <Link
                   href={r.href}
                   onClick={() => setAberto(false)}
-                  className="flex min-h-11 items-center gap-3 p-2 hover:bg-caramelo-claro focus-visible:bg-caramelo-claro"
+                  className="flex min-h-11 items-center gap-3 p-2 hover:bg-amarelo-claro focus-visible:bg-amarelo-claro"
                 >
                   <span className="size-12 shrink-0 bg-fundo-foto">
                     <img

@@ -8,7 +8,7 @@ export function SeloNoPedido({ produtoId }: { produtoId: string }) {
   const item = itemDoPedido(usePedido(), produtoId);
   if (!item) return null;
   return (
-    <p className="mb-2 inline-block bg-caramelo-claro px-2 py-1 font-mono text-[11px] font-semibold uppercase text-caramelo-acao">
+    <p className="mb-2 inline-block bg-amarelo px-2 py-1 font-mono text-[11px] font-semibold uppercase text-marinho">
       No pedido · {totalDoItem(item)} un.
     </p>
   );

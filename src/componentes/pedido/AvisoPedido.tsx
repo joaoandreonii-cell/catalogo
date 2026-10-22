@@ -44,9 +44,9 @@ export function AvisoPedido() {
   return (
     <div role="status">
       {remocoes.length > 0 && (
-        <div className="border-b-2 border-caramelo bg-caramelo-claro">
+        <div className="border-b-2 border-marinho bg-amarelo-claro">
           <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-            <p className="font-mono text-xs font-semibold uppercase text-caramelo-acao">Atualizamos seu pedido</p>
+            <p className="font-mono text-xs font-semibold uppercase text-marinho">Atualizamos seu pedido</p>
             <ul className="mt-1 list-disc pl-5 text-sm">
               {remocoes.map((r) => (
                 <li key={r.produtoId}>{textoRemocao(r)}</li>
