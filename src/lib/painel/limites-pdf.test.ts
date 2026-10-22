@@ -37,16 +37,16 @@ describe('limites do PDF (uma página por produto, medidos na fase 7c)', () => {
     ]);
   });
 
-  it('valores: até 18 cabem na tabela da página; acima disso o produto ocupa 2 páginas', () => {
+  it('valores: até 18 cabem na tabela da página; acima disso o produto passa de uma página', () => {
     expect(avisosDePdf(produto({ grade: comValores(18) }))).toEqual([]);
     expect(avisosDePdf(produto({ grade: comValores(19) }))).toEqual([
-      { campo: 'grade', mensagem: 'São 19 valores no eixo principal. Acima de 18, a tabela não cabe na página do PDF e o produto ocupa 2 páginas.' },
+      { campo: 'grade', mensagem: 'São 19 valores no eixo principal. Acima de 18, o produto passa de uma página no PDF e continua na seguinte.' },
     ]);
   });
 
   it('mais de 60 valores: o PDF mostra os 60 primeiros (e esse é o único aviso de tamanho da tabela)', () => {
     expect(avisosDePdf(produto({ grade: comValores(64) }))).toEqual([
-      { campo: 'grade', mensagem: 'São 64 valores no eixo principal. O PDF mostra os 60 primeiros e avisa "+ 4 valores no catálogo online".' },
+      { campo: 'grade', mensagem: 'São 64 valores no eixo principal. O PDF mostra os 60 primeiros e avisa "+ 4 valores no catálogo online"; o produto passa de uma página.' },
     ]);
   });
 

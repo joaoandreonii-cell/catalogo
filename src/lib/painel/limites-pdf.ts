@@ -46,12 +46,12 @@ export function avisosDePdf(produto: Produto): AvisoDePdf[] {
   if (valores.length > LIMITES_PDF.valores) {
     avisos.push({
       campo: 'grade',
-      mensagem: `São ${valores.length} valores no eixo principal. O PDF mostra os ${LIMITES_PDF.valores} primeiros e avisa "+ ${valores.length - LIMITES_PDF.valores} valores no catálogo online".`,
+      mensagem: `São ${valores.length} valores no eixo principal. O PDF mostra os ${LIMITES_PDF.valores} primeiros e avisa "+ ${valores.length - LIMITES_PDF.valores} valores no catálogo online"; o produto passa de uma página.`,
     });
   } else if (valores.length > LIMITES_PDF.valoresNumaPagina) {
     avisos.push({
       campo: 'grade',
-      mensagem: `São ${valores.length} valores no eixo principal. Acima de ${LIMITES_PDF.valoresNumaPagina}, a tabela não cabe na página do PDF e o produto ocupa 2 páginas.`,
+      mensagem: `São ${valores.length} valores no eixo principal. Acima de ${LIMITES_PDF.valoresNumaPagina}, o produto passa de uma página no PDF e continua na seguinte.`,
     });
   }
 

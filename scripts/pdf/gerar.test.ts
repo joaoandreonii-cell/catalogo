@@ -341,6 +341,10 @@ describe('os limites do painel (spec da 7c, §4.3) valem no PDF', () => {
     expect((await lerProdutoComum({ grade: tamanhos(LIMITES_PDF.valoresNumaPagina + 1) })).paginas).toBe(2);
   });
 
+  it('com 60 valores, o limite do PDF, o produto passa de uma página (o painel avisa)', async () => {
+    expect((await lerProdutoComum({ grade: tamanhos(LIMITES_PDF.valores) })).paginas).toBeGreaterThan(1);
+  });
+
   it(`com 13 tamanhos, até ${LIMITES_PDF.itensDaFicha} itens de ficha cabem ao lado da foto; com um a mais, o produto ocupa 2 páginas`, async () => {
     expect((await lerProdutoComum({ grade: tamanhos(13), ficha: itens(LIMITES_PDF.itensDaFicha) })).paginas).toBe(1);
     expect((await lerProdutoComum({ grade: tamanhos(13), ficha: itens(LIMITES_PDF.itensDaFicha + 1) })).paginas).toBe(2);
