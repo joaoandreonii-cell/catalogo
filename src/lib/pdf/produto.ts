@@ -103,10 +103,12 @@ export function produtoPdf(produto: Produto, c: Conteudo, env?: Record<string, s
   const visao = visaoDaGrade(produto, c.cores);
   const fotos = fotosPdf(produto, c);
   // Quando cada valor do eixo principal já está numa legenda (as cintas dos cintos), a tabela e a lista de valores somem.
-  // A legenda só mostra o nome e a REF: com alguma medida, a tabela fica para ela não se perder.
+  // A legenda só mostra o nome e a REF: com alguma medida, a tabela fica para ela não se perder; e as Sortidas, que
+  // não têm foto, só aparecem na lista de cores do eixo principal.
   const legendados = new Set(fotos.flatMap((f) => (f.legenda ? [f.legenda.id] : [])));
   const principal = produto.grade.principal?.valores ?? [];
-  const tudoNasLegendas = principal.length > 0 && principal.every((v) => legendados.has(v.id)) && !principal.some((v) => v.medida);
+  const comSortidas = visao.principal?.valores.some((v) => v.id === ID_SORTIDAS) ?? false;
+  const tudoNasLegendas = principal.length > 0 && principal.every((v) => legendados.has(v.id)) && !principal.some((v) => v.medida) && !comSortidas;
   const medidas = tudoNasLegendas ? null : tabelaDeMedidas(produto, c);
   return {
     id: produto.id,

@@ -162,6 +162,14 @@ describe('fotos das variantes no PDF (spec da 7c §4.2)', () => {
     expect(p.grade.medidas?.blocos.flat().map((linha) => linha.medida)).toEqual(['4 cm', '3,5 cm']);
   });
 
+  it('com o eixo principal de cor todo fotografado, a lista de cores continua: as Sortidas não têm foto nem legenda', () => {
+    const grade: Grade = { principal: { nome: 'Cor', tipo: 'cor', valores: [{ id: 'preto' }, { id: 'azul' }] }, secundario: null, indisponiveis: [] };
+    const p = produtoExemplo({ ref: null, grade, fotos: [foto('b', 'preto'), foto('c', 'azul')] });
+    const pdf = produtoPdf(p, c);
+    expect(pdf.fotos.map((f) => f.legenda?.id)).toEqual(['preto', 'azul']);
+    expect(pdf.grade.valores?.sortidas).toBe(true);
+  });
+
   it('com uma variante sem foto, a tabela continua, com todas as linhas', () => {
     const p = produtoPdf(produtoExemplo({ ref: null, grade: cintas(3), fotos: [foto('b', 'polipropileno'), foto('c', 'couro')] }), c);
     expect(p.fotos.map((f) => f.legenda?.id)).toEqual(['polipropileno', 'couro']);
