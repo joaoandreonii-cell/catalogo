@@ -9,9 +9,14 @@ import {
   type Conteudo,
 } from '../conteudo/esquemas';
 import { validarConteudo, type Problema } from '../conteudo/validar';
+import { esquemaPrecos, PRECOS_VAZIOS, type Precos } from '../precos/esquema';
+import { validarPrecos } from '../precos/validar';
 
-/** O catálogo publicado como o painel o enxerga: o commit, o SHA de cada arquivo e o conteúdo já validado. */
-export type Base = { sha: string; arquivos: Record<string, string>; conteudo: Conteudo };
+/**
+ * O catálogo publicado como o painel o enxerga: o commit, o SHA de cada arquivo, o conteúdo já validado e os preços
+ * (fora do `Conteudo` de propósito: o site é feito do `Conteudo` e nunca vê preço).
+ */
+export type Base = { sha: string; arquivos: Record<string, string>; conteudo: Conteudo; precos: Precos };
 
 const PASTA_PRODUTOS = 'content/produtos/';
 const PASTA_FOTOS = 'content/fotos/';
@@ -53,10 +58,13 @@ export function lerBase(estado: EstadoApi): { base: Base | null; problemas: Prob
     return [produto];
   });
 
-  if (!config || !linhas || !categorias || !cores) return { base: null, problemas };
+  // Sem o arquivo de preços (antes da primeira publicação de um preço), nenhum item tem preço.
+  const precos = bruto.precos === undefined ? PRECOS_VAZIOS : ler(bruto.precos, 'precos.json', esquemaPrecos, problemas);
+
+  if (!config || !linhas || !categorias || !cores || !precos) return { base: null, problemas };
   const conteudo: Conteudo = { config, linhas, categorias, cores, produtos };
   const fotos = new Set(Object.keys(estado.arquivos).filter((c) => c.startsWith(PASTA_FOTOS)).map((c) => c.slice(PASTA_FOTOS.length)));
-  problemas.push(...validarConteudo(conteudo, fotos));
+  problemas.push(...validarConteudo(conteudo, fotos), ...validarPrecos(precos, conteudo));
   if (problemas.some((p) => p.nivel === 'erro')) return { base: null, problemas };
-  return { base: { sha: estado.sha, arquivos: estado.arquivos, conteudo }, problemas };
+  return { base: { sha: estado.sha, arquivos: estado.arquivos, conteudo, precos }, problemas };
 }

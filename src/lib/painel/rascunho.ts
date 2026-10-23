@@ -1,12 +1,16 @@
-import type { Categoria, Config, Conteudo, Cor, Linha, Produto } from '../conteudo/esquemas';
+import type { Config, Conteudo, Produto } from '../conteudo/esquemas';
+import type { Precos } from '../precos/esquema';
+import { podarPrecos } from '../precos/operacoes';
 import type { Base } from './base';
 
 /**
  * O rascunho do painel (spec §9.5): só o que mudou, sobreposto ao catálogo publicado (a `Base`).
  * Assim, ao abrir com um catálogo publicado mais novo, o que não foi mexido já vem atualizado.
  */
-export type ChaveGlobal = 'config' | 'linhas' | 'categorias' | 'cores';
-export type GlobaisDoRascunho = { config?: Config; linhas?: Linha[]; categorias?: Categoria[]; cores?: Cor[] };
+export type ChaveGlobal = 'config' | 'linhas' | 'categorias' | 'cores' | 'precos';
+/** O valor de cada arquivo global. Os preços ficam fora do `Conteudo` (o site nunca os vê), mas no rascunho são um global como os outros. */
+export type ValoresGlobais = Pick<Conteudo, 'config' | 'linhas' | 'categorias' | 'cores'> & { precos: Precos };
+export type GlobaisDoRascunho = Partial<ValoresGlobais>;
 
 export type Rascunho = {
   versao: 1;
@@ -25,7 +29,12 @@ export type Rascunho = {
 export const caminhoDoProduto = (id: string) => `content/produtos/${id}.json`;
 export const caminhoDaFoto = (arquivo: string) => `content/fotos/${arquivo}`;
 export const caminhoGlobal = (chave: ChaveGlobal) => `content/${chave}.json`;
-export const CHAVES_GLOBAIS: readonly ChaveGlobal[] = ['config', 'linhas', 'categorias', 'cores'];
+export const CHAVES_GLOBAIS: readonly ChaveGlobal[] = ['config', 'linhas', 'categorias', 'cores', 'precos'];
+
+/** O valor publicado de um arquivo global. */
+export function valorPublicado<K extends ChaveGlobal>(base: Base, chave: K): ValoresGlobais[K] {
+  return (chave === 'precos' ? base.precos : base.conteudo[chave as Exclude<ChaveGlobal, 'precos'>]) as ValoresGlobais[K];
+}
 
 export function rascunhoVazio(base: Base, agora: Date = new Date()): Rascunho {
   return { versao: 1, baseSha: base.sha, iniciadoEm: agora.toISOString(), produtos: {}, globais: {}, fotos: {}, shaOriginal: {} };
@@ -73,6 +82,15 @@ export function conteudoDeTrabalho(base: Base, r: Rascunho): Conteudo {
   };
 }
 
+/**
+ * Os preços como o painel os mostra e os publica: os do rascunho (ou os publicados) só dos itens que existem no catálogo
+ * de trabalho. Excluir um produto ou um tamanho tira o preço dele na mesma publicação, sem apagar o que a pessoa digitou:
+ * se ela desfizer a exclusão, o preço volta.
+ */
+export function precosDeTrabalho(base: Base, r: Rascunho): Precos {
+  return podarPrecos(r.globais.precos ?? base.precos, conteudoDeTrabalho(base, r));
+}
+
 /** Tira do rascunho o que voltou a ser igual ao publicado, as fotos novas que ninguém cita (ou que já estão publicadas) e os SHAs que sobraram. */
 export function normalizar(r: Rascunho, base: Base): Rascunho {
   const produtos: Rascunho['produtos'] = {};
@@ -84,7 +102,7 @@ export function normalizar(r: Rascunho, base: Base): Rascunho {
   const globais: GlobaisDoRascunho = {};
   for (const chave of CHAVES_GLOBAIS) {
     const valor = r.globais[chave];
-    if (valor !== undefined && !igualJson(valor, base.conteudo[chave])) (globais as Record<string, unknown>)[chave] = valor;
+    if (valor !== undefined && !igualJson(valor, valorPublicado(base, chave))) (globais as Record<string, unknown>)[chave] = valor;
   }
   const semFotos: Rascunho = { ...r, produtos, globais };
   const usadas = fotosEmUso(conteudoDeTrabalho(base, semFotos));
@@ -114,7 +132,7 @@ export function excluirProduto(r: Rascunho, base: Base, id: string): Rascunho {
   return normalizar({ ...r, produtos, shaOriginal: publicado ? comShaOriginal(r, base, caminhoDoProduto(id)) : r.shaOriginal }, base);
 }
 
-export function definirGlobal<K extends ChaveGlobal>(r: Rascunho, base: Base, chave: K, valor: Conteudo[K]): Rascunho {
+export function definirGlobal<K extends ChaveGlobal>(r: Rascunho, base: Base, chave: K, valor: ValoresGlobais[K]): Rascunho {
   return normalizar({ ...r, globais: { ...r.globais, [chave]: valor }, shaOriginal: comShaOriginal(r, base, caminhoGlobal(chave)) }, base);
 }
 
@@ -169,7 +187,13 @@ export const ROTULO_GLOBAL: Record<ChaveGlobal, string> = {
   linhas: 'Linhas',
   categorias: 'Categorias',
   cores: 'Cores',
+  precos: 'Preços',
 };
+
+/** Os preços mudam na publicação quando a pessoa os mexeu ou quando um produto ou tamanho com preço foi excluído. */
+export function precosMudam(base: Base, r: Rascunho): boolean {
+  return !igualJson(precosDeTrabalho(base, r), base.precos);
+}
 
 /** Cada arquivo que a publicação mexe, na ordem: produtos, arquivos globais, fotos novas e fotos apagadas. */
 export function itensAlterados(base: Base, r: Rascunho): ItemAlterado[] {
@@ -185,7 +209,9 @@ export function itensAlterados(base: Base, r: Rascunho): ItemAlterado[] {
     });
   }
   for (const chave of CHAVES_GLOBAIS) {
-    if (r.globais[chave] !== undefined) itens.push({ caminho: caminhoGlobal(chave), tipo: 'global', acao: 'gravar', rotulo: ROTULO_GLOBAL[chave], novo: false });
+    const muda = chave === 'precos' ? precosMudam(base, r) : r.globais[chave] !== undefined;
+    const caminho = caminhoGlobal(chave);
+    if (muda) itens.push({ caminho, tipo: 'global', acao: 'gravar', rotulo: ROTULO_GLOBAL[chave], novo: !(caminho in base.arquivos) });
   }
   const usadas = fotosEmUso(conteudoDeTrabalho(base, r));
   // Uma foto com esse nome que já está no repositório já foi publicada (um envio que deu 5xx, por exemplo): não vai de novo.

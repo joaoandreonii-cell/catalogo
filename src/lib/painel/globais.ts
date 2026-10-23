@@ -1,18 +1,28 @@
 import { esquemaConfig, type Config, type Conteudo, type Cor, type Produto } from '../conteudo/esquemas';
 import { ID_SORTIDAS } from '../grade/sortidas';
+import type { Precos } from '../precos/esquema';
 import { slugify, slugUnico } from '../texto/slug';
 import type { Base } from './base';
-import { conteudoDeTrabalho, definirGlobal, type ChaveGlobal, type Rascunho } from './rascunho';
+import { conteudoDeTrabalho, definirGlobal, type ChaveGlobal, type Rascunho, type ValoresGlobais } from './rascunho';
 
 /**
  * A alteração de um arquivo global (`linhas`, `categorias`, `cores` ou `config`) para `central.editar`: `mudar` recebe o valor
  * como o painel o mostra agora (o do rascunho, se já foi mexido) e o catálogo de trabalho inteiro, e devolve o valor novo.
  */
-export function editarGlobal<K extends ChaveGlobal>(chave: K, mudar: (valor: Conteudo[K], conteudo: Conteudo) => Conteudo[K]) {
+export function editarGlobal<K extends Exclude<ChaveGlobal, 'precos'>>(chave: K, mudar: (valor: Conteudo[K], conteudo: Conteudo) => Conteudo[K]) {
   return (rascunho: Rascunho, base: Base): Rascunho => {
     const conteudo = conteudoDeTrabalho(base, rascunho);
-    return definirGlobal(rascunho, base, chave, mudar(conteudo[chave], conteudo));
+    return definirGlobal(rascunho, base, chave, mudar(conteudo[chave], conteudo) as ValoresGlobais[K]);
   };
+}
+
+/**
+ * A alteração dos preços para `central.editar`. `mudar` recebe os preços do rascunho sem a poda (um preço de produto
+ * excluído no rascunho continua lá e volta se a exclusão for desfeita) e o catálogo de trabalho.
+ */
+export function editarPrecos(mudar: (precos: Precos, conteudo: Conteudo) => Precos) {
+  return (rascunho: Rascunho, base: Base): Rascunho =>
+    definirGlobal(rascunho, base, 'precos', mudar(rascunho.globais.precos ?? base.precos, conteudoDeTrabalho(base, rascunho)));
 }
 
 /** `#RRGGBB` em maiúsculas a partir do que a pessoa digitou (com ou sem `#`, 3 ou 6 dígitos), ou `null` se não for uma cor. */

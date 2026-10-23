@@ -3,9 +3,10 @@ import { LIMITE_ARQUIVOS, LIMITE_TEXTO_JSON, LIMITE_TOTAL_TEXTO } from '../api/l
 import { esquemaCategoria, esquemaConfig, esquemaCor, esquemaLinha, esquemaProduto, type Conteudo } from '../conteudo/esquemas';
 import { serializarJson } from '../conteudo/serializar';
 import { validarConteudo, type Problema } from '../conteudo/validar';
+import { CAMINHO_DOS_PRECOS, type Precos } from '../precos/esquema';
 import type { Base } from './base';
 import { avisosDePdf } from './limites-pdf';
-import { caminhoDaFoto, conteudoDeTrabalho, itensAlterados, type ItemAlterado, type Rascunho } from './rascunho';
+import { caminhoDaFoto, conteudoDeTrabalho, itensAlterados, precosDeTrabalho, type ItemAlterado, type Rascunho } from './rascunho';
 
 /** Um problema do que vai ser publicado, escrito para a pessoa e com o link da tela onde se corrige (spec §12). */
 export type ProblemaDoPainel = { nivel: 'erro' | 'aviso'; onde: string; mensagem: string; href: string };
@@ -114,7 +115,7 @@ function problemasDeEsquema(c: Conteudo): ProblemaDoPainel[] {
   return achados;
 }
 
-function problemasDeLimiteDaApi(itens: ItemAlterado[], r: Rascunho, c: Conteudo): ProblemaDoPainel[] {
+function problemasDeLimiteDaApi(itens: ItemAlterado[], r: Rascunho, c: Conteudo, precos: Precos): ProblemaDoPainel[] {
   const achados: ProblemaDoPainel[] = [];
   const href = '/admin';
   if (itens.length > LIMITE_ARQUIVOS) {
@@ -123,7 +124,10 @@ function problemasDeLimiteDaApi(itens: ItemAlterado[], r: Rascunho, c: Conteudo)
   let total = 0;
   for (const item of itens) {
     if (item.tipo === 'foto' || item.acao === 'apagar') continue;
-    const dado = item.tipo === 'produto' ? r.produtos[item.caminho.slice('content/produtos/'.length, -'.json'.length)] : c[item.caminho.slice('content/'.length, -'.json'.length) as 'cores'];
+    let dado: unknown;
+    if (item.tipo === 'produto') dado = r.produtos[item.caminho.slice('content/produtos/'.length, -'.json'.length)];
+    else if (item.caminho === CAMINHO_DOS_PRECOS) dado = precos;
+    else dado = c[item.caminho.slice('content/'.length, -'.json'.length) as 'cores'];
     const bytes = new TextEncoder().encode(serializarJson(dado)).length;
     total += bytes;
     if (bytes > LIMITE_TEXTO_JSON) achados.push({ nivel: 'erro', onde: item.rotulo, mensagem: `O arquivo tem ${Math.ceil(bytes / 1024)} KB; o máximo é ${LIMITE_TEXTO_JSON / 1024} KB.`, href });
@@ -160,7 +164,7 @@ export function validarTrabalho(base: Base, r: Rascunho): ProblemaDoPainel[] {
     .filter((p) => mexidos.has(p.id))
     .flatMap((p) => avisosDePdf(p).map((a) => ({ nivel: 'aviso' as const, onde: p.nome || p.id, mensagem: a.mensagem, href: hrefDoProduto(p.id, a.campo === 'grade' ? 'grade' : a.campo) })));
 
-  const todos = [...problemasDeEsquema(c), ...regras.map((p) => deProblemaDoConteudo(p, c)), ...problemasDeLimiteDaApi(itens, r, c), ...doPdf];
+  const todos = [...problemasDeEsquema(c), ...regras.map((p) => deProblemaDoConteudo(p, c)), ...problemasDeLimiteDaApi(itens, r, c, precosDeTrabalho(base, r)), ...doPdf];
   const vistos = new Set<string>();
   return todos.filter((p) => {
     const chave = `${p.nivel}|${p.onde}|${p.mensagem}`;

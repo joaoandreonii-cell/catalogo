@@ -8,6 +8,7 @@ import {
   estaVazio,
   igualJson,
   normalizar,
+  valorPublicado,
   type Rascunho,
 } from './rascunho';
 
@@ -62,7 +63,7 @@ export function reconciliar(r: Rascunho, base: Base): Reconciliacao {
   }
   for (const chave of CHAVES_GLOBAIS) {
     const minha = r.globais[chave];
-    if (minha !== undefined) conferir(caminhoGlobal(chave), ROTULO_GLOBAL[chave], 'global', minha, base.conteudo[chave]);
+    if (minha !== undefined) conferir(caminhoGlobal(chave), ROTULO_GLOBAL[chave], 'global', minha, valorPublicado(base, chave));
   }
   return { rascunho: normalizar({ ...atual, baseSha: base.sha }, base), conflitos, jaPublicados, desatualizado };
 }

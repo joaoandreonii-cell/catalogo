@@ -3,6 +3,7 @@ import type { EstadoApi } from '../api/tipos';
 import type { ArquivosIniciais } from '../api/teste-github';
 import type { Conteudo } from '../conteudo/esquemas';
 import { conteudoExemplo } from '../conteudo/exemplo';
+import type { Precos } from '../precos/esquema';
 import { tratarApi } from '../api/roteador';
 import { criarAmbienteComGithub, ORIGEM_DE_TESTE, SENHA_DE_TESTE } from '../api/teste-api';
 import type { Ambiente } from '../api/ambiente';
@@ -55,10 +56,14 @@ export async function criarServidorDeTeste(arquivos?: ArquivosIniciais, extras: 
 
 const shaDeMentira = (texto: string) => createHash('sha1').update(texto).digest('hex');
 
-/** Um `EstadoApi` montado à mão a partir de um conteúdo (SHAs de mentira, um por arquivo), para os testes que não precisam de servidor. */
-export function estadoDeConteudo(conteudo: Conteudo, sha = 'a'.repeat(40)): EstadoApi {
+/**
+ * Um `EstadoApi` montado à mão a partir de um conteúdo (SHAs de mentira, um por arquivo), para os testes que não precisam de
+ * servidor. Com `precos`, o repositório também tem `content/precos.json`.
+ */
+export function estadoDeConteudo(conteudo: Conteudo, sha = 'a'.repeat(40), precos?: Precos): EstadoApi {
   const arquivos: Record<string, string> = {};
   for (const caminho of ['config', 'linhas', 'categorias', 'cores']) arquivos[`content/${caminho}.json`] = shaDeMentira(caminho);
+  if (precos) arquivos['content/precos.json'] = shaDeMentira('precos');
   for (const produto of conteudo.produtos) {
     arquivos[`content/produtos/${produto.id}.json`] = shaDeMentira(`produto:${produto.id}`);
     for (const foto of produto.fotos) arquivos[`content/fotos/${foto.arquivo}`] = shaDeMentira(`foto:${foto.arquivo}`);
@@ -74,26 +79,36 @@ export function estadoDeConteudo(conteudo: Conteudo, sha = 'a'.repeat(40)): Esta
       cores: conteudo.cores,
       // Na ordem dos nomes de arquivo, como a API monta (`montarConteudo`).
       produtos: [...conteudo.produtos].sort((a, b) => (`${a.id}.json` < `${b.id}.json` ? -1 : 1)),
+      ...(precos ? { precos } : {}),
     },
   };
 }
 
-/** A `Base` do conteúdo de exemplo (ou de outro conteúdo), já validada. */
-export function baseDeConteudo(conteudo: Conteudo = conteudoExemplo(), sha = 'a'.repeat(40)): Base {
-  const { base, problemas } = lerBase(estadoDeConteudo(conteudo, sha));
+/** A `Base` do conteúdo de exemplo (ou de outro conteúdo, com ou sem preços), já validada. */
+export function baseDeConteudo(conteudo: Conteudo = conteudoExemplo(), sha = 'a'.repeat(40), precos?: Precos): Base {
+  const { base, problemas } = lerBase(estadoDeConteudo(conteudo, sha, precos));
   if (!base) throw new Error(`Conteúdo de teste inválido: ${JSON.stringify(problemas)}`);
   return base;
 }
 
-/** O catálogo publicado depois de alguém mexer nele: o conteúdo muda, e cada arquivo alterado ou removido ganha (ou perde) o SHA. */
+/**
+ * O catálogo publicado depois de alguém mexer nele: o conteúdo (e, com `precos`, os preços) muda, e cada arquivo alterado
+ * ou removido ganha (ou perde) o SHA.
+ */
 export function evoluirBase(
   base: Base,
-  { mudar, alterados = [], removidos = [], sha = 'b'.repeat(40) }: { mudar: (c: Conteudo) => void; alterados?: string[]; removidos?: string[]; sha?: string },
+  {
+    mudar = () => {},
+    precos = base.precos,
+    alterados = [],
+    removidos = [],
+    sha = 'b'.repeat(40),
+  }: { mudar?: (c: Conteudo) => void; precos?: Precos; alterados?: string[]; removidos?: string[]; sha?: string },
 ): Base {
   const conteudo: Conteudo = JSON.parse(JSON.stringify(base.conteudo));
   mudar(conteudo);
   const arquivos = { ...base.arquivos };
   for (const caminho of alterados) arquivos[caminho] = shaDeMentira(`novo:${caminho}:${sha}`);
   for (const caminho of removidos) delete arquivos[caminho];
-  return { sha, arquivos, conteudo };
+  return { sha, arquivos, conteudo, precos };
 }
