@@ -7,7 +7,7 @@ import { blobParaBase64 } from './bytes';
 import { criarMemoriaEmMemoria, type MemoriaDaPublicacao } from './memoria';
 import { montarPedido } from './pedido';
 import { reconciliar, type Conflito } from './reconciliar';
-import { conteudoDeTrabalho, contarAlteracoes, descartarItem, estaVazio, igualJson, itensAlterados, manterMinha, rascunhoVazio, type Rascunho } from './rascunho';
+import { conteudoDeTrabalho, contarAlteracoes, descartarItem, estaVazio, igualJson, itensAlterados, manterMinha, precosMudam, rascunhoVazio, type Rascunho } from './rascunho';
 import { temErro, validarTrabalho, type ProblemaDoPainel } from './validar';
 
 export type FaseDoPainel = 'carregando' | 'pronto' | 'sem-sessao' | 'erro' | 'conteudo-invalido';
@@ -394,6 +394,17 @@ export function criarCentral({
     if (estado.conflitos.length > 0) return { tipo: 'conflitos', conflitos: estado.conflitos };
     geracao += 1;
     definir({ publicacao: { fase: 'validando' } });
+    // Publicação com preços: o que outra pessoa publicou desde que este painel abriu entra na base antes de montar o pedido. O
+    // servidor só confere o SHA de cada arquivo, e não notaria um preço digitado para um produto que ela excluiu (o build
+    // recusaria o arquivo inteiro). Se a consulta falhar, segue como antes: o servidor ainda confere os SHAs.
+    if (precosMudam(estado.base, estado.rascunho) && (await recarregar())) {
+      if (estado.conflitos.length > 0) {
+        definir({ publicacao: { fase: 'ociosa' } });
+        return { tipo: 'conflitos', conflitos: estado.conflitos };
+      }
+      if (estado.alteracoes === 0 && estado.base) return concluir(estado.base.sha);
+    }
+    if (!estado.base || !estado.rascunho) return { tipo: 'nada' };
     const problemas = validarTrabalho(estado.base, estado.rascunho);
     if (temErro(problemas)) {
       definir({ publicacao: { fase: 'ociosa' } });

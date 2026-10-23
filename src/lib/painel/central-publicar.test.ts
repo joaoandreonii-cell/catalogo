@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { produtoExemplo } from '../conteudo/exemplo';
 import { ErroDaApi } from './api';
+import { comPreco } from '../precos/operacoes';
 import { criarArmazemEmMemoria } from './armazem';
 import { criarCentral, type Central, type EstadoPublicacao } from './central';
+import { editarPrecos } from './globais';
 import { criarMemoriaEmMemoria, type PublicacaoEmCurso } from './memoria';
 import { caminhoDoProduto, definirGlobal, definirProduto, guardarFoto } from './rascunho';
 import { criarServidorDeTeste } from './teste-painel';
@@ -168,6 +170,15 @@ describe('publicar', () => {
   });
 
   describe('o catálogo mudou no meio', () => {
+    it('outra pessoa excluiu um produto em que eu digitei preço: a publicação deixa o preço dele de fora (o build não quebra)', async () => {
+      const { s, central } = await montar();
+      central.editar(editarPrecos((p) => comPreco(comPreco(p, 'coleira-teste', 'n-02', 'lojista', 780), 'cinto-teste', '_', 'lojista', 8900)));
+      // O produto sai do repositório depois de o painel abrir; o servidor só confere o SHA de cada arquivo e não notaria o preço órfão.
+      s.github.commitExterno({ 'content/produtos/coleira-teste.json': null }, 'Painel: exclui Coleira Teste');
+      expect(await central.publicar()).toMatchObject({ tipo: 'ok' });
+      expect(JSON.parse(s.github.texto('content/precos.json')!)).toEqual({ precos: { 'cinto-teste': { _: { lojista: 8900 } } } });
+    });
+
     it('409 de arquivo: reconsulta, mostra o conflito e, resolvido, publica', async () => {
       const { s, central } = await montar();
       editarColeira(central, 'Minha');
