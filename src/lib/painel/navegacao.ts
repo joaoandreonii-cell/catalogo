@@ -5,6 +5,7 @@ export const ROTA_DE_ENTRADA = '/admin/entrar';
 /** As telas do painel (spec §9.1 e §9.2), na ordem do menu. `curto` cabe na barra de baixo do celular. */
 export const TELAS = [
   { href: '/admin', rotulo: 'Produtos', curto: 'Produtos' },
+  { href: '/admin/precos', rotulo: 'Preços', curto: 'Preços' },
   { href: '/admin/linhas', rotulo: 'Linhas e categorias', curto: 'Linhas' },
   { href: '/admin/cores', rotulo: 'Cores', curto: 'Cores' },
   { href: '/admin/configuracoes', rotulo: 'Configurações', curto: 'Config.' },

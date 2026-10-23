@@ -8,6 +8,7 @@ test.use({ extraHTTPHeaders: ipDeTeste(11) });
 const TELAS = [
   { caminho: '/admin', titulo: 'Produtos' },
   { caminho: '/admin/produto?id=coleira-dupla-de-polipropileno', titulo: 'Coleira Dupla de Polipropileno' },
+  { caminho: '/admin/precos', titulo: 'Preços' },
   { caminho: '/admin/linhas', titulo: 'Linhas e categorias' },
   { caminho: '/admin/cores', titulo: 'Cores' },
   { caminho: '/admin/configuracoes', titulo: 'Configurações' },

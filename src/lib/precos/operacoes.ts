@@ -1,6 +1,7 @@
+import { normalizar } from '../busca/normalizar';
 import type { Conteudo } from '../conteudo/esquemas';
 import { CATEGORIAS_DE_PRECO, type CategoriaDePreco, type PrecoDoItem, type Precos } from './esquema';
-import { itensDePreco } from './itens';
+import { itensDePreco, type ItemDePreco } from './itens';
 
 export function precoDe(precos: Precos, produtoId: string, chave: string, categoria: CategoriaDePreco): number | undefined {
   return precos.precos[produtoId]?.[chave]?.[categoria];
@@ -40,4 +41,33 @@ export function podarPrecos(precos: Precos, c: Conteudo): Precos {
 /** O item não tem preço em pelo menos uma das categorias. */
 export function faltaPreco(precos: Precos, produtoId: string, chave: string): boolean {
   return CATEGORIAS_DE_PRECO.some((categoria) => precoDe(precos, produtoId, chave, categoria) === undefined);
+}
+
+/** A lista que a tela mostra: a busca acha pelo nome do produto (sem acento, sem maiúscula) ou pela REF; o filtro deixa só os itens sem algum preço. */
+export function filtrarItens(itens: readonly ItemDePreco[], busca: string, soSemPreco: boolean, precos: Precos): ItemDePreco[] {
+  const termo = normalizar(busca);
+  return itens.filter((item) => {
+    if (soSemPreco && !faltaPreco(precos, item.produtoId, item.chave)) return false;
+    return termo === '' || normalizar(item.produto).includes(termo) || (item.ref ?? '').includes(termo);
+  });
+}
+
+/**
+ * Colar uma coluna (spec da fase 8, §6.4): o campo do item `inicio` e os de baixo, na ordem da lista que está na tela, recebem
+ * os valores na mesma categoria (`null` limpa). O que passa do fim da lista sobra e não é colado.
+ */
+export function colarNaColuna(
+  precos: Precos,
+  itens: readonly ItemDePreco[],
+  inicio: number,
+  categoria: CategoriaDePreco,
+  valores: readonly (number | null)[],
+): { precos: Precos; colados: number; sobraram: number } {
+  const colados = Math.min(valores.length, Math.max(itens.length - inicio, 0));
+  let novos = precos;
+  for (let i = 0; i < colados; i += 1) {
+    const item = itens[inicio + i];
+    novos = comPreco(novos, item.produtoId, item.chave, categoria, valores[i]);
+  }
+  return { precos: novos, colados, sobraram: valores.length - colados };
 }

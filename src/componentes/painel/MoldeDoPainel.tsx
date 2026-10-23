@@ -138,13 +138,14 @@ function Estrutura({ children }: { children: ReactNode }) {
           aria-label="Telas do painel"
           className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-marinho bg-papel md:sticky md:inset-x-auto md:bottom-auto md:top-16 md:h-fit md:w-52 md:shrink-0 md:border-t-0 md:py-6"
         >
-          <ul className="grid grid-cols-5 md:grid-cols-1">
+          {/* No celular, seis telas em 304 px: o rótulo curto usa a Archivo estreita (a mono não cabe em "Histórico"). */}
+          <ul className="grid grid-cols-6 md:grid-cols-1">
             {TELAS.map((t) => (
               <li key={t.href}>
                 <Link
                   href={t.href}
                   aria-current={tela === t.href ? 'page' : undefined}
-                  className="flex min-h-14 items-center justify-center px-1 text-center font-mono text-[11px] font-semibold uppercase text-marinho aria-[current=page]:bg-marinho aria-[current=page]:text-white md:min-h-11 md:justify-start md:px-3 md:text-xs md:hover:bg-white md:aria-[current=page]:hover:bg-marinho"
+                  className="flex min-h-14 items-center justify-center px-0.5 text-center text-[11px] font-bold uppercase text-marinho [font-stretch:75%] md:font-mono md:font-semibold md:[font-stretch:100%] aria-[current=page]:bg-marinho aria-[current=page]:text-white md:min-h-11 md:justify-start md:px-3 md:text-xs md:hover:bg-white md:aria-[current=page]:hover:bg-marinho"
                 >
                   <span className="md:hidden">{t.curto}</span>
                   <span className="hidden md:inline">{t.rotulo}</span>

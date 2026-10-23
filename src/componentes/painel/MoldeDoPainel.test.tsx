@@ -26,12 +26,13 @@ beforeEach(() => {
 const tela = <MoldeDoPainel><h1>Tela de teste</h1></MoldeDoPainel>;
 
 describe('MoldeDoPainel', () => {
-  it('aberto: a barra, o menu com as 5 telas e a tela no meio', async () => {
+  it('aberto: a barra, o menu com as 6 telas e a tela no meio', async () => {
     await renderizarNoPainel(tela);
     expect(screen.getByRole('heading', { name: 'Tela de teste' })).toBeInTheDocument();
     const menu = screen.getByRole('navigation', { name: 'Telas do painel' });
     expect(within(menu).getAllByRole('link').map((l) => [l.getAttribute('href'), l.textContent])).toEqual([
       ['/admin', 'ProdutosProdutos'],
+      ['/admin/precos', 'PreçosPreços'],
       ['/admin/linhas', 'LinhasLinhas e categorias'],
       ['/admin/cores', 'CoresCores'],
       ['/admin/configuracoes', 'Config.Configurações'],
