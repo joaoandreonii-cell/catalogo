@@ -19,9 +19,14 @@ export function reajustarCentavos(centavos: number, percentual: number): number 
   return Math.min(Math.max(novo, 1), MAXIMO_EM_CENTAVOS);
 }
 
-/** "Reajustar preços" (spec da fase 8, §6.3): todo preço das categorias marcadas. Item sem preço continua sem preço. */
-export function reajustar(precos: Precos, percentual: number, categorias: readonly CategoriaDePreco[]): { precos: Precos; mudados: number } {
+/** "Reajustar preços" (spec da fase 8, §6.3): todo preço das categorias marcadas. Item sem preço continua sem preço. `limitados` conta os que o reajuste levou ao teto. */
+export function reajustar(
+  precos: Precos,
+  percentual: number,
+  categorias: readonly CategoriaDePreco[],
+): { precos: Precos; mudados: number; limitados: number } {
   let mudados = 0;
+  let limitados = 0;
   const novos: Precos['precos'] = {};
   for (const [produtoId, doProduto] of Object.entries(precos.precos)) {
     novos[produtoId] = {};
@@ -31,13 +36,14 @@ export function reajustar(precos: Precos, percentual: number, categorias: readon
         const atual = item[categoria];
         if (atual === undefined || !categorias.includes(categoria)) continue;
         const novo = reajustarCentavos(atual, percentual);
+        if (novo === MAXIMO_EM_CENTAVOS && novo !== atual) limitados += 1;
         if (novo !== atual) mudados += 1;
         item[categoria] = novo;
       }
       novos[produtoId][chave] = item;
     }
   }
-  return { precos: { precos: novos }, mudados };
+  return { precos: { precos: novos }, mudados, limitados };
 }
 
 /** 8 → "+8%"; -5 → "−5%"; 7.5 → "+7,5%" (o aviso do reajuste aplicado). */

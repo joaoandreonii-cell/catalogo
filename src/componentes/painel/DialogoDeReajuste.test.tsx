@@ -18,8 +18,8 @@ const PUBLICADOS: Precos = {
   },
 };
 
-async function abrirReajuste() {
-  const servidor = await criarServidorDeTeste({ ...arquivosDoRepositorioDeTeste(), 'content/precos.json': serializarJson(PUBLICADOS) });
+async function abrirReajuste(publicados: Precos = PUBLICADOS) {
+  const servidor = await criarServidorDeTeste({ ...arquivosDoRepositorioDeTeste(), 'content/precos.json': serializarJson(publicados) });
   const painel = await renderizarNoPainel(<TelaDePrecos />, { servidor });
   fireEvent.click(screen.getByRole('button', { name: 'Reajustar preços…' }));
   const dialogo = within(screen.getByRole('dialog', { name: 'Reajustar preços' }));
@@ -55,6 +55,13 @@ describe('Reajustar preços (spec da fase 8, §6.3)', () => {
     expect(screen.getByLabelText('Coleira Teste, Nº 02, preço Lojista')).toHaveAccessibleDescription('Publicado: 7,80');
     expect(central.obter().alteracoes).toBe(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('avisa quando um preço passou do teto de R$ 999.999,99 e ficou nele', async () => {
+    const { dialogo } = await abrirReajuste({ precos: { 'cinto-teste': { [ITEM_UNICO]: { lojista: 95_000_000, atacado: 7900 } } } });
+    fireEvent.change(dialogo.getByLabelText('Percentual (%)'), { target: { value: '10' } });
+    fireEvent.click(dialogo.getByRole('button', { name: 'Aplicar reajuste' }));
+    expect(screen.getByRole('status')).toHaveTextContent('1 preço passou do limite de R$ 999.999,99 e ficou nele.');
   });
 
   it('a categoria desmarcada fica como está; percentual negativo baixa', async () => {

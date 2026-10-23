@@ -67,6 +67,15 @@ describe('reajustar', () => {
     expect(mudados).toBe(1);
   });
 
+  it('conta os preços que o reajuste levou ao teto de R$ 999.999,99, para a tela avisar', () => {
+    const grande: Precos = { precos: { 'cinto-teste': { [ITEM_UNICO]: { lojista: 95_000_000, atacado: 780 } } } };
+    const { precos: novos, mudados, limitados } = reajustar(grande, 10, ['lojista', 'atacado']);
+    expect(novos.precos['cinto-teste'][ITEM_UNICO]).toEqual({ lojista: MAXIMO_EM_CENTAVOS, atacado: 858 });
+    expect(mudados).toBe(2);
+    expect(limitados).toBe(1);
+    expect(reajustar(precos, 8, ['lojista']).limitados).toBe(0);
+  });
+
   it('não mexe nos preços originais', () => {
     reajustar(precos, 8, ['lojista', 'atacado']);
     expect(precos.precos['coleira-teste']['n-02']).toEqual({ lojista: 780, atacado: 690 });

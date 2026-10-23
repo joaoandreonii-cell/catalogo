@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import { editarPrecos } from '@/lib/painel/globais';
 import { descartarItem, precosDeTrabalho } from '@/lib/painel/rascunho';
-import { CAMINHO_DOS_PRECOS, CATEGORIAS_DE_PRECO, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/esquema';
+import { formatarReais } from '@/lib/precos/dinheiro';
+import { CAMINHO_DOS_PRECOS, CATEGORIAS_DE_PRECO, MAXIMO_EM_CENTAVOS, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/esquema';
 import { itensDePreco, type ItemDePreco } from '@/lib/precos/itens';
 import { colarNaColuna, comPreco, faltaPreco, filtrarItens, precoDe } from '@/lib/precos/operacoes';
 import { formatarPercentual, reajustar } from '@/lib/precos/reajuste';
@@ -59,12 +60,13 @@ export function TelaDePrecos() {
   };
 
   const aplicarReajuste = (percentual: number, categorias: CategoriaDePreco[]) => {
-    const { mudados } = reajustar(precos, percentual, categorias);
+    const { mudados, limitados } = reajustar(precos, percentual, categorias);
     central.editar(editarPrecos((p) => reajustar(p, percentual, categorias).precos));
     setReajustando(false);
     const onde = categorias.map((c) => NOME_DA_CATEGORIA[c]).join(' e ');
+    const teto = limitados > 0 ? ` ${limitados} ${plural(limitados, 'preço passou', 'preços passaram')} do limite de R$ ${formatarReais(MAXIMO_EM_CENTAVOS)} e ficou nele.` : '';
     setAviso(
-      `Reajuste de ${formatarPercentual(percentual)} aplicado em ${onde}: ${mudados} ${plural(mudados, 'preço mudou', 'preços mudaram')}. Confira e clique em Publicar, ou descarte as alterações.`,
+      `Reajuste de ${formatarPercentual(percentual)} aplicado em ${onde}: ${mudados} ${plural(mudados, 'preço mudou', 'preços mudaram')}.${teto} Confira e clique em Publicar, ou descarte as alterações.`,
     );
   };
 
