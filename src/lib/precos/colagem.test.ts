@@ -19,6 +19,11 @@ describe('lerColagem', () => {
     expect(lerColagem('7,80\nNº 03\n9,10')).toEqual({ tipo: 'invalida', linha: 2 });
   });
 
+  it('uma linha só com mais de uma coluna também recusa a colagem (o campo não pode juntar as duas células num preço)', () => {
+    expect(lerColagem('89\t79')).toEqual({ tipo: 'invalida', linha: 1 });
+    expect(lerColagem('89\t79\n')).toEqual({ tipo: 'invalida', linha: 1 });
+  });
+
   it('mais de uma coluna (Excel separa com tabulação) recusa a colagem', () => {
     expect(lerColagem('7,80\t6,90\n8,40\t7,30')).toEqual({ tipo: 'invalida', linha: 1 });
   });

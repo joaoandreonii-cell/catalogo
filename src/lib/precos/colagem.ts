@@ -11,7 +11,7 @@ export type Colagem =
 /** O que se colou num campo de preço (spec da fase 8, §6.4). O Excel termina a cópia com uma quebra de linha, que não conta. */
 export function lerColagem(texto: string): Colagem {
   const linhas = texto.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
-  if (linhas.length <= 1) return { tipo: 'uma' };
+  if (linhas.length <= 1) return linhas[0].includes('\t') ? { tipo: 'invalida', linha: 1 } : { tipo: 'uma' };
   const valores: (number | null)[] = [];
   for (const [i, linha] of linhas.entries()) {
     const lido = linha.includes('\t') ? { tipo: 'invalido' as const } : lerReais(linha);

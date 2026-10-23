@@ -6,7 +6,8 @@ const INVALIDO: LeituraDeReais = { tipo: 'invalido' };
 
 /** "7,80", "7.80", "7", "R$ 7,80", "1.234,56" (o Excel copia com espaço sem quebra depois do R$) → centavos. Vazio tira o preço. */
 export function lerReais(texto: string): LeituraDeReais {
-  const limpo = texto.replace(/^\s*R\$/i, '').replace(/\s/g, '');
+  // Só o espaço depois do R$ e o das pontas saem: um espaço ou tabulação no meio (duas células coladas) não pode juntar dois números num só.
+  const limpo = texto.replace(/^\s*R\$\s*/i, '').trim();
   if (limpo === '') return { tipo: 'vazio' };
   let inteiro: string;
   let fracao = '';

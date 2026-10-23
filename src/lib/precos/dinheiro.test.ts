@@ -28,6 +28,21 @@ describe('lerReais', () => {
   });
 });
 
+describe('lerReais: espaço no meio do número não vira dígito', () => {
+  it.each([
+    ['duas células do Excel lado a lado (Lojista e Atacado)', '89\t79'],
+    ['REF e preço na mesma linha', '1593\t7,80'],
+    ['espaço digitado no meio', '7 80'],
+  ])('recusa %s', (_caso, texto) => {
+    expect(lerReais(texto)).toEqual({ tipo: 'invalido' });
+  });
+
+  it('continua aceitando o espaço sem quebra do Excel depois do R$ e os espaços das pontas', () => {
+    expect(lerReais('R$ 7,80')).toEqual({ tipo: 'valor', centavos: 780 });
+    expect(lerReais('  7,80  ')).toEqual({ tipo: 'valor', centavos: 780 });
+  });
+});
+
 describe('formatarReais', () => {
   it.each([
     [1, '0,01'],
