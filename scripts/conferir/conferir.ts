@@ -78,6 +78,18 @@ const CONFERENCIAS: [string, Conferir][] = [
     },
   ],
   [
+    'Preços fora do site público',
+    async ({ pedir }) => {
+      // Os preços ficam no repositório (content/precos.json) e nunca no site (spec da fase 8, §6.6).
+      const erros: string[] = [];
+      for (const caminho of ['/precos.json', '/content/precos.json']) {
+        const r = await pedir(caminho);
+        if (r.status !== 404) erros.push(`${caminho} respondeu ${r.status}, esperado 404`);
+      }
+      return erros.length > 0 ? erros : 'precos.json não é servido (404)';
+    },
+  ],
+  [
     'PDF completo',
     async ({ pedir }) => {
       const r = await pedir('/pdf/catalogo-completo.pdf', { method: 'HEAD' });

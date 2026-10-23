@@ -157,3 +157,19 @@ Se alguém publicou o mesmo produto depois de você começar o rascunho, o paine
 O painel funciona no celular: o menu fica embaixo, e a pré-visualização abre pelo botão **Ver como vai ficar**.
 
 ![O editor de produto no celular, com o menu embaixo](guia-do-painel/14-celular.png)
+
+## 15. Preços
+
+Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacado**. Os preços nunca aparecem no site público nem no PDF: quando a área do cliente entrar no ar, cada cliente vai ver só os da categoria dele.
+
+![A tela Preços, com a busca, o filtro "Só sem preço", o botão de reajuste e um preço mudado, realçado, com o publicado riscado embaixo](guia-do-painel/15-precos.png)
+
+- **Digitar:** escreva o valor (por exemplo, 7,80) e saia do campo ou tecle Enter. O preço mudado fica realçado, com o publicado riscado embaixo, até você publicar. Campo vazio tira o preço.
+- **Colar do Excel:** copie uma coluna de preços e cole no campo do primeiro tamanho. Os campos de baixo são preenchidos na ordem da lista que está na tela (com uma busca, só a lista filtrada). Se alguma linha não for um preço, nada é colado.
+- **Só sem preço:** mostra só os itens que estão sem preço em alguma categoria.
+- **Reajustar preços…:** muda todos os preços de uma vez por um percentual (8 para subir 8%, −5 para baixar 5%). Escolha as categorias, confira o exemplo e clique em **Aplicar reajuste**. O valor é arredondado para o centavo, e os itens sem preço continuam sem preço.
+
+![A janela Reajustar preços, com as duas categorias marcadas, 8% e o exemplo de um preço antes e depois](guia-do-painel/16-reajuste.png)
+
+- **Descartar alterações dos preços:** volta todos os preços aos publicados.
+- Os preços são publicados com o botão **Publicar**, como os produtos, e ficam no **Histórico** (dá para desfazer). Excluir um produto, ou um tamanho, tira o preço dele na mesma publicação.

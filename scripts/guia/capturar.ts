@@ -155,6 +155,23 @@ try {
   await salvar('13-conflito', conflitos);
   await conflitos.getByRole('button', { name: 'Descartar minhas alterações neste item' }).click();
 
+  // Preços: um preço mudado (realçado, com o publicado riscado) e a janela do reajuste. Nada disso é publicado.
+  await pagina.getByRole('navigation', { name: 'Telas do painel' }).getByRole('link', { name: 'Preços' }).click();
+  await pagina.getByRole('heading', { name: 'Preços', level: 1 }).waitFor();
+  // O aviso "o catálogo publicado mudou" sobrou do conflito: fechado, a captura mostra só a tela.
+  const entendi = pagina.getByRole('button', { name: 'Entendi' });
+  if (await entendi.isVisible()) await entendi.click();
+  await pagina.getByLabel('Buscar produto ou REF').fill('polipropileno');
+  const lojista = pagina.getByLabel('Coleira Dupla de Polipropileno, Nº 03, preço Lojista');
+  await lojista.fill('8,90');
+  await lojista.press('Enter');
+  await salvar('15-precos', pagina);
+  await pagina.getByRole('button', { name: 'Reajustar preços…' }).click();
+  const reajuste = pagina.getByRole('dialog', { name: 'Reajustar preços' });
+  await reajuste.getByLabel('Percentual (%)').fill('8');
+  await salvar('16-reajuste', reajuste);
+  await reajuste.getByRole('button', { name: 'Cancelar' }).click();
+
   // O editor no celular
   await entrar(celular, '/admin/produto?id=guia-de-exemplo');
   await celular.getByRole('heading', { name: NOME, level: 1 }).waitFor();

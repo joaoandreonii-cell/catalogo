@@ -63,6 +63,7 @@ describe('conferirSite', () => {
       'Página que não existe',
       'Versão no ar (versao.json)',
       'Catálogo (catalogo.json)',
+      'Preços fora do site público',
       'PDF completo',
       'Fotos guardadas por um ano',
       'SITE_URL no sitemap e no robots.txt',
@@ -71,6 +72,14 @@ describe('conferirSite', () => {
     ]);
     expect(lista.find((c) => c.item === 'Versão no ar (versao.json)')?.detalhe).toBe('commit 0123456 (gerado em 2026-10-05T12:00:00.000Z)');
     expect(lista.find((c) => c.item === 'PDF completo')?.detalhe).toBe('1,7 MB (o critério é até 8 MB)');
+  });
+
+  it('o arquivo de preços servido pelo site falha, com o endereço e o status', async () => {
+    const lista = await conferir((site) => {
+      site['GET /content/precos.json'] = { cabecalhos: JSON_, corpo: '{"precos":{}}' };
+    });
+    expect(falhas(lista)).toEqual(['Preços fora do site público: /content/precos.json respondeu 200, esperado 404']);
+    expect((await conferir()).find((c) => c.item === 'Preços fora do site público')?.detalhe).toBe('precos.json não é servido (404)');
   });
 
   it('não segue redirecionamentos: o endereço tem de responder ele mesmo', async () => {

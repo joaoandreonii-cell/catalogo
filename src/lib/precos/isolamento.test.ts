@@ -6,7 +6,16 @@ import { describe, expect, it } from 'vitest';
  * A garantia de que o preço não vaza (spec da fase 8, §6.6): só o painel, a API e a validação do build leem os preços.
  * Página, índice, PDF ou imagem que importasse `lib/precos` (ou abrisse `precos.json`) poderia levar preço para o `out/`.
  */
-const PODEM_LER = ['src/lib/precos/', 'src/lib/painel/', 'src/componentes/painel/', 'src/app/admin/', 'src/lib/api/', 'scripts/validar-conteudo.ts'];
+const PODEM_LER = [
+  'src/lib/precos/',
+  'src/lib/painel/',
+  'src/componentes/painel/',
+  'src/app/admin/',
+  'src/lib/api/',
+  'scripts/validar-conteudo.ts',
+  // Cita o arquivo só para conferir, de fora, que o site publicado NÃO o serve.
+  'scripts/conferir/conferir.ts',
+];
 
 function codigo(pasta: string): string[] {
   return (fs.readdirSync(pasta, { recursive: true }) as string[])

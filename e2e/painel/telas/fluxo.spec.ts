@@ -179,3 +179,40 @@ test('o histórico desfaz a última publicação e o catálogo volta ao que era'
   const { historico } = await repositorio(request);
   expect(historico[0].mensagem).toMatch(/^Painel: volta o catálogo para/);
 });
+
+test('digita, cola uma coluna do Excel, reajusta só o Atacado e publica os preços', async ({ page, request }) => {
+  await entrarNoPainel(page, '/admin/precos');
+  await expect(page.getByRole('heading', { name: 'Preços', level: 1 })).toBeVisible();
+  const campo = (rotulo: string, categoria: 'Lojista' | 'Atacado') => page.getByLabel(`Coleira Dupla de Polipropileno, ${rotulo}, preço ${categoria}`);
+
+  await campo('Nº 07', 'Lojista').fill('11,20');
+  await campo('Nº 07', 'Lojista').press('Enter');
+  // O Excel copia uma coluna com uma quebra de linha no fim; o evento de colar leva o texto como na área de transferência.
+  await campo('Nº 07', 'Atacado').evaluate((el, texto) => {
+    const dados = new DataTransfer();
+    dados.setData('text/plain', texto);
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
+  }, '9,90\r\n10,50\r\n11,00\r\n');
+  await expect(page.getByText('3 preços colados em Atacado.')).toBeVisible();
+  await expect(campo('Nº 09', 'Atacado')).toHaveValue('11,00');
+
+  await page.getByRole('button', { name: 'Reajustar preços…' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Reajustar preços' });
+  await dialogo.getByRole('checkbox', { name: 'Lojista' }).uncheck();
+  await dialogo.getByLabel('Percentual (%)').fill('10');
+  await dialogo.getByRole('button', { name: 'Aplicar reajuste' }).click();
+  await expect(page.getByText(/^Reajuste de \+10% aplicado em Atacado: 10 preços mudaram\./)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await publicar(page);
+
+  const { arquivos, historico } = await repositorio(request);
+  const publicados = JSON.parse(arquivos['content/precos.json']) as { precos: Record<string, Record<string, { lojista?: number; atacado?: number }>> };
+  expect(publicados.precos['coleira-dupla-de-polipropileno']).toMatchObject({
+    'n-02': { lojista: 780, atacado: 759 },
+    'n-07': { lojista: 1120, atacado: 1089 },
+    'n-08': { atacado: 1155 },
+    'n-09': { atacado: 1210 },
+  });
+  expect(publicados.precos['cinto-para-carpinteiro-couro-cromo']).toEqual({ polipropileno: { lojista: 7900, atacado: 7700 }, couro: { lojista: 8900, atacado: 8690 } });
+  expect(historico[0].mensagem).toBe('Painel: altera Preços');
+});
