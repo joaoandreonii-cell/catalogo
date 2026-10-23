@@ -48,7 +48,7 @@ export function filtrarItens(itens: readonly ItemDePreco[], busca: string, soSem
   const termo = normalizar(busca);
   return itens.filter((item) => {
     if (soSemPreco && !faltaPreco(precos, item.produtoId, item.chave)) return false;
-    return termo === '' || normalizar(item.produto).includes(termo) || (item.ref ?? '').includes(termo);
+    return termo === '' || normalizar(item.produto).includes(termo) || normalizar(item.ref ?? '').includes(termo);
   });
 }
 

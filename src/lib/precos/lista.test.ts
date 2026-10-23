@@ -22,6 +22,11 @@ describe('filtrarItens', () => {
     expect(chaves(filtrarItens(itens, ' 1727 ', false, precos))).toEqual(['cinto-teste/_']);
   });
 
+  it('acha uma REF com letras e hífen, sem importar maiúscula nem o que se digita antes ou depois', () => {
+    const comLetras = [{ ...itens[0], ref: 'PC-105' }];
+    for (const busca of ['PC-105', 'pc-105', 'PC', ' pc-1 ']) expect(filtrarItens(comLetras, busca, false, precos), busca).toHaveLength(1);
+  });
+
   it('"Só sem preço" deixa os itens sem preço em alguma categoria', () => {
     expect(chaves(filtrarItens(itens, '', true, precos))).toEqual(['bainha-teste/_', 'coleira-teste/n-02', 'coleira-teste/n-03', 'coleira-teste/n-04']);
   });
