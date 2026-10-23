@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { conteudoExemplo } from '../conteudo/exemplo';
+import { ITEM_UNICO, PRECOS_VAZIOS, type Precos } from './esquema';
+import { comPreco, faltaPreco, podarPrecos, precoDe } from './operacoes';
+
+const precos: Precos = {
+  precos: {
+    'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 }, 'n-03': { lojista: 840 } },
+    'cinto-teste': { [ITEM_UNICO]: { lojista: 8900, atacado: 7900 } },
+  },
+};
+
+describe('precoDe e comPreco', () => {
+  it('lê o preço de uma categoria; sem preço é undefined', () => {
+    expect(precoDe(precos, 'coleira-teste', 'n-02', 'atacado')).toBe(690);
+    expect(precoDe(precos, 'coleira-teste', 'n-03', 'atacado')).toBeUndefined();
+    expect(precoDe(precos, 'bainha-teste', ITEM_UNICO, 'lojista')).toBeUndefined();
+  });
+
+  it('troca um preço sem mexer no original', () => {
+    const novo = comPreco(precos, 'coleira-teste', 'n-03', 'atacado', 750);
+    expect(novo.precos['coleira-teste']['n-03']).toEqual({ lojista: 840, atacado: 750 });
+    expect(precos.precos['coleira-teste']['n-03']).toEqual({ lojista: 840 });
+  });
+
+  it('tirar o último preço de um item e de um produto tira o item e o produto do arquivo', () => {
+    const semN03 = comPreco(precos, 'coleira-teste', 'n-03', 'lojista', null);
+    expect(semN03.precos['coleira-teste']).toEqual({ 'n-02': { lojista: 780, atacado: 690 } });
+    const semCinto = comPreco(comPreco(precos, 'cinto-teste', ITEM_UNICO, 'lojista', null), 'cinto-teste', ITEM_UNICO, 'atacado', null);
+    expect('cinto-teste' in semCinto.precos).toBe(false);
+  });
+
+  it('o primeiro preço de um produto cria o produto e o item', () => {
+    expect(comPreco(PRECOS_VAZIOS, 'bainha-teste', ITEM_UNICO, 'lojista', 4500)).toEqual({ precos: { 'bainha-teste': { [ITEM_UNICO]: { lojista: 4500 } } } });
+  });
+});
+
+describe('podarPrecos', () => {
+  it('tira o preço de produto excluído e de tamanho que saiu do eixo', () => {
+    const c = conteudoExemplo();
+    c.produtos = c.produtos.filter((p) => p.id !== 'cinto-teste');
+    c.produtos.find((p) => p.id === 'coleira-teste')!.grade.principal!.valores.splice(1, 1); // sai o Nº 03
+    expect(podarPrecos(precos, c)).toEqual({ precos: { 'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 } } } });
+  });
+
+  it('arruma o arquivo na ordem do catálogo, com Lojista antes de Atacado', () => {
+    const baguncado: Precos = { precos: { 'coleira-teste': { 'n-03': { atacado: 700, lojista: 840 }, 'n-02': { lojista: 780 } }, 'cinto-teste': { [ITEM_UNICO]: { lojista: 8900 } } } };
+    const podado = podarPrecos(baguncado, conteudoExemplo());
+    expect(JSON.stringify(podado)).toBe(
+      JSON.stringify({ precos: { 'cinto-teste': { [ITEM_UNICO]: { lojista: 8900 } }, 'coleira-teste': { 'n-02': { lojista: 780 }, 'n-03': { lojista: 840, atacado: 700 } } } }),
+    );
+  });
+});
+
+describe('faltaPreco', () => {
+  it('falta quando alguma categoria está sem preço', () => {
+    expect(faltaPreco(precos, 'coleira-teste', 'n-02')).toBe(false);
+    expect(faltaPreco(precos, 'coleira-teste', 'n-03')).toBe(true);
+    expect(faltaPreco(precos, 'coleira-teste', 'n-04')).toBe(true);
+  });
+});
