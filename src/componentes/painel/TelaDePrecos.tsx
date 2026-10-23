@@ -37,6 +37,8 @@ export function TelaDePrecos() {
   const central = useCentral();
   const [busca, setBusca] = useState('');
   const [soSemPreco, setSoSemPreco] = useState(false);
+  /** Os itens sem preço na hora em que o filtro foi ligado: eles ficam na lista enquanto a pessoa os preenche. */
+  const [semPrecoAoFiltrar, setSemPrecoAoFiltrar] = useState<ReadonlySet<string>>(new Set());
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
   const [reajustando, setReajustando] = useState(false);
@@ -46,7 +48,11 @@ export function TelaDePrecos() {
   const precos = precosDeTrabalho(base, rascunho);
   const todos = itensDePreco(conteudo);
   const faltando = todos.filter((i) => faltaPreco(precos, i.produtoId, i.chave)).length;
-  const naTela = filtrarItens(todos, busca, soSemPreco, precos);
+  const chaveDoItem = (i: ItemDePreco) => `${i.produtoId}/${i.chave}`;
+  // Com o filtro ligado, o item que acabou de ficar completo não some na hora (o valor confirmado e o foco ficam onde estão): a lista só se refaz quando o filtro é ligado de novo.
+  const naTela = filtrarItens(todos, busca, false, precos).filter(
+    (i) => !soSemPreco || semPrecoAoFiltrar.has(chaveDoItem(i)) || faltaPreco(precos, i.produtoId, i.chave),
+  );
   const grupos = agrupar(naTela);
 
   const trocar = (item: ItemDePreco, categoria: CategoriaDePreco, centavos: number | null) =>
@@ -89,7 +95,10 @@ export function TelaDePrecos() {
         <button
           type="button"
           aria-pressed={soSemPreco}
-          onClick={() => setSoSemPreco(!soSemPreco)}
+          onClick={() => {
+            setSemPrecoAoFiltrar(new Set(todos.filter((i) => faltaPreco(precos, i.produtoId, i.chave)).map(chaveDoItem)));
+            setSoSemPreco(!soSemPreco);
+          }}
           className={`${BOTAO_SECUNDARIO} aria-pressed:bg-marinho aria-pressed:text-white`}
         >
           Só sem preço ({faltando})

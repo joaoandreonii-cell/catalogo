@@ -97,6 +97,28 @@ describe('TelaDePrecos (spec da fase 8, §6.2)', () => {
     ]);
   });
 
+  it('com "Só sem preço", o item que acabou de ficar completo continua na lista até o filtro ser refeito: o foco e o valor não somem', async () => {
+    const { campo } = await abrir();
+    const filtro = screen.getByRole('button', { name: 'Só sem preço (3)' });
+    fireEvent.click(filtro);
+    const lojista = campo('Bainha Teste, preço único, preço Lojista');
+    const atacado = campo('Bainha Teste, preço único, preço Atacado');
+    for (const [c, valor] of [[lojista, '7,80'], [atacado, '6,90']] as const) {
+      c.focus();
+      fireEvent.change(c, { target: { value: valor } });
+      fireEvent.keyDown(c, { key: 'Enter' });
+    }
+    expect(screen.getByRole('button', { name: 'Só sem preço (2)' })).toBeInTheDocument();
+    expect(campo('Bainha Teste, preço único, preço Atacado')).toBe(atacado);
+    expect(atacado).toHaveValue('6,90');
+    expect(document.activeElement).toBe(atacado);
+    // Ligar o filtro de novo refaz a lista: o item completo sai.
+    fireEvent.click(screen.getByRole('button', { name: 'Só sem preço (2)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Só sem preço (2)' }));
+    expect(screen.queryByLabelText('Bainha Teste, preço único, preço Atacado')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Coleira Teste, Nº 03, preço Lojista')).toBeInTheDocument();
+  });
+
   it('colar uma coluna do Excel preenche o campo e os de baixo, e diz quantos foram colados', async () => {
     const { campo, precos } = await abrir();
     fireEvent.paste(campo('Bainha Teste, preço único, preço Atacado'), { clipboardData: { getData: () => '45,00\r\n7,10\r\n7,50\r\n' } });
