@@ -29,7 +29,15 @@ export type CodigoErro =
 export type CorpoErro = { erro: CodigoErro; mensagem: string; conflitos?: string[] };
 
 /** O conteúdo como veio do repositório: ainda não passou pelos esquemas (o painel valida com `lerBase`; o build, depois). */
-export type ConteudoBruto = { config: unknown; linhas: unknown; categorias: unknown; cores: unknown; produtos: unknown[] };
+export type ConteudoBruto = {
+  config: unknown;
+  linhas: unknown;
+  categorias: unknown;
+  cores: unknown;
+  produtos: unknown[];
+  /** `content/precos.json` (fase 8a); ausente quando o arquivo ainda não existe. Só o painel recebe isto. */
+  precos?: unknown;
+};
 
 /** `GET /api/estado`. */
 export type EstadoApi = {

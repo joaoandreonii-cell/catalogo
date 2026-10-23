@@ -26,6 +26,7 @@ export function montarConteudo(textos: Record<string, string>): ConteudoBruto {
     categorias: lerJsonDoRepositorio(textos, 'content/categorias.json'),
     cores: lerJsonDoRepositorio(textos, 'content/cores.json'),
     produtos,
+    precos: 'content/precos.json' in textos ? lerJsonDoRepositorio(textos, 'content/precos.json') : undefined,
   };
 }
 

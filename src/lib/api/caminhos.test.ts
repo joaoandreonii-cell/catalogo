@@ -8,12 +8,13 @@ function arquivosDe(dir: string): string[] {
 }
 
 describe('caminhoPermitido', () => {
-  it('aceita os 4 arquivos globais, um produto e uma foto', () => {
+  it('aceita os 5 arquivos globais (os preços inclusive), um produto e uma foto', () => {
     for (const caminho of [
       'content/config.json',
       'content/linhas.json',
       'content/categorias.json',
       'content/cores.json',
+      'content/precos.json',
       'content/produtos/coleira-dupla-de-polipropileno.json',
       'content/fotos/coleira-dupla-de-polipropileno-3f9a1c2e.jpg',
     ]) {

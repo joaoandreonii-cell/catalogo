@@ -118,4 +118,17 @@ describe('montarConteudo', () => {
     };
     expect(montarConteudo(textos).produtos).toEqual([{ id: 'a' }, { id: 'b' }]);
   });
+
+  it('traz content/precos.json quando ele existe; sem o arquivo, não há a chave', () => {
+    const c = conteudoExemplo();
+    const textos: Record<string, string> = {
+      'content/config.json': serializarJson(c.config),
+      'content/linhas.json': serializarJson(c.linhas),
+      'content/categorias.json': serializarJson(c.categorias),
+      'content/cores.json': serializarJson(c.cores),
+    };
+    expect(montarConteudo(textos).precos).toBeUndefined();
+    const precos = { precos: { 'coleira-teste': { 'n-02': { lojista: 780 } } } };
+    expect(montarConteudo({ ...textos, 'content/precos.json': serializarJson(precos) }).precos).toEqual(precos);
+  });
 });
