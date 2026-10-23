@@ -6,7 +6,8 @@ import { comPreco } from '../precos/operacoes';
 import { lerBase } from './base';
 import { editarPrecos } from './globais';
 import { mensagemAutomatica, montarPedido } from './pedido';
-import { contarAlteracoes, descartarItem, excluirProduto, itensAlterados, precosDeTrabalho, rascunhoVazio } from './rascunho';
+import { novoProduto } from './produtos';
+import { conteudoDeTrabalho, contarAlteracoes, definirProduto, descartarItem, excluirProduto, itensAlterados, precosDeTrabalho, rascunhoVazio } from './rascunho';
 import { reconciliar } from './reconciliar';
 import { baseDeConteudo, estadoDeConteudo, evoluirBase } from './teste-painel';
 
@@ -119,5 +120,27 @@ describe('reconciliar preços', () => {
     expect(conflitos).toEqual([]);
     expect(jaPublicados).toEqual(['Preços']);
     expect(itensAlterados(nova, rascunho)).toEqual([]);
+  });
+});
+
+describe('um produto novo com o nome de um produto excluído no mesmo rascunho', () => {
+  it('começa sem preço: não herda os do excluído (spec §6.1, "item novo começa sem preço")', () => {
+    const base = comPrecos();
+    let r = excluirProduto(rascunhoVazio(base), base, 'cinto-teste');
+    const velho = base.conteudo.produtos.find((p) => p.id === 'cinto-teste')!;
+    const novo = novoProduto(conteudoDeTrabalho(base, r), { nome: velho.nome, linha: velho.linha, categoria: velho.categoria });
+    expect(novo.id).toBe('cinto-teste');
+    r = definirProduto(r, base, novo);
+    expect(precosDeTrabalho(base, r).precos['cinto-teste']).toBeUndefined();
+    expect(precosDeTrabalho(base, r).precos['coleira-teste']).toEqual(PUBLICADOS.precos['coleira-teste']);
+    expect(itensAlterados(base, r).map((i) => i.rotulo)).toContain('Preços');
+  });
+
+  it('editar um produto que existe não mexe nos preços dele', () => {
+    const base = comPrecos();
+    const produto = { ...base.conteudo.produtos.find((p) => p.id === 'cinto-teste')!, resumo: 'outro resumo' };
+    const r = definirProduto(rascunhoVazio(base), base, produto);
+    expect(precosDeTrabalho(base, r)).toEqual(PUBLICADOS);
+    expect(itensAlterados(base, r).map((i) => i.rotulo)).not.toContain('Preços');
   });
 });

@@ -120,7 +120,12 @@ function comShaOriginal(r: Rascunho, base: Base, caminho: string): Rascunho['sha
 
 export function definirProduto(r: Rascunho, base: Base, produto: Produto): Rascunho {
   const caminho = caminhoDoProduto(produto.id);
-  return normalizar({ ...r, produtos: { ...r.produtos, [produto.id]: produto }, shaOriginal: comShaOriginal(r, base, caminho) }, base);
+  const novo = normalizar({ ...r, produtos: { ...r.produtos, [produto.id]: produto }, shaOriginal: comShaOriginal(r, base, caminho) }, base);
+  // Um produto novo que pega o id de um excluído no mesmo rascunho é "item novo": começa sem preço, sem herdar os do excluído.
+  const precos = r.globais.precos ?? base.precos;
+  if (r.produtos[produto.id] !== null || !(produto.id in precos.precos)) return novo;
+  const { [produto.id]: _herdados, ...semOProduto } = precos.precos;
+  return definirGlobal(novo, base, 'precos', { precos: semOProduto });
 }
 
 /** Exclui um produto publicado (vira `null`) ou esquece um produto que só existia no rascunho. */
