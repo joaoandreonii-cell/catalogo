@@ -54,8 +54,9 @@ export function textosDoConflito(c: Conflito): TextosDoConflito {
     };
   }
   if (c.motivo === 'criado-por-outro') {
+    // Só os preços chegam aqui como arquivo global: os outros quatro já existem desde o começo.
     return {
-      descricao: 'Outra publicação criou um item com o mesmo nome interno.',
+      descricao: c.tipo === 'global' ? 'Outra publicação também criou os preços.' : 'Outra publicação criou um item com o mesmo nome interno.',
       manter: 'Manter a minha versão (substitui a outra)',
       descartar: 'Descartar o meu',
     };

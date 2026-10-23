@@ -74,6 +74,14 @@ describe('textosDoConflito', () => {
     expect(textosDoConflito({ ...base, motivo: 'criado-por-outro', minha: 'gravar' }).descartar).toBe('Descartar o meu');
   });
 
+  it('os preços criados pelas duas pessoas: o texto fala do arquivo, e não de "um item com o mesmo nome interno"', () => {
+    expect(textosDoConflito({ caminho: 'content/precos.json', tipo: 'global', rotulo: 'Preços', motivo: 'criado-por-outro', minha: 'gravar' })).toEqual({
+      descricao: 'Outra publicação também criou os preços.',
+      manter: 'Manter a minha versão (substitui a outra)',
+      descartar: 'Descartar o meu',
+    });
+  });
+
   it('eu excluí e a outra publicação alterou', () => {
     expect(textosDoConflito({ ...base, motivo: 'alterado', minha: 'apagar' })).toEqual({
       descricao: 'Você excluiu este produto, mas outra publicação o alterou.',
