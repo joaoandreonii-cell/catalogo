@@ -39,3 +39,8 @@ export function reajustar(precos: Precos, percentual: number, categorias: readon
   }
   return { precos: { precos: novos }, mudados };
 }
+
+/** 8 → "+8%"; -5 → "−5%"; 7.5 → "+7,5%" (o aviso do reajuste aplicado). */
+export function formatarPercentual(percentual: number): string {
+  return `${percentual > 0 ? '+' : '−'}${String(Math.abs(percentual)).replace('.', ',')}%`;
+}

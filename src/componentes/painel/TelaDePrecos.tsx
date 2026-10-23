@@ -7,9 +7,11 @@ import { descartarItem, precosDeTrabalho } from '@/lib/painel/rascunho';
 import { CAMINHO_DOS_PRECOS, CATEGORIAS_DE_PRECO, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/esquema';
 import { itensDePreco, type ItemDePreco } from '@/lib/precos/itens';
 import { colarNaColuna, comPreco, faltaPreco, filtrarItens, precoDe } from '@/lib/precos/operacoes';
+import { formatarPercentual, reajustar } from '@/lib/precos/reajuste';
 import { plural } from '@/lib/texto/plural';
 import { AVISO, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO } from './classes';
 import { CampoDePreco } from './CampoDePreco';
+import { DialogoDeReajuste } from './DialogoDeReajuste';
 import { useCentral, usePainel } from './ProvedorDoPainel';
 
 type Grupo = { produtoId: string; produto: string; ativo: boolean; itens: { item: ItemDePreco; indice: number }[] };
@@ -36,6 +38,7 @@ export function TelaDePrecos() {
   const [soSemPreco, setSoSemPreco] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
+  const [reajustando, setReajustando] = useState(false);
   const { base, rascunho, conteudo } = painel;
   if (!base || !rascunho || !conteudo || !central) return null;
 
@@ -53,6 +56,16 @@ export function TelaDePrecos() {
     central.editar(editarPrecos((p) => colarNaColuna(p, naTela, indice, categoria, valores).precos));
     const sobra = colagem.sobraram > 0 ? ` ${colagem.sobraram} ${plural(colagem.sobraram, 'linha sobrou', 'linhas sobraram')}: a lista acabou antes.` : '';
     setAviso(`${colagem.colados} ${plural(colagem.colados, 'preço colado', 'preços colados')} em ${NOME_DA_CATEGORIA[categoria]}.${sobra}`);
+  };
+
+  const aplicarReajuste = (percentual: number, categorias: CategoriaDePreco[]) => {
+    const { mudados } = reajustar(precos, percentual, categorias);
+    central.editar(editarPrecos((p) => reajustar(p, percentual, categorias).precos));
+    setReajustando(false);
+    const onde = categorias.map((c) => NOME_DA_CATEGORIA[c]).join(' e ');
+    setAviso(
+      `Reajuste de ${formatarPercentual(percentual)} aplicado em ${onde}: ${mudados} ${plural(mudados, 'preço mudou', 'preços mudaram')}. Confira e clique em Publicar, ou descarte as alterações.`,
+    );
   };
 
   return (
@@ -78,6 +91,9 @@ export function TelaDePrecos() {
           className={`${BOTAO_SECUNDARIO} aria-pressed:bg-marinho aria-pressed:text-white`}
         >
           Só sem preço ({faltando})
+        </button>
+        <button type="button" onClick={() => setReajustando(true)} className={BOTAO_SECUNDARIO}>
+          Reajustar preços…
         </button>
         {rascunho.globais.precos !== undefined && (
           <button type="button" onClick={() => setConfirmarDescarte(true)} className={BOTAO_PERIGO}>
@@ -137,6 +153,7 @@ export function TelaDePrecos() {
         ))}
       </div>
 
+      <DialogoDeReajuste aberto={reajustando} precos={precos} itens={todos} aoAplicar={aplicarReajuste} aoFechar={() => setReajustando(false)} />
       <DialogoConfirmacao
         aberto={confirmarDescarte}
         titulo="Descartar as alterações dos preços?"

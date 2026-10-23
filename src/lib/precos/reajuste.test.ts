@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_UNICO, MAXIMO_EM_CENTAVOS, type Precos } from './esquema';
-import { lerPercentual, reajustar, reajustarCentavos } from './reajuste';
+import { formatarPercentual, lerPercentual, reajustar, reajustarCentavos } from './reajuste';
 
 describe('lerPercentual', () => {
   it.each([
@@ -70,5 +70,16 @@ describe('reajustar', () => {
   it('não mexe nos preços originais', () => {
     reajustar(precos, 8, ['lojista', 'atacado']);
     expect(precos.precos['coleira-teste']['n-02']).toEqual({ lojista: 780, atacado: 690 });
+  });
+});
+
+describe('formatarPercentual', () => {
+  it.each([
+    [8, '+8%'],
+    [-5, '−5%'],
+    [7.5, '+7,5%'],
+    [-0.25, '−0,25%'],
+  ])('%d é "%s"', (percentual, texto) => {
+    expect(formatarPercentual(percentual)).toBe(texto);
   });
 });
