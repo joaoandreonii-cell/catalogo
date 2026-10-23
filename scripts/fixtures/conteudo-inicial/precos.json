@@ -1,0 +1,46 @@
+{
+  "precos": {
+    "cinto-para-carpinteiro-couro-cromo": {
+      "polipropileno": {
+        "lojista": 7900,
+        "atacado": 7000
+      },
+      "couro": {
+        "lojista": 8900,
+        "atacado": 7900
+      }
+    },
+    "cinto-para-eletricista-em-couro-cromo": {
+      "_": {
+        "lojista": 9500
+      }
+    },
+    "coleira-de-couro-natural-sem-destorcedor": {
+      "n-13": {
+        "lojista": 9876543
+      }
+    },
+    "coleira-dupla-de-polipropileno": {
+      "n-02": {
+        "lojista": 780,
+        "atacado": 690
+      },
+      "n-03": {
+        "lojista": 820,
+        "atacado": 730
+      },
+      "n-04": {
+        "lojista": 910,
+        "atacado": 800
+      },
+      "n-05": {
+        "lojista": 960,
+        "atacado": 850
+      },
+      "n-06": {
+        "lojista": 1040,
+        "atacado": 920
+      }
+    }
+  }
+}
