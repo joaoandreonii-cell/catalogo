@@ -2,7 +2,12 @@
   "precos": {
     "cinto-para-carpinteiro-couro-cromo": {
       "polipropileno": {
-        "lojista": 3000
+        "lojista": 3000,
+        "atacado": 2500
+      },
+      "couro": {
+        "lojista": 1500,
+        "atacado": 2050
       }
     }
   }
