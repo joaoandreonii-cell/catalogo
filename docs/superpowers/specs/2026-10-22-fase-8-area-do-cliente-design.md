@@ -4,6 +4,7 @@
 - **Origem:** itens 8, 9 e 11 da lista do João (`lista_de_melhorias_V1.md`): "criar login para clientes recorrentes", "incluir preços de cada produto, com categorias de clientes" e "e-mail no cadastro definitivo". O entendimento inicial está na [spec das melhorias V1, §5](2026-10-20-melhorias-v1-design.md). Esta spec substitui a lista "Em aberto" de lá.
 - **Ponto de partida:** o catálogo no ar em `https://catalogo-3yn.pages.dev`, `main` em `c019a62`, com a fase 7c. A arquitetura é a do [desenho original](2026-10-01-catalogo-real-acessorios-design.md): site estático no Cloudflare Pages, conteúdo no Git, painel em `/admin` e Pages Functions em `/api/*`.
 - **Brainstorming:** 22/10/2026, com esboços mostrados no navegador (não versionados). No fim, o João pediu: "pode tomar as decisões que achar melhor daqui pra frente, quero ter o mínimo possível de intervenção". Por isso, tudo o que está marcado como **decisão do agente** foi decidido pelo agente, e a §12 reúne essas decisões para conferência.
+- **Acréscimo de 24/10/2026:** com a 8a no ar, o João pediu "um recurso de importar/exportar uma planilha do excel para atualizar os preços automaticamente". Virou a fase **8a2** (§14).
 
 ## 1. Objetivo
 
@@ -30,7 +31,8 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
 | Preços no painel | **Uma tela "Preços" única**, com todos os produtos. Ela tem **"Reajustar preços" só por percentual**, aplicado a todos os itens de uma vez. O reajuste por valor em reais foi recusado, porque os preços variam muito entre si. |
 | LGPD | O agente propôs, e o João concordou ("de acordo"), com o conteúdo da §7.9. Excluir a conta **apaga tudo**, inclusive o histórico. |
 | E-mail | O serviço grátis exige registros no DNS de `pacce.com.br`. O João consegue mexer no DNS, "mas não agora". |
-| Divisão | **8a, 8b e 8c**, nessa ordem, cada uma no ar antes da próxima (§5). |
+| Divisão | **8a, 8b e 8c**, nessa ordem, cada uma no ar antes da próxima (§5). Em 24/10/2026 entrou a **8a2**, antes da 8b. |
+| Planilha do Excel | **Exportar e importar os preços por uma planilha do Excel**, para atualizar todos de uma vez (pedido de 24/10/2026, com a 8a no ar; §14). |
 | Custo | **R$ 0 por mês** continua obrigatório. |
 
 ## 3. Metas, fora do escopo e anti-metas
@@ -76,16 +78,18 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
 - **Regras do agente** (memória do projeto): o agente nunca cria conta, token, segredo, banco ou widget, e nunca recebe senha, chave ou código. O João cria tudo com um passo a passo e cola os valores direto na Cloudflare. O `content/` é do painel: o agente não edita à mão.
 - **CLI:** o `CLAUDE.md` manda usar a CLI `cf` (não há configuração do Wrangler no projeto). Ela não está instalada, e o João a roda com `!` quando for preciso. Sempre que der, prefira um caminho pelo painel da Cloudflare.
 
-## 5. Divisão em três fases
+## 5. Divisão em fases
 
 | Fase | O que entra | Depende de | O cliente vê |
 |---|---|---|---|
 | **8a · Preços no painel** | O arquivo de preços, a tela "Preços", "Reajustar preços", colar do Excel e a validação no build | Nada novo | Nada (o site não muda) |
+| **8a2 · Preços pelo Excel** | Baixar a planilha de preços e importá-la de volta, com um resumo antes de aplicar (§14) | Nada novo | Nada (o site não muda) |
 | **8b · Área do cliente** | Banco D1, e-mails, verificação contra robôs, pedir cadastro, entrar com código, sessão, tela "Clientes" no painel, preços no site e no pedido, mensagem do WhatsApp com valores, "Minha conta" (dados), Política de Privacidade | DNS do `pacce.com.br`, conta no Resend, banco D1, widget do Turnstile e segredo novo, todos criados pelo João com guia | Preços, dados preenchidos, conta |
 | **8c · Histórico** | Número do pedido, cópia guardada ao enviar, lista e detalhe em "Minha conta", "Repetir pedido" e "Último pedido" no painel | 8b no ar | Histórico e repetir |
 
 - Um plano por fase, escrito só quando a anterior estiver no ar, como nas fases 7a a 7c.
 - A 8a deixa a loja digitar os preços enquanto o DNS não fica pronto.
+- A 8a2 entrou depois, em 24/10/2026, com a 8a no ar. Ela também não depende do DNS, então vem antes da 8b.
 - A 8b pode ser construída e testada inteira sem DNS, com o e-mail de mentira dos testes. Ela só vai ao ar depois que o domínio estiver verificado no Resend.
 
 ## 6. Fase 8a: preços no painel
@@ -514,3 +518,59 @@ O agente nunca vê os valores secretos. Os passos vão para `docs/operacao.md`.
 - O desenho das telas novas dentro da identidade atual: marinho, amarelo e amarelo-claro, botões de ação amarelos, vermelho para erro, a família Oficina e os esboços do brainstorming como referência.
 - **Ponto a confirmar no começo do plano da 8b:** se o módulo gerado no build entra no pacote das Functions (§7.1). Se não entrar, vale o plano B.
 - **Dados que o plano da 8b pede ao João:** a razão social e o CNPJ da Pacce, para a Política.
+
+## 14. Fase 8a2: preços pelo Excel (exportar e importar)
+
+Pedido do João em 24/10/2026, com a 8a no ar: "quero incluir na spec um recurso de importar/exportar uma planilha do excel para atualizar os preços automaticamente". Ele pediu o mínimo de intervenção, então o desenho abaixo é do agente; as decisões estão marcadas para ele conferir lendo.
+
+### 14.1 Como funciona
+
+- A tela "Preços" ganha dois botões: **"Baixar planilha (Excel)"** e **"Importar planilha…"**.
+- **Ida e volta (decisão do agente):** a planilha que se importa é a que o painel exporta. A loja baixa, muda os preços no Excel (à mão, com fórmulas, ou colando de outra planilha) e importa de volta.
+- **Código do item:** cada linha leva o código do item, e é por ele que a importação acha o tamanho certo. A REF não serve para isso, porque 54 tamanhos de hoje dividem a REF do produto.
+- **Importar não publica.** A importação muda o rascunho, como o reajuste. A loja confere na tela (preço mudado realçado, publicado riscado) e clica em Publicar. "Descartar alterações dos preços" volta tudo.
+
+### 14.2 A planilha exportada
+
+- **Arquivo:** um `.xlsx` de verdade, que abre direto no Excel, no LibreOffice e no Google Planilhas. O nome é `precos-pacce-AAAA-MM-DD.xlsx`, com uma aba "Preços".
+- **Colunas, nesta ordem:** Linha · Produto · Tamanho ou variante · Medida · REF · Lojista · Atacado · Código (não altere).
+- **Linhas:** uma por item, na ordem da tela (a ordem do catálogo, com os inativos no fim e "(inativo)" depois do nome do produto). O item único fica com "Tamanho ou variante" vazio.
+- **Preços:** número com duas casas, que o Excel em português mostra como "7,80". Item sem preço fica com a célula vazia.
+- **Aparência:** primeira linha em negrito e congelada, e larguras das colunas ajustadas ao conteúdo.
+- **Quais preços (decisão do agente):** os que a tela mostra agora, com o rascunho, e não só os publicados.
+- **O código:** `<id do produto>/<chave>`, como `coleira-dupla-de-polipropileno/n-02` ou `cinto-para-eletricista-em-couro-cromo/_`.
+
+### 14.3 A importação
+
+- **Arquivos aceitos:** o `.xlsx` (também depois de salvo de novo pelo Excel, pelo LibreOffice ou pelo Google Planilhas) e o `.csv` (decisão do agente: o "CSV (separado por vírgulas)" do Excel em português usa ponto e vírgula), até 2 MB. O arquivo é lido no navegador e não vai para servidor nenhum.
+- **Colunas:** a importação lê a primeira aba e acha as colunas Lojista, Atacado e Código pelo título, em qualquer ordem. As outras colunas servem só para a pessoa se guiar e são ignoradas.
+- **Valores:**
+  - número (`7,8`, `7.80`, ou uma fórmula, que vale pelo resultado) ou texto no formato que o painel já aceita (`R$ 7,80`, `1.234,56`);
+  - arredondado para o centavo;
+  - célula vazia quer dizer sem preço.
+- **Uma janela de resumo aparece antes de aplicar** (decisão do agente):
+  - **o que muda:** quantos preços mudam, com a lista "produto, tamanho, categoria: antes → depois" (os 20 primeiros e "e mais N");
+  - **o que fica igual:** quantos preços ficam iguais;
+  - **avisos, que não impedem:** uma linha com código que não existe mais (produto ou tamanho excluído depois da exportação) é ignorada. Um item do catálogo que não está na planilha fica como está;
+  - **erros, que impedem a importação inteira:** valor que não é preço, coluna Lojista, Atacado ou Código faltando, o mesmo código em duas linhas, e arquivo que não é planilha. Cada erro diz a linha e a coluna, para corrigir no Excel e importar de novo.
+- **Aplicar:** muda o rascunho, e o aviso no alto diz "Planilha importada: N preços mudaram. Confira e clique em Publicar, ou descarte as alterações."
+
+### 14.4 Construção (decisão do agente)
+
+- **Sem dependência nova:** o painel escreve e lê o `.xlsx` sozinho (um `.xlsx` é um zip com XML).
+  - Exportar grava o zip sem compressão.
+  - Importar descompacta com o `DecompressionStream` do navegador (`deflate-raw`, que os navegadores atuais têm) e lê o XML com o `DOMParser`.
+  - Só a primeira aba, com textos e números: textos compartilhados, textos na célula e o resultado das fórmulas.
+- **Onde fica a lógica:** em `src/lib/precos/` (montar as linhas, ler a planilha, comparar com os preços), e ela passa pela guarda de isolamento como o resto.
+- **Testes:**
+  - a ida e volta: exportar e importar dá os mesmos preços;
+  - planilhas montadas do jeito que o Excel grava: textos compartilhados, número com casa decimal longa (`7.8000000000000007`) e fórmula com resultado;
+  - CSV com ponto e vírgula e com BOM;
+  - cada erro e cada aviso da 14.3;
+  - um e2e que baixa a planilha, importa uma versão mudada e publica.
+- **Guia do painel:** a seção 15 ganha o passo a passo, com uma captura da janela de resumo.
+
+### 14.5 Fora desta fase
+
+- Importar uma planilha de outro sistema, com outras colunas e sem o código. Para isso, copie a coluna de preços para a planilha exportada, ou cole direto na tela (a colagem da 8a).
+- Importar produtos, tamanhos ou REFs. A planilha só muda preços.
