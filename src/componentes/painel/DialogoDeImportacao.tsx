@@ -55,12 +55,19 @@ export function DialogoDeImportacao({ estado, aoAplicar, aoFechar }: Props) {
     );
   } else if (estado?.tipo === 'pronta') {
     const n = estado.mudancas.length;
+    // A lista mostra só as primeiras linhas: o total de preços tirados fica à vista, para não passar despercebido.
+    const semPreco = estado.mudancas.filter((m) => m.depois === undefined).length;
     corpo = (
       <>
         <p className="text-base font-semibold text-marinho">
           {n === 0 ? 'Nenhum preço muda.' : `${n} ${plural(n, 'preço muda', 'preços mudam')}:`}
         </p>
         {n > 0 && <Lista itens={estado.mudancas.map(descreverMudanca)} rotulo="Preços que mudam" />}
+        {semPreco > 0 && (
+          <p className="font-semibold text-marinho">
+            {semPreco} {plural(semPreco, 'deles fica', 'deles ficam')} sem preço.
+          </p>
+        )}
         <p className="text-cinza">
           {estado.iguais} {plural(estado.iguais, 'preço fica igual', 'preços ficam iguais')}. Nada é publicado até você clicar em Publicar.
         </p>

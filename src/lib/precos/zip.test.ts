@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarZip, crc32, ErroDeZip, lerZip } from './zip';
+import { criarZip, crc32, ErroDeZip, LIMITE_DESCOMPRIMIDO, lerZip } from './zip';
 
 const texto = (s: string) => new TextEncoder().encode(s);
 const lerTexto = (b: Uint8Array | undefined) => new TextDecoder().decode(b);
@@ -80,5 +80,17 @@ describe('criarZip e lerZip', () => {
 
   it('um método de compressão que o navegador não abre é recusado com o que fazer', async () => {
     await expect(lerZip(await zipCom(12, 'a.xml', 'a'))).rejects.toThrow('A planilha usa um tipo de compressão que o painel não lê. Salve de novo no Excel como .xlsx.');
+  });
+
+  it('uma parte que cresce demais ao abrir (bomba de descompressão) é recusada, sem encher a memória', async () => {
+    const bomba = await zipCom(8, 'xl/worksheets/sheet1.xml', 'a'.repeat(LIMITE_DESCOMPRIMIDO + 1));
+    expect(bomba.length).toBeLessThan(200 * 1024);
+    await expect(lerZip(bomba)).rejects.toThrow('Uma parte do arquivo é grande demais para uma planilha de preços.');
+  });
+
+  it('só abre as partes que a leitura pede: o resto (imagens, por exemplo) nem é descomprimido', async () => {
+    const zip = await zipCom(8, 'xl/media/grande.bin', 'a'.repeat(LIMITE_DESCOMPRIMIDO + 1));
+    const lido = await lerZip(zip, (nome) => nome.endsWith('.xml'));
+    expect([...lido.keys()]).toEqual([]);
   });
 });

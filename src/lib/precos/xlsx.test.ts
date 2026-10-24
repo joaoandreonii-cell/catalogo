@@ -94,6 +94,66 @@ describe('escreverXlsx e lerXlsx', () => {
     expect(await lerXlsx(zip)).toEqual([[null, 3]]);
   });
 
+  it('caractere de controle no texto (colado do Word ou de um PDF) não estraga o arquivo: o tabulador vertical vira espaço e os outros somem', async () => {
+    const lido = await lerXlsx(escreverXlsx({ aba: 'Preços', colunas: [{ titulo: 'Produto', largura: 10 }], linhas: [['Coleira\u0001 A\u000bB\u001f']] }));
+    expect(lido).toEqual([['Produto'], ['Coleira A B']]);
+  });
+
+  /** Uma planilha de várias abas (nome e estado de cada uma), com a folha de cada aba só com a célula A1 em texto. */
+  const comAbas = (abas: { nome: string; estado?: string }[]) =>
+    criarZip([
+      {
+        nome: 'xl/workbook.xml',
+        dados: texto(
+          `<workbook xmlns="${PRINCIPAL}" xmlns:r="${RELACOES}"><sheets>` +
+            abas.map((a, i) => `<sheet name="${a.nome}"${a.estado ? ` state="${a.estado}"` : ''} sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') +
+            '</sheets></workbook>',
+        ),
+      },
+      {
+        nome: 'xl/_rels/workbook.xml.rels',
+        dados: texto(
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="x" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+            '</Relationships>',
+        ),
+      },
+      ...abas.map((a, i) => ({
+        nome: `xl/worksheets/sheet${i + 1}.xml`,
+        dados: texto(`<worksheet xmlns="${PRINCIPAL}"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>${a.nome}</t></is></c></row></sheetData></worksheet>`),
+      })),
+    ]);
+
+  it('com várias abas, lê a aba "Preços" (a que o painel baixa), mesmo que não seja a primeira', async () => {
+    expect(await lerXlsx(comAbas([{ nome: 'Instruções' }, { nome: 'Preços' }]))).toEqual([['Preços']]);
+  });
+
+  it('sem a aba "Preços", pula as abas ocultas e lê a primeira à vista', async () => {
+    expect(await lerXlsx(comAbas([{ nome: 'Antiga', estado: 'hidden' }, { nome: 'Nova' }]))).toEqual([['Nova']]);
+    expect(await lerXlsx(comAbas([{ nome: 'Antiga', estado: 'hidden' }]))).toEqual([['Antiga']]);
+  });
+
+  /** Uma planilha de uma aba com o XML das linhas dado (para as células que o Excel grava e o painel escreve nunca). */
+  const comLinhas = (linhas: string) =>
+    criarZip([
+      { nome: 'xl/workbook.xml', dados: texto(`<workbook xmlns="${PRINCIPAL}" xmlns:r="${RELACOES}"><sheets><sheet name="Preços" sheetId="1" r:id="rId1"/></sheets></workbook>`) },
+      { nome: 'xl/_rels/workbook.xml.rels', dados: texto('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/></Relationships>') },
+      { nome: 'xl/worksheets/sheet1.xml', dados: texto(`<worksheet xmlns="${PRINCIPAL}"><sheetData>${linhas}</sheetData></worksheet>`) },
+    ]);
+
+  it('booleano e data não viram número: ficam como texto, para a importação acusar "não é um preço"', async () => {
+    const zip = comLinhas(
+      '<row r="1"><c r="A1" t="b"><v>1</v></c><c r="B1" t="b"><v>0</v></c><c r="C1" t="d"><v>2026-10-24T00:00:00</v></c><c r="D1"><v>texto solto</v></c></row>',
+    );
+    expect(await lerXlsx(zip)).toEqual([['VERDADEIRO', 'FALSO', '2026-10-24T00:00:00', 'texto solto']]);
+  });
+
+  it('o número de linha ou de coluna absurdo é recusado, em vez de encher a memória', async () => {
+    const grande = 'A planilha tem linhas ou colunas demais para ser a de preços.';
+    await expect(lerXlsx(comLinhas('<row r="2000000"><c r="A2000000"><v>1</v></c></row>'))).rejects.toThrow(new ErroDePlanilha(grande));
+    await expect(lerXlsx(comLinhas('<row r="1"><c r="ZZZZ1"><v>1</v></c></row>'))).rejects.toThrow(new ErroDePlanilha(grande));
+  });
+
   it('o que não é planilha é recusado: um CSV, um zip sem livro e um XML quebrado', async () => {
     await expect(lerXlsx(texto('Código;Lojista'))).rejects.toThrow(new ErroDePlanilha('O arquivo não é uma planilha do Excel (.xlsx).'));
     await expect(lerXlsx(criarZip([{ nome: 'word/document.xml', dados: texto('<w/>') }]))).rejects.toThrow('O arquivo não é uma planilha do Excel (.xlsx).');

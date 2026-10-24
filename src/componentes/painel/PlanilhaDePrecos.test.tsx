@@ -101,6 +101,36 @@ describe('Importar planilha… (spec da fase 8, §14.3)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('o resumo diz quantos dos preços que mudam ficam sem preço (uma coluna esvaziada de propósito ou sem querer)', async () => {
+    await abrir();
+    escolher('precos.xlsx', planilhaCom([['cinto-teste/_', null, null], ['coleira-teste/n-02', 8.4, 6.9]]));
+    const dialogo = within(await screen.findByRole('dialog', { name: 'Importar planilha' }));
+    expect(await dialogo.findByText('3 preços mudam:')).toBeInTheDocument();
+    expect(dialogo.getByText('2 deles ficam sem preço.')).toBeInTheDocument();
+  });
+
+  it('um preço só que fica sem preço usa o singular, e sem nenhum a frase não aparece', async () => {
+    await abrir();
+    escolher('precos.xlsx', planilhaCom([['cinto-teste/_', 89, null]]));
+    const dialogo = within(await screen.findByRole('dialog', { name: 'Importar planilha' }));
+    expect(await dialogo.findByText('1 preço muda:')).toBeInTheDocument();
+    expect(dialogo.getByText('1 deles fica sem preço.')).toBeInTheDocument();
+    fireEvent.click(dialogo.getByRole('button', { name: 'Cancelar' }));
+    escolher('outra.xlsx', planilhaCom([['cinto-teste/_', 95, 79]]));
+    expect(await screen.findByText('1 preço muda:')).toBeInTheDocument();
+    expect(screen.queryByText(/ficam? sem preço\.$/)).not.toBeInTheDocument();
+  });
+
+  it('um arquivo grande demais é recusado antes de o navegador lê-lo inteiro', async () => {
+    await abrir();
+    const ler = vi.spyOn(FileReader.prototype, 'readAsArrayBuffer');
+    escolher('enorme.xlsx', new Uint8Array(2 * 1024 * 1024 + 1));
+    const dialogo = within(await screen.findByRole('dialog', { name: 'Importar planilha' }));
+    expect(await dialogo.findByText('O arquivo passa de 2 MB. A planilha de preços é bem menor: confira se escolheu o arquivo certo.')).toBeInTheDocument();
+    expect(ler).not.toHaveBeenCalled();
+    ler.mockRestore();
+  });
+
   it('com erro na planilha, nada é importado e a janela lista o que corrigir', async () => {
     const { precos } = await abrir();
     escolher('precos.xlsx', planilhaCom([['coleira-teste/n-02', 'oito', 6.9]]));

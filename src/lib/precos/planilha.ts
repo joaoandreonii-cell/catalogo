@@ -93,7 +93,8 @@ export function importarPlanilha(linhas: Celula[][], c: Conteudo, precos: Precos
   for (const [i, celulas] of linhas.entries()) {
     if (i === 0 || celulas.every((v) => comoTexto(v) === '')) continue;
     const numero = i + 1;
-    const codigo = comoTexto(celulas[colunas.codigo] ?? null);
+    // Os códigos do painel são em minúsculas; colado de outro sistema, "Coleira-Teste/N-03" também vale.
+    const codigo = comoTexto(celulas[colunas.codigo] ?? null).toLowerCase();
     const temPreco = CATEGORIAS_DE_PRECO.some((cat) => comoTexto(celulas[colunas[cat]] ?? null) !== '');
     if (codigo === '') {
       if (temPreco) erros.push(`Linha ${numero}: falta o código do item (coluna Código).`);

@@ -1,3 +1,4 @@
+import { normalizar } from '../busca/normalizar';
 import { criarZip, ErroDeZip, lerZip } from './zip';
 
 /**
@@ -22,8 +23,23 @@ const PRINCIPAL = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const RELACOES = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const CABECALHO_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
+/**
+ * O XML 1.0 não aceita os caracteres de controle (o Excel recusa o arquivo inteiro): o tabulador vertical e o avanço de
+ * página, que vêm de quebra de linha colada do Word ou de um PDF, viram espaço, e os outros somem.
+ */
 const escapar = (texto: string) =>
-  texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  texto
+    .replace(/[\u000b\u000c]/g, ' ')
+    .replace(/[\u0000-\u0008\u000e-\u001f￾￿]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/** Os maiores números de linha (bem acima da planilha de preços) e de coluna (a XFD do Excel, índice 16383) que a leitura aceita. */
+const MAXIMO_DE_LINHAS = 100000;
+const MAXIMO_DE_COLUNAS = 16384;
+const GRANDE_DEMAIS = 'A planilha tem linhas ou colunas demais para ser a de preços.';
 
 /** 0 → "A", 25 → "Z", 26 → "AA". */
 export function letraDaColuna(indice: number): string {
@@ -119,10 +135,17 @@ const textoDe = (raiz: Element) =>
     .map((t) => t.textContent ?? '')
     .join('');
 
-/** O caminho da primeira aba, pela relação que o `workbook.xml` aponta (relativo a `xl/` ou absoluto). */
-function caminhoDaPrimeiraAba(arquivos: Map<string, Uint8Array>): string {
+/**
+ * O caminho da aba de preços, pela relação que o `workbook.xml` aponta (relativo a `xl/` ou absoluto): a aba "Preços" (a
+ * que o painel baixa), senão a primeira que não esteja oculta, senão a primeira.
+ */
+function caminhoDaAba(arquivos: Map<string, Uint8Array>): string {
   const livro = xml(arquivos, 'xl/workbook.xml');
-  const aba = livro ? elementos(livro, 'sheet')[0] : undefined;
+  const abas = livro ? elementos(livro, 'sheet') : [];
+  const aba =
+    abas.find((a) => normalizar(a.getAttribute('name') ?? '') === 'precos') ??
+    abas.find((a) => !['hidden', 'veryHidden'].includes(a.getAttribute('state') ?? '')) ??
+    abas[0];
   if (!aba) throw new ErroDePlanilha(NAO_E_PLANILHA);
   const id = aba.getAttributeNS(RELACOES, 'id') ?? aba.getAttribute('r:id');
   const relacoes = xml(arquivos, 'xl/_rels/workbook.xml.rels');
@@ -138,11 +161,12 @@ function caminhoDaPrimeiraAba(arquivos: Map<string, Uint8Array>): string {
 export async function lerXlsx(bytes: Uint8Array): Promise<Celula[][]> {
   let arquivos: Map<string, Uint8Array>;
   try {
-    arquivos = await lerZip(bytes);
+    // Só as partes em XML: imagens e outros anexos de uma planilha de outro programa nem são abertos.
+    arquivos = await lerZip(bytes, (nome) => /\.(xml|rels)$/i.test(nome));
   } catch (e) {
     throw new ErroDePlanilha(e instanceof ErroDeZip ? e.message : NAO_E_PLANILHA);
   }
-  const folha = xml(arquivos, caminhoDaPrimeiraAba(arquivos));
+  const folha = xml(arquivos, caminhoDaAba(arquivos));
   if (!folha) throw new ErroDePlanilha(NAO_E_PLANILHA);
   const compartilhados = xml(arquivos, 'xl/sharedStrings.xml');
   const textos = compartilhados ? elementos(compartilhados, 'si').map(textoDe) : [];
@@ -150,17 +174,21 @@ export async function lerXlsx(bytes: Uint8Array): Promise<Celula[][]> {
   const linhas: Celula[][] = [];
   for (const [posicao, linha] of elementos(folha, 'row').entries()) {
     const numero = Number(linha.getAttribute('r')) || posicao + 1;
+    if (numero > MAXIMO_DE_LINHAS) throw new ErroDePlanilha(GRANDE_DEMAIS);
     const celulas: Celula[] = [];
     for (const [i, celula] of filhos(linha, 'c').entries()) {
       const referencia = celula.getAttribute('r');
       const coluna = referencia ? indiceDaColuna(referencia) : i;
+      if (coluna >= MAXIMO_DE_COLUNAS) throw new ErroDePlanilha(GRANDE_DEMAIS);
       const valor = filhos(celula, 'v')[0]?.textContent ?? null;
       const tipo = celula.getAttribute('t');
       let lido: Celula = null;
       if (tipo === 'inlineStr') lido = textoDe(celula);
       else if (tipo === 's') lido = valor === null ? null : (textos[Number(valor)] ?? null);
-      else if (tipo === 'str' || tipo === 'e') lido = valor;
-      else if (valor !== null && valor !== '') lido = Number(valor);
+      else if (tipo === 'str' || tipo === 'e' || tipo === 'd') lido = valor;
+      // Verdadeiro e falso ficam como o Excel os mostra: o 1 de "VERDADEIRO" não pode virar o preço R$ 1,00.
+      else if (tipo === 'b') lido = valor === null ? null : valor === '1' ? 'VERDADEIRO' : 'FALSO';
+      else if (valor !== null && valor !== '') lido = Number.isNaN(Number(valor)) ? valor : Number(valor);
       while (celulas.length < coluna) celulas.push(null);
       celulas[coluna] = lido;
     }

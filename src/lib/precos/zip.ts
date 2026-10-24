@@ -23,6 +23,9 @@ export function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/** O quanto as partes de um zip podem ocupar depois de abertas: a planilha de preços tem uns 15 KB, e um zip pequeno pode esconder gigabytes. */
+export const LIMITE_DESCOMPRIMIDO = 8 * 1024 * 1024;
+
 /** 1º de janeiro de 1980, a data mais antiga do zip: o arquivo sai igual a cada exportação do mesmo conteúdo. */
 const DATA_DOS = (0 << 9) | (1 << 5) | 1;
 /** Bit 11: os nomes estão em UTF-8. */
@@ -85,7 +88,8 @@ function juntar(partes: Uint8Array[]): Uint8Array {
   return tudo;
 }
 
-async function descomprimir(bytes: Uint8Array): Promise<Uint8Array> {
+/** Abre uma parte comprimida, parando e recusando se passar de `limite` bytes (o zip de 1 MB que esconde gigabytes). */
+async function descomprimir(bytes: Uint8Array, limite: number): Promise<Uint8Array> {
   // Um ReadableStream feito à mão: o Blob do jsdom (nos testes) não tem `.stream()`.
   const fluxo = new ReadableStream<BufferSource>({
     start(controle) {
@@ -93,15 +97,33 @@ async function descomprimir(bytes: Uint8Array): Promise<Uint8Array> {
       controle.close();
     },
   });
+  const leitor = fluxo.pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const pedacos: Uint8Array[] = [];
+  let total = 0;
   try {
-    return new Uint8Array(await new Response(fluxo.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-  } catch {
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      total += value.length;
+      if (total > limite) {
+        void leitor.cancel().catch(() => undefined);
+        throw new ErroDeZip('Uma parte do arquivo é grande demais para uma planilha de preços.');
+      }
+      pedacos.push(value);
+    }
+  } catch (e) {
+    if (e instanceof ErroDeZip) throw e;
     throw new ErroDeZip('Uma parte do arquivo está corrompida.');
   }
+  return juntar(pedacos);
 }
 
-/** Os arquivos de um zip, pelo nome. Lança `ErroDeZip` se os bytes não forem um zip que dê para ler. */
-export async function lerZip(bytes: Uint8Array): Promise<Map<string, Uint8Array>> {
+/**
+ * Os arquivos de um zip, pelo nome. Só abre os que `aceitar` pedir (todos, se não vier), e todos juntos não passam de
+ * `LIMITE_DESCOMPRIMIDO`. Lança `ErroDeZip` se os bytes não forem um zip que dê para ler.
+ */
+export async function lerZip(bytes: Uint8Array, aceitar: (nome: string) => boolean = () => true): Promise<Map<string, Uint8Array>> {
+  let restante = LIMITE_DESCOMPRIMIDO;
   const visao = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   // O fim do diretório central fica nos últimos 22 bytes, ou antes deles se o zip tiver um comentário (até 65.535 bytes).
   let fim = -1;
@@ -128,9 +150,16 @@ export async function lerZip(bytes: Uint8Array): Promise<Map<string, Uint8Array>
     const inicio = local + 30 + visao.getUint16(local + 26, true) + visao.getUint16(local + 28, true);
     const dados = bytes.subarray(inicio, inicio + tamanho);
     if (dados.length !== tamanho) throw new ErroDeZip('O arquivo está corrompido.');
+    if (!aceitar(nome)) {
+      i += 46 + tamanhoNome + tamanhoExtra + tamanhoComentario;
+      continue;
+    }
     if (metodo === 0) arquivos.set(nome, dados);
-    else if (metodo === 8) arquivos.set(nome, await descomprimir(dados));
-    else throw new ErroDeZip('A planilha usa um tipo de compressão que o painel não lê. Salve de novo no Excel como .xlsx.');
+    else if (metodo === 8) {
+      const aberto = await descomprimir(dados, restante);
+      restante -= aberto.length;
+      arquivos.set(nome, aberto);
+    } else throw new ErroDeZip('A planilha usa um tipo de compressão que o painel não lê. Salve de novo no Excel como .xlsx.');
     i += 46 + tamanhoNome + tamanhoExtra + tamanhoComentario;
   }
   return arquivos;

@@ -7,7 +7,7 @@ import { descartarItem, precosDeTrabalho } from '@/lib/painel/rascunho';
 import { formatarReais } from '@/lib/precos/dinheiro';
 import { CAMINHO_DOS_PRECOS, CATEGORIAS_DE_PRECO, MAXIMO_EM_CENTAVOS, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/esquema';
 import { itensDePreco, type ItemDePreco } from '@/lib/precos/itens';
-import { lerPlanilha } from '@/lib/precos/ler-planilha';
+import { ARQUIVO_GRANDE_DEMAIS, LIMITE_DA_PLANILHA, lerPlanilha } from '@/lib/precos/ler-planilha';
 import { colarNaColuna, comPreco, faltaPreco, filtrarItens, precoDe } from '@/lib/precos/operacoes';
 import { aplicarMudancas, importarPlanilha, nomeDaPlanilha, planilhaDePrecos } from '@/lib/precos/planilha';
 import { formatarPercentual, reajustar } from '@/lib/precos/reajuste';
@@ -47,6 +47,8 @@ function baixar(bytes: Uint8Array, nome: string) {
 /** Os bytes do arquivo escolhido (o FileReader, que também existe no jsdom dos testes). */
 function bytesDo(arquivo: File): Promise<Uint8Array> {
   return new Promise((resolver, rejeitar) => {
+    // Um arquivo de gigabytes não deve ser lido inteiro só para ser recusado depois.
+    if (arquivo.size > LIMITE_DA_PLANILHA) return rejeitar(new ErroDePlanilha(ARQUIVO_GRANDE_DEMAIS));
     const leitor = new FileReader();
     leitor.onload = () => resolver(new Uint8Array(leitor.result as ArrayBuffer));
     leitor.onerror = () => rejeitar(new ErroDePlanilha('Não foi possível ler o arquivo. Tente de novo.'));

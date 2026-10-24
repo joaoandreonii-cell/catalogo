@@ -100,6 +100,25 @@ describe('importarPlanilha', () => {
     expect(r.avisos).toEqual(['Linha 8: o código guia-teste/_ não existe mais no catálogo (produto ou tamanho excluído). A linha foi ignorada.']);
   });
 
+  it('o código vale com outra caixa e com espaços nas pontas (colado de outro sistema), e a repetição também é achada assim', () => {
+    const planilha: Celula[][] = [
+      ['Código', 'Lojista', 'Atacado'],
+      [' Coleira-Teste/N-03 ', 9, 1],
+    ];
+    const r = pronta(importarPlanilha(planilha, conteudoExemplo(), PRECOS));
+    expect(r.mudancas.map(descreverMudanca)).toEqual(['Coleira Teste, Nº 03, Lojista: 8,20 → 9,00', 'Coleira Teste, Nº 03, Atacado: sem preço → 1,00']);
+    expect(r.avisos).toEqual(['4 itens do catálogo não estão na planilha e ficam como estão.']);
+
+    const repetida = importarPlanilha([...planilha, ['coleira-teste/n-03', 9, 1]], conteudoExemplo(), PRECOS);
+    expect(repetida).toEqual({ tipo: 'erros', erros: ['Linha 3: o código coleira-teste/n-03 já apareceu na linha 2.'] });
+  });
+
+  it('VERDADEIRO ou FALSO numa célula de preço é erro, e não o preço R$ 1,00', () => {
+    const planilha = exportada();
+    linhaDo(planilha, 'coleira-teste/n-02')[5] = 'VERDADEIRO';
+    expect(importarPlanilha(planilha, conteudoExemplo(), PRECOS)).toEqual({ tipo: 'erros', erros: ['Linha 4, coluna Lojista: “VERDADEIRO” não é um preço.'] });
+  });
+
   it('faltando colunas: erro dizendo quais, e que planilha usar', () => {
     expect(importarPlanilha([['Produto', 'Preço']], conteudoExemplo(), PRECOS)).toEqual({
       tipo: 'erros',
