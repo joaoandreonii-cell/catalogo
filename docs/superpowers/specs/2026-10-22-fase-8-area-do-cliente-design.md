@@ -574,3 +574,24 @@ Pedido do João em 24/10/2026, com a 8a no ar: "quero incluir na spec um recurso
 
 - Importar uma planilha de outro sistema, com outras colunas e sem o código. Para isso, copie a coluna de preços para a planilha exportada, ou cole direto na tela (a colagem da 8a).
 - Importar produtos, tamanhos ou REFs. A planilha só muda preços.
+
+### 14.6 Detalhes decididos no plano (24/10/2026)
+
+Plano: [2026-10-24-fase-8a2-precos-pelo-excel.md](../plans/2026-10-24-fase-8a2-precos-pelo-excel.md), conferido num protótipo com replay tarefa a tarefa e com o texto do plano aplicado do zero, que deu igual ao protótipo.
+
+- **Arquivo baixado:** o mesmo conteúdo dá sempre o mesmo arquivo, porque o zip leva uma data fixa. As colunas de dinheiro usam o formato "#,##0.00" do próprio Excel. O título fica em negrito e congelado.
+- **Reconhecer o arquivo:** o `.xlsx` é reconhecido pelo começo do arquivo, qualquer que seja o nome ("precos (1).XLSX" também vale). O `.csv` é reconhecido pelo nome. Outro tipo é recusado com "Escolha a planilha em .xlsx (a que o painel baixa) ou em .csv.". Acima de 2 MB, o arquivo é recusado antes de ser lido.
+- **Ler o CSV:** o texto é lido em UTF-8 e, se não for UTF-8 válido, em Windows-1252 (o "CSV (separado por vírgulas)" do Excel em português). O separador é o mais frequente na primeira linha: ponto e vírgula, vírgula ou tabulação.
+- **Achar as colunas:** pelo começo do título, sem acento nem maiúscula. "ATACADO (R$)" e "codigo" valem.
+- **Ler os valores:** um número é lido em reais e arredondado para o centavo. Zero, negativo ou acima de R$ 999.999,99 é erro.
+- **Linhas:**
+  - uma linha toda vazia é pulada;
+  - uma linha com código que não existe mais é ignorada sem olhar os valores;
+  - preço numa linha sem código é erro.
+- **A janela:** "Importar planilha", com o nome do arquivo.
+  - As listas de mudanças e de erros mostram 20 linhas e "e mais N".
+  - O botão "Aplicar N mudanças" só aparece quando algum preço muda.
+  - Com erro, a janela diz "Nada foi importado." e lista o que corrigir.
+- **Leitura do arquivo pela tela:** com `FileReader`, que também existe nos testes. Download com um link `download` sobre `URL.createObjectURL`.
+- **Guarda de isolamento:** o roteiro das capturas do guia entra na lista, porque monta uma planilha de exemplo com o código do painel.
+- **Guia:** a seção 15 ganha os dois botões e a captura `17-importar.png`.
