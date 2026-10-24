@@ -1,8 +1,12 @@
+import fs from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { commitExterno, repositorio } from '../apoio';
 import { entrarNoPainel, ipDeTeste, jpegDeTeste } from './apoio-telas';
+import { COLUNAS_DA_PLANILHA } from '../../../src/lib/precos/planilha';
+import { escreverXlsx } from '../../../src/lib/precos/xlsx';
+import { lerZip } from '../../../src/lib/precos/zip';
 
 // Estes testes publicam no mesmo repositório de mentira, e o "No ar" de uma publicação só vale se nenhuma outra vier depois dela:
 // por isso rodam um de cada vez, na ordem.
@@ -215,4 +219,31 @@ test('digita, cola uma coluna do Excel, reajusta só o Atacado e publica os pre�
   });
   expect(publicados.precos['cinto-para-carpinteiro-couro-cromo']).toEqual({ polipropileno: { lojista: 7900, atacado: 7700 }, couro: { lojista: 8900, atacado: 8690 } });
   expect(historico[0].mensagem).toBe('Painel: altera Preços');
+});
+
+test('baixa a planilha de preços, importa uma versão mudada e publica', async ({ page, request }) => {
+  await entrarNoPainel(page, '/admin/precos');
+  await expect(page.getByRole('heading', { name: 'Preços', level: 1 })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar planilha (Excel)' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^precos-pacce-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const baixada = await lerZip(new Uint8Array(fs.readFileSync(await download.path())));
+  expect(new TextDecoder().decode(baixada.get('xl/worksheets/sheet1.xml'))).toContain('coleira-dupla-de-polipropileno/n-02');
+
+  // A planilha que volta, feita pelo mesmo gravador do painel: o Nº 02 da coleira com os dois preços novos.
+  const mudada = escreverXlsx({
+    aba: 'Preços',
+    colunas: COLUNAS_DA_PLANILHA,
+    linhas: [[null, null, null, null, null, 8.5, 7.5, 'coleira-dupla-de-polipropileno/n-02']],
+  });
+  await page.getByLabel('Planilha de preços para importar').setInputFiles({ name: 'precos.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(mudada) });
+  const dialogo = page.getByRole('dialog', { name: 'Importar planilha' });
+  await expect(dialogo.getByText('2 preços mudam:')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialogo.getByRole('button', { name: 'Aplicar 2 mudanças' }).click();
+  await expect(page.getByText(/^Planilha importada: 2 preços mudaram\./)).toBeVisible();
+  await publicar(page);
+
+  const { arquivos } = await repositorio(request);
+  const publicados = JSON.parse(arquivos['content/precos.json']) as { precos: Record<string, Record<string, { lojista?: number; atacado?: number }>> };
+  expect(publicados.precos['coleira-dupla-de-polipropileno']['n-02']).toEqual({ lojista: 850, atacado: 750 });
 });

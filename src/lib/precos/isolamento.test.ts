@@ -15,6 +15,8 @@ const PODEM_LER = [
   'scripts/validar-conteudo.ts',
   // Cita o arquivo só para conferir, de fora, que o site publicado NÃO o serve.
   'scripts/conferir/conferir.ts',
+  // Monta uma planilha de exemplo para a captura do guia do painel (fora do build do site).
+  'scripts/guia/capturar.ts',
 ];
 
 function codigo(pasta: string): string[] {

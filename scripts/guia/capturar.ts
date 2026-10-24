@@ -3,6 +3,8 @@ import path from 'node:path';
 import { chromium, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { arquivosDoDisco } from '../../src/lib/api/teste-github';
+import { COLUNAS_DA_PLANILHA } from '../../src/lib/precos/planilha';
+import { escreverXlsx } from '../../src/lib/precos/xlsx';
 import { iniciarServidorDoPainel } from '../painel/servidor';
 import { PASTA_DA_COPIA_FIXA, problemaDoBuildDeTeste } from '../teste/build-de-teste';
 
@@ -171,6 +173,24 @@ try {
   await reajuste.getByLabel('Percentual (%)').fill('8');
   await salvar('16-reajuste', reajuste);
   await reajuste.getByRole('button', { name: 'Cancelar' }).click();
+
+  // Importar planilha: a janela de resumo, com três preços que mudam e um código que não existe mais. Nada é aplicado.
+  const planilha = escreverXlsx({
+    aba: 'Preços',
+    colunas: COLUNAS_DA_PLANILHA,
+    linhas: [
+      [null, null, null, null, null, 8.2, 6.9, 'coleira-dupla-de-polipropileno/n-02'],
+      [null, null, null, null, null, 9.3, 7.3, 'coleira-dupla-de-polipropileno/n-03'],
+      [null, null, null, null, null, 9.1, 8.4, 'coleira-dupla-de-polipropileno/n-04'],
+      [null, null, null, null, null, 9.6, 8.5, 'coleira-dupla-de-polipropileno/n-05'],
+      [null, null, null, null, null, 12, null, 'coleira-dupla-de-polipropileno/n-15'],
+    ],
+  });
+  await pagina.getByLabel('Planilha de preços para importar').setInputFiles({ name: 'precos-pacce.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(planilha) });
+  const importacao = pagina.getByRole('dialog', { name: 'Importar planilha' });
+  await importacao.getByText('3 preços mudam:').waitFor();
+  await salvar('17-importar', importacao);
+  await importacao.getByRole('button', { name: 'Cancelar' }).click();
 
   // O editor no celular
   await entrar(celular, '/admin/produto?id=guia-de-exemplo');

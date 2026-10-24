@@ -171,5 +171,10 @@ Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacad
 
 ![A janela Reajustar preços, com as duas categorias marcadas, 8% e o exemplo de um preço antes e depois](guia-do-painel/16-reajuste.png)
 
+- **Baixar planilha (Excel):** baixa um arquivo com todos os preços, um tamanho por linha. Abra no Excel e mude os preços nas colunas Lojista e Atacado: à mão, com fórmulas ou colando de outra planilha. Não mexa na coluna **Código**: é ela que diz de qual tamanho é cada preço.
+- **Importar planilha…:** escolha a planilha mudada (.xlsx, ou .csv se você salvou assim). Antes de mudar qualquer coisa, a janela mostra quais preços mudam (antes → depois) e quantos ficam iguais. Se algum valor não for um preço, nada é importado, e a janela diz a linha e a coluna para corrigir no Excel. Célula vazia tira o preço; um tamanho que não está na planilha fica como está. Clique em **Aplicar** e depois em **Publicar**.
+
+![A janela Importar planilha, com três preços que mudam, os que ficam iguais e o aviso de uma linha ignorada](guia-do-painel/17-importar.png)
+
 - **Descartar alterações dos preços:** volta todos os preços aos publicados.
 - Os preços são publicados com o botão **Publicar**, como os produtos, e ficam no **Histórico** (dá para desfazer). Excluir um produto, ou um tamanho, tira o preço dele na mesma publicação.
