@@ -1,17 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import { editarPrecos } from '@/lib/painel/globais';
 import { descartarItem, precosDeTrabalho } from '@/lib/painel/rascunho';
 import { formatarReais } from '@/lib/precos/dinheiro';
 import { CAMINHO_DOS_PRECOS, CATEGORIAS_DE_PRECO, MAXIMO_EM_CENTAVOS, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/esquema';
 import { itensDePreco, type ItemDePreco } from '@/lib/precos/itens';
+import { lerPlanilha } from '@/lib/precos/ler-planilha';
 import { colarNaColuna, comPreco, faltaPreco, filtrarItens, precoDe } from '@/lib/precos/operacoes';
+import { aplicarMudancas, importarPlanilha, nomeDaPlanilha, planilhaDePrecos } from '@/lib/precos/planilha';
 import { formatarPercentual, reajustar } from '@/lib/precos/reajuste';
+import { ErroDePlanilha, escreverXlsx } from '@/lib/precos/xlsx';
 import { plural } from '@/lib/texto/plural';
 import { AVISO, BOTAO_PERIGO, BOTAO_SECUNDARIO, CAMPO, CARTAO, ROTULO } from './classes';
 import { CampoDePreco } from './CampoDePreco';
+import { DialogoDeImportacao, type EstadoDaImportacao } from './DialogoDeImportacao';
 import { DialogoDeReajuste } from './DialogoDeReajuste';
 import { useCentral, usePainel } from './ProvedorDoPainel';
 
@@ -28,6 +32,28 @@ function agrupar(itens: ItemDePreco[]): Grupo[] {
   return grupos;
 }
 
+const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Entrega o arquivo para o navegador salvar (a pasta Downloads, em geral). */
+function baixar(bytes: Uint8Array, nome: string) {
+  const endereco = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: TIPO_XLSX }));
+  const link = document.createElement('a');
+  link.href = endereco;
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(endereco), 10_000);
+}
+
+/** Os bytes do arquivo escolhido (o FileReader, que também existe no jsdom dos testes). */
+function bytesDo(arquivo: File): Promise<Uint8Array> {
+  return new Promise((resolver, rejeitar) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolver(new Uint8Array(leitor.result as ArrayBuffer));
+    leitor.onerror = () => rejeitar(new ErroDePlanilha('Não foi possível ler o arquivo. Tente de novo.'));
+    leitor.readAsArrayBuffer(arquivo);
+  });
+}
+
 /** No celular, o nome do tamanho em cima e os dois campos lado a lado embaixo; a partir de 640 px, tudo numa linha. */
 const COLUNAS = 'grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]';
 
@@ -42,6 +68,8 @@ export function TelaDePrecos() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
   const [reajustando, setReajustando] = useState(false);
+  const [importacao, setImportacao] = useState<EstadoDaImportacao | null>(null);
+  const escolherArquivo = useRef<HTMLInputElement>(null);
   const { base, rascunho, conteudo } = painel;
   if (!base || !rascunho || !conteudo || !central) return null;
 
@@ -76,13 +104,39 @@ export function TelaDePrecos() {
     );
   };
 
+  const baixarPlanilha = () => baixar(escreverXlsx(planilhaDePrecos(conteudo, precos)), nomeDaPlanilha(new Date()));
+
+  const importar = async (e: ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+    setImportacao({ arquivo: arquivo.name, tipo: 'lendo' });
+    try {
+      const linhas = await lerPlanilha(arquivo.name, await bytesDo(arquivo));
+      setImportacao({ arquivo: arquivo.name, ...importarPlanilha(linhas, conteudo, precos) });
+    } catch (erro) {
+      const mensagem = erro instanceof ErroDePlanilha ? erro.message : 'Não foi possível ler a planilha.';
+      setImportacao({ arquivo: arquivo.name, tipo: 'falhou', mensagem });
+    }
+  };
+
+  const aplicarImportacao = () => {
+    if (importacao?.tipo !== 'pronta') return;
+    const { mudancas } = importacao;
+    central.editar(editarPrecos((p) => aplicarMudancas(p, mudancas)));
+    setImportacao(null);
+    setAviso(
+      `Planilha importada: ${mudancas.length} ${plural(mudancas.length, 'preço mudou', 'preços mudaram')}. Confira e clique em Publicar, ou descarte as alterações.`,
+    );
+  };
+
   return (
     <div>
       <h1 className="texto-secao text-3xl text-marinho">Preços</h1>
       <p className="mt-1 max-w-prose text-sm text-cinza">
         Um preço por tamanho ou variante, em cada categoria. Os preços nunca aparecem no site público: quando a área do cliente entrar no
         ar, cada cliente vai ver só os da categoria dele. Para colar uma coluna do Excel, cole no primeiro campo: os de baixo são preenchidos
-        na ordem da lista.
+        na ordem da lista. Para mudar muitos preços de uma vez, baixe a planilha, mude no Excel e importe de volta.
       </p>
 
       <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-4 flex flex-wrap items-end gap-3">
@@ -106,6 +160,20 @@ export function TelaDePrecos() {
         <button type="button" onClick={() => setReajustando(true)} className={BOTAO_SECUNDARIO}>
           Reajustar preços…
         </button>
+        <button type="button" onClick={baixarPlanilha} className={BOTAO_SECUNDARIO}>
+          Baixar planilha (Excel)
+        </button>
+        <button type="button" onClick={() => escolherArquivo.current?.click()} className={BOTAO_SECUNDARIO}>
+          Importar planilha…
+        </button>
+        <input
+          ref={escolherArquivo}
+          type="file"
+          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          aria-label="Planilha de preços para importar"
+          onChange={(e) => void importar(e)}
+          className="hidden"
+        />
         {rascunho.globais.precos !== undefined && (
           <button type="button" onClick={() => setConfirmarDescarte(true)} className={BOTAO_PERIGO}>
             Descartar alterações dos preços
@@ -164,6 +232,7 @@ export function TelaDePrecos() {
         ))}
       </div>
 
+      <DialogoDeImportacao estado={importacao} aoAplicar={aplicarImportacao} aoFechar={() => setImportacao(null)} />
       <DialogoDeReajuste aberto={reajustando} precos={precos} itens={todos} aoAplicar={aplicarReajuste} aoFechar={() => setReajustando(false)} />
       <DialogoConfirmacao
         aberto={confirmarDescarte}
