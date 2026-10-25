@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Config } from '@/lib/conteudo/esquemas';
 import type { PdfIndice } from '@/lib/conteudo/indice';
 import { urlDoPdf } from '@/lib/pdf/menu';
@@ -86,6 +87,13 @@ export function Rodape({ config, pdfs }: { config: Config; pdfs: PdfIndice[] }) 
             </ul>
           </section>
         ) : null}
+      </div>
+      <div className="border-t border-papel/20">
+        <p className="mx-auto max-w-7xl px-4 text-xs sm:px-6">
+          <Link href="/privacidade" className="inline-flex min-h-11 items-center hover:underline">
+            Política de privacidade
+          </Link>
+        </p>
       </div>
     </footer>
   );

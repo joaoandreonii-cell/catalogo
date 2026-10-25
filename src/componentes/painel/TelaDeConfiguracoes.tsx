@@ -22,6 +22,8 @@ const CAMPOS_DA_LOJA: CampoDeTexto[] = [
   { caminho: 'loja.instagram', rotulo: 'Link do Instagram', dica: 'O endereço completo, começando por https://. Deixe vazio se a loja não tiver.', inputMode: 'url' },
   { caminho: 'loja.facebook', rotulo: 'Link do Facebook', dica: 'O endereço completo, começando por https://. Deixe vazio se a loja não tiver.', inputMode: 'url' },
   { caminho: 'loja.slogan', rotulo: 'Slogan (opcional)', dica: 'Aparece no rodapé do site e na contracapa do PDF. Vazio, não aparece.' },
+  { caminho: 'loja.razaoSocial', rotulo: 'Razão social', dica: 'Aparece na Política de Privacidade do site, como a empresa que cuida dos dados dos clientes.' },
+  { caminho: 'loja.cnpj', rotulo: 'CNPJ da loja', dica: 'Também aparece na Política de Privacidade.' },
 ];
 
 const CAMPOS_DO_CATALOGO: CampoDeTexto[] = [

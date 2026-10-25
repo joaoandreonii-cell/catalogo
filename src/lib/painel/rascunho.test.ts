@@ -53,6 +53,13 @@ describe('rascunho', () => {
     expect(conteudoDeTrabalho(base, novo).config.loja.slogan).toBe('Outro slogan');
   });
 
+  it('um rascunho guardado antes da razão social e do CNPJ da loja (fase 8b2) abre com os dois vazios', () => {
+    const { base, vazio } = cenario();
+    const { razaoSocial: _semRazao, cnpj: _semCnpj, ...lojaAntiga } = base.conteudo.config.loja;
+    const antigo = { ...vazio, globais: { config: { ...base.conteudo.config, loja: lojaAntiga } } } as unknown as Rascunho;
+    expect(conteudoDeTrabalho(base, antigo).config.loja).toMatchObject({ razaoSocial: '', cnpj: '', slogan: base.conteudo.config.loja.slogan });
+  });
+
   it('um rascunho guardado antes de a foto poder ser ligada a uma variante abre com a foto do produto todo, sem erro', () => {
     const conteudo = conteudoExemplo();
     const publicada = conteudo.produtos.find((p) => p.id === 'coleira-teste')!;

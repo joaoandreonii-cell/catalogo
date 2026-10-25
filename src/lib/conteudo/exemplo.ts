@@ -53,6 +53,8 @@ export function conteudoExemplo(): Conteudo {
         instagram: '',
         facebook: '',
         slogan: 'Procurando fazer melhor',
+        razaoSocial: '',
+        cnpj: '',
       },
       catalogo: {
         edicao: '2026',

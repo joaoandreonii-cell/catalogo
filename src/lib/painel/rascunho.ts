@@ -62,10 +62,13 @@ export function fotosEmUso(conteudo: Conteudo): Set<string> {
 
 /**
  * O rascunho volta do IndexedDB como foi gravado, sem passar pelo esquema: um guardado antes de um campo opcional existir
- * (o slogan, da fase 7a) não o traz, e o `Config` promete `slogan: string`. Aqui o campo que falta ganha o padrão do esquema.
+ * (o slogan, da fase 7a; a razão social e o CNPJ, da 8b2) não o traz, e o `Config` promete texto. Aqui o campo que falta ganha o
+ * padrão do esquema.
  */
 function configDoRascunho(config: Config): Config {
-  return config.loja.slogan === undefined ? { ...config, loja: { ...config.loja, slogan: '' } } : config;
+  const { slogan = '', razaoSocial = '', cnpj = '' } = config.loja as Partial<Config['loja']>;
+  if (config.loja.slogan === slogan && config.loja.razaoSocial === razaoSocial && config.loja.cnpj === cnpj) return config;
+  return { ...config, loja: { ...config.loja, slogan, razaoSocial, cnpj } };
 }
 
 /** O catálogo como o painel o mostra: a base publicada com as alterações do rascunho por cima. */

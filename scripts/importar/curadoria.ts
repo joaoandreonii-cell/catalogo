@@ -118,6 +118,8 @@ export const curadoria: Curadoria = {
       instagram: '',
       facebook: '',
       slogan: 'Procurando fazer melhor',
+      razaoSocial: '',
+      cnpj: '',
     },
     catalogo: {
       edicao: '2026',

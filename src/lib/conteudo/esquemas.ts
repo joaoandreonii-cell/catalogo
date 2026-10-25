@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cnpjValido } from '../pedido/cnpj';
 
 z.config(z.locales.pt());
 
@@ -105,6 +106,13 @@ export const esquemaConfig = z.object({
     facebook: linkOpcional,
     /** Frase da marca no rodapé do site e na contracapa do PDF; vazia, não aparece. Arquivos antigos não têm o campo. */
     slogan: z.string().default(''),
+    /** Quem cuida dos dados dos clientes, na Política de Privacidade (fase 8b2). Arquivos antigos não têm os dois campos. */
+    razaoSocial: z.string().trim().default(''),
+    cnpj: z
+      .string()
+      .trim()
+      .default('')
+      .refine((cnpj) => cnpj === '' || cnpjValido(cnpj), 'CNPJ inválido. Confira os números e as letras.'),
   }),
   catalogo: z.object({
     edicao: textoObrigatorio,

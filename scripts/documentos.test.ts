@@ -108,3 +108,12 @@ describe('docs/operacao.md, 11.2 (Resend)', () => {
     expect(aviso).toContain('`/entrar`');
   });
 });
+
+describe('docs/operacao.md, 12 (incidente com dados de clientes)', () => {
+  it('está no ar antes do cadastro público (spec §7.9), com os passos, os prazos da ANPD e o registro de 5 anos', () => {
+    const secao = ler('docs/operacao.md').split('## 12. Incidente com dados de clientes')[1] ?? '';
+    for (const trecho of ['**Conter, na hora.**', 'DELETE FROM sessoes;', '3 dias úteis', '**6 dias úteis**', '20 dias úteis', '**5 anos**', 'Resolução CD/ANPD nº 15/2024', 'Resolução CD/ANPD nº 2/2022'])
+      expect(secao, trecho).toContain(trecho);
+    expect(ler('docs/operacao.md')).toContain('12. [Incidente com dados de clientes](#12-incidente-com-dados-de-clientes)');
+  });
+});

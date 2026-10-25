@@ -19,6 +19,7 @@ Nada aqui pede programação. Os comandos rodam na pasta do projeto, num termina
 9. [CPU das Functions e as iterações da senha](#9-cpu-das-functions-e-as-iterações-da-senha)
 10. [Problemas comuns](#10-problemas-comuns)
 11. [Área do cliente](#11-área-do-cliente)
+12. [Incidente com dados de clientes](#12-incidente-com-dados-de-clientes)
 
 ## 1. Como o catálogo funciona
 
@@ -336,3 +337,22 @@ Depende de mexer no DNS de `pacce.com.br`. Até lá, aprovar, cadastrar e recusa
 5. **API Keys** → **Create API Key** → nome `catalogo`, permissão *Sending access*, domínio `pacce.com.br` → copie a chave (começa com `re_`). **Não cole a chave em conversa, e-mail ou print.**
 6. No projeto da Cloudflare: **Settings** → **Variables and Secrets** → **Production** → **Add** → `RESEND_API_KEY`, tipo *Secret*, com a chave → **Save** → **Retry deployment** (passo 3 da seção 11.1).
 7. **Confira:** o aviso "Os e-mails ainda não estão ligados" some da tela Clientes. Cadastre um cliente de teste com o seu próprio e-mail: o e-mail de boas-vindas chega em até um minuto (olhe também o spam), de `Pacce Coleiras <catalogo@pacce.com.br>`, e a resposta vai para o e-mail da loja em **Configurações**. Depois, exclua o cliente de teste.
+
+## 12. Incidente com dados de clientes
+
+Um incidente é qualquer acesso, perda ou vazamento dos dados dos clientes que não devia ter acontecido. Por exemplo: a senha do painel ou a conta da Cloudflare nas mãos de outra pessoa, ou um e-mail com os dados de um cliente mandado para outro.
+
+1. **Conter, na hora.**
+   - Troque a senha do painel e o `SESSAO_SEGREDO` (seção 5): quem estava no painel sai.
+   - Se o problema foi no acesso dos clientes, troque também o `CLIENTE_SEGREDO` (seção 11): os códigos já pedidos param de valer.
+   - Para tirar todos os clientes do site de uma vez, abra o banco `catalogo-clientes` na Cloudflare → **Console** e rode `DELETE FROM sessoes;`.
+   - Um cliente em especial: **Bloquear acesso** na ficha dele, na tela Clientes.
+2. **Entender:** quais dados, de quantos clientes, desde quando e como. Anote tudo, com as datas.
+3. **Comunicar, se o incidente puder trazer risco ou dano relevante aos clientes:**
+   - Comunique a ANPD, pelo formulário do site dela, e os clientes afetados, por e-mail.
+   - O prazo é de 3 dias úteis a partir de quando a loja soube. Por ser de pequeno porte, a loja tem o dobro: **6 dias úteis**.
+   - A comunicação pode ser completada depois, em até 20 dias úteis.
+   - Diga o que aconteceu, quais dados foram afetados, o que a loja já fez e o que o cliente pode fazer.
+4. **Registrar:** guarde o registro do incidente por pelo menos **5 anos**, mesmo quando não precisar comunicar. Anote o que houve, o que foi feito, se foi comunicado e por quê.
+
+Os prazos são os da Resolução CD/ANPD nº 15/2024, com o prazo em dobro que a Resolução CD/ANPD nº 2/2022 dá às empresas de pequeno porte. Eles foram conferidos em 25/10/2026: confira a versão em vigor no site da ANPD e, se puder, com o advogado ou o contador da loja.

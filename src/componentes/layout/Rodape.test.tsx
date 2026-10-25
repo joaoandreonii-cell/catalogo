@@ -22,6 +22,11 @@ describe('Rodape', () => {
     expect(screen.queryByRole('heading', { name: 'Catálogo em PDF' })).toBeNull();
   });
 
+  it('leva à Política de Privacidade', () => {
+    render(<Rodape config={conteudoExemplo().config} pdfs={[]} />);
+    expect(screen.getByRole('link', { name: 'Política de privacidade' })).toHaveAttribute('href', '/privacidade');
+  });
+
   it('esconde a rede social que a loja não tem e mostra o slogan quando há', () => {
     const config = conteudoExemplo().config;
     render(<Rodape config={{ ...config, loja: { ...config.loja, instagram: '', facebook: '', slogan: 'Procurando fazer melhor' } }} pdfs={[]} />);

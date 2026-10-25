@@ -74,6 +74,14 @@ describe('esquemaConfig', () => {
     expect(errado.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['loja.instagram', 'Formato do URL inválido']]);
   });
 
+  it('a razão social e o CNPJ da loja são opcionais (arquivos antigos não têm), e o CNPJ, quando vem, tem de valer', () => {
+    const { razaoSocial: _semRazao, cnpj: _semCnpj, ...lojaAntiga } = conteudoExemplo().config.loja;
+    expect(esquemaConfig.parse({ ...conteudoExemplo().config, loja: lojaAntiga }).loja).toMatchObject({ razaoSocial: '', cnpj: '' });
+    const com = (cnpj: string) => esquemaConfig.safeParse({ ...conteudoExemplo().config, loja: { ...conteudoExemplo().config.loja, cnpj } });
+    expect(com('11.222.333/0001-81').success).toBe(true);
+    expect(com('11.222.333/0001-82').error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['loja.cnpj', 'CNPJ inválido. Confira os números e as letras.']]);
+  });
+
   it('o slogan é opcional: um arquivo antigo, sem o campo, vale com o slogan vazio', () => {
     const { slogan: _semSlogan, ...lojaAntiga } = conteudoExemplo().config.loja;
     const lido = esquemaConfig.parse({ ...conteudoExemplo().config, loja: lojaAntiga });

@@ -50,6 +50,15 @@ describe('TelaDeConfiguracoes (spec §9.2)', () => {
     expect(screen.getByLabelText('Telefone (como aparece no site)')).toHaveValue('(49) 3555-0000');
   });
 
+  it('a razão social e o CNPJ da loja, para a Política de Privacidade; um CNPJ inválido aparece como erro no campo', async () => {
+    await abrir();
+    const loja = within(screen.getByRole('region', { name: 'A loja' }));
+    expect(loja.getByLabelText('Razão social')).toHaveAccessibleDescription(/Política de Privacidade/);
+    fireEvent.change(loja.getByLabelText('CNPJ da loja'), { target: { value: '11.222.333/0001-82' } });
+    expect(await loja.findByText('CNPJ inválido. Confira os números e as letras.')).toBeInTheDocument();
+    expect(loja.getByLabelText('CNPJ da loja')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('mudar um campo altera só o arquivo de configurações', async () => {
     const { config, central } = await abrir();
     fireEvent.change(screen.getByLabelText('Telefone (como aparece no site)'), { target: { value: '(49) 3555-0000' } });
