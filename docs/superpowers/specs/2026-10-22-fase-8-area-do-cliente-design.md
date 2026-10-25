@@ -485,6 +485,77 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8b1 num protótipo.
 - **Quando os e-mails ainda não estão ligados,** a tela avisa que aprovar, cadastrar e recusar funcionam, mas o cliente não recebe o aviso.
 - **O `npm run conferir`** passa a ter 14 conferências. A nova confere que `/api/clientes/lista` dá 401 sem a sessão do painel.
 
+### 7.13 Os detalhes decididos no plano da 8b2 (25/10/2026)
+
+Decisões do agente, tomadas ao montar e conferir o plano da 8b2 num protótipo, para o João conferir lendo.
+
+**O banco e os segredos**
+
+- **A versão 2 do esquema** cria três tabelas:
+  - `sessoes`: o hash do token, o cliente e quando vence;
+  - `codigos`: um por e-mail e finalidade (`entrar` ou `cadastro`), com o HMAC, as tentativas e quando vence;
+  - `tentativas`: o que os limites contam.
+- **A versão 1 fica travada** por um teste que confere o texto dela.
+- **Bloquear e excluir derrubam as sessões** na mesma transação, com exclusões explícitas: não dependem do `ON DELETE CASCADE`, porque a fidelidade do D1 de verdade às chaves estrangeiras não foi conferida. Excluir apaga também os códigos do e-mail.
+- **O código:**
+  - é sorteado sem viés e guardado como HMAC do `CLIENTE_SEGREDO`;
+  - o HMAC amarra o código ao e-mail e à finalidade: o de entrar não serve para o cadastro;
+  - um código novo invalida o anterior;
+  - a quinta tentativa errada apaga o código.
+- **A sessão:** o token tem 32 bytes, e o banco guarda só o hash SHA-256. O cookie `pc_cliente` vale 183 dias, só em `/api`.
+- **A faxina** (códigos, sessões e tentativas vencidos) roda junto de cada pedido de código.
+
+**Entrar e pedir cadastro**
+
+- **Os limites contra abuso:**
+  - 5 códigos por e-mail por hora;
+  - 20 códigos por conexão por hora;
+  - 5 pedidos de cadastro por conexão por dia.
+- **Pedir o código de entrar:** o e-mail sai depois da resposta (o `waitUntil` da Cloudflare), para o tempo da resposta também não dizer se o e-mail tem cadastro. Por isso, uma falha nesse envio não aparece para a pessoa (a tela já diz para conferir o spam e falar com a loja).
+- **O código de um cliente bloqueado** nos 30 minutos de validade não abre a sessão.
+- **Pedir o código do cadastro:** o código vai para qualquer e-mail, e uma falha no envio aparece na tela ("Não foi possível enviar o e-mail agora…").
+- **O cadastro:**
+  - o servidor exige o aceite da Política;
+  - um e-mail que já tem cadastro ("Este e-mail já tem cadastro. Entre com ele.") ou pedido em análise só aparece depois do código certo;
+  - o aviso à loja sai depois da resposta.
+- **Sete rotas** em `functions/api/cliente/`:
+  - `codigo`, `entrar`, `sair` e `cadastro`, sem sessão;
+  - `conta` (GET), `dados` e `excluir`, com a sessão do cliente.
+
+  A sessão do painel não abre nenhuma delas, e o cookie do cliente não abre o painel.
+- **O campo do código** é uma caixa só, com as 6 casas desenhadas: colar "482 913" e o preenchimento automático do celular funcionam sem truque, e o leitor de tela lê um campo só. A spec falava em "6 casas"; o efeito na tela é o mesmo.
+
+**Minha conta**
+
+- **O e-mail e o CNPJ** que a página mandar são trocados pelos do banco: só a loja muda os dois.
+- **Se a loja mudou o cadastro** depois que a tela abriu, 409, e a tela oferece "Recarregar os dados". É a mesma concorrência otimista da ficha do painel.
+- **A conta carrega uma vez,** ao abrir a página. Sem o sinal no navegador, a página vai para Entrar sem chamar a API.
+
+**O site**
+
+- **O sinal** fica em `pc-cliente-v1`, só com o nome de exibição. Um 401 de qualquer rota o apaga.
+- **Depois de entrar,** a pessoa volta só para uma página do próprio site, fora do painel e das telas de entrar e de cadastro. Senão, vai para Minha conta.
+- **A chave de mentira `teste-local`:** com ela, a página não carrega o script da Cloudflare e entrega um token que só o Turnstile de mentira dos testes aceita. O build de teste liga a área com ela.
+- **No celular, "Entrar" e a conta vão para dentro do menu,** que passa a se chamar "Menu". No computador, ficam na barra. No protótipo, um quarto botão de 44 px na barra espremia o logo para 13 px em 320 px, com itens no pedido.
+- **As páginas `/entrar`, `/cadastro` e `/conta`** têm `noindex` (meta e `X-Robots-Tag`). Sem a chave pública no build, dizem "A área do cliente ainda não está disponível".
+
+**A Política de Privacidade e a operação**
+
+- **A razão social e o CNPJ da loja** viram dois campos opcionais em Configurações. A Política os mostra, ou o nome da loja quando estão vazios. A data da Política é 25/10/2026.
+- **O link para a Política** fica no rodapé de todas as páginas, desde já. É o único acréscimo ao site público antes de a área ser ligada.
+- **`docs/operacao.md` ganha a seção 12, "Incidente com dados de clientes":**
+  - comunicar a ANPD e os clientes em 3 dias úteis; a loja de pequeno porte tem o dobro, 6 dias úteis;
+  - completar a comunicação em até 20 dias úteis;
+  - guardar o registro por 5 anos.
+
+  Os prazos são das Resoluções CD/ANPD nº 15/2024 e nº 2/2022, conferidos em 25/10/2026, e a seção pede que o advogado ou o contador da loja confira.
+- **A seção 11.4 dá a ordem para ligar a área:**
+  1. o banco, com a conferência do D1 de verdade: e-mail repetido, bloquear e excluir;
+  2. o `CLIENTE_SEGREDO` e o Turnstile (11.3), que não dependem do DNS;
+  3. o Resend;
+  4. por último, a `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, que faz o "Entrar" aparecer.
+- **O `npm run conferir`** passa a 15 conferências. Com o banco ainda desligado, a nova passa dizendo "no ar, ainda sem o banco".
+
 ## 8. Fase 8c: histórico e repetir pedido
 
 - **O envio pelo WhatsApp não muda:** um toque, e a mensagem sai na hora, **sem número de pedido** (decisão do agente, depois da revisão).
