@@ -1,0 +1,56 @@
+import type { BancoD1 } from './ambiente';
+
+/**
+ * O esquema do banco dos clientes, em versões (spec da fase 8, §7.1). Cada versão roda uma vez, numa transação, na primeira
+ * requisição que encontra o banco atrás dela: ninguém precisa colar SQL no painel da Cloudflare. Uma versão nova entra no
+ * fim da lista; uma versão que já foi ao ar nunca muda.
+ *
+ * O id do cliente é AUTOINCREMENT: o de um excluído nunca volta, então uma aba velha do painel não mexe num cliente novo.
+ */
+export const MIGRACOES: readonly (readonly string[])[] = [
+  [
+    `CREATE TABLE clientes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      situacao TEXT NOT NULL CHECK (situacao IN ('pendente', 'ativo', 'bloqueado')),
+      categoria TEXT CHECK (categoria IN ('lojista', 'atacado')),
+      email TEXT NOT NULL UNIQUE,
+      razao_social TEXT NOT NULL,
+      nome_fantasia TEXT NOT NULL,
+      cnpj TEXT NOT NULL,
+      contato TEXT NOT NULL,
+      cep TEXT NOT NULL,
+      rua TEXT NOT NULL,
+      numero TEXT NOT NULL,
+      complemento TEXT NOT NULL,
+      bairro TEXT NOT NULL,
+      cidade TEXT NOT NULL,
+      uf TEXT NOT NULL,
+      email_confirmado_em INTEGER,
+      criado_em INTEGER NOT NULL,
+      alterado_em INTEGER NOT NULL,
+      CHECK (situacao = 'pendente' OR categoria IS NOT NULL)
+    )`,
+  ],
+];
+
+/** Os bancos já conferidos nesta instância da Function: a conferência custa duas consultas, e só a primeira requisição paga. */
+const preparados = new WeakSet<BancoD1>();
+
+async function versaoAtual(db: BancoD1): Promise<number> {
+  return (await db.prepare('SELECT max(versao) AS versao FROM esquema').first<{ versao: number | null }>())?.versao ?? 0;
+}
+
+/** Deixa o banco na última versão do esquema. */
+export async function prepararBanco(db: BancoD1): Promise<void> {
+  if (preparados.has(db)) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS esquema (versao INTEGER PRIMARY KEY)').run();
+  for (let versao = (await versaoAtual(db)) + 1; versao <= MIGRACOES.length; versao++) {
+    try {
+      await db.batch([...MIGRACOES[versao - 1].map((sql) => db.prepare(sql)), db.prepare('INSERT INTO esquema (versao) VALUES (?)').bind(versao)]);
+    } catch (e) {
+      // Outra requisição pode ter aplicado a mesma versão ao mesmo tempo (a transação dela ganhou): confere antes de desistir.
+      if ((await versaoAtual(db)) < versao) throw e;
+    }
+  }
+  preparados.add(db);
+}

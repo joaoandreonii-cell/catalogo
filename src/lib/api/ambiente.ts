@@ -5,6 +5,27 @@ export interface ArmazemChaveValor {
   delete(chave: string): Promise<void>;
 }
 
+/** Um valor que o D1 aceita num `bind`. `undefined` não vale: o D1 de verdade recusa com `D1_TYPE_ERROR`. */
+export type ValorD1 = string | number | boolean | null;
+
+/** O resultado de um comando do D1 (só o que a API usa). Num `SELECT`, `results` traz as linhas; numa gravação, vem vazio. */
+export type ResultadoD1<T = Record<string, unknown>> = { success: boolean; results: T[]; meta: { changes: number; last_row_id: number } };
+
+/** Um comando preparado do D1 (só o que a API usa). */
+export interface ComandoD1 {
+  bind(...valores: ValorD1[]): ComandoD1;
+  /** A primeira linha, ou `null` quando não há nenhuma. */
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<ResultadoD1<T>>;
+  run(): Promise<ResultadoD1>;
+}
+
+/** O banco D1 da Cloudflare (spec da fase 8, §7.1), só com o que a API usa. `batch` roda os comandos numa transação só. */
+export interface BancoD1 {
+  prepare(sql: string): ComandoD1;
+  batch(comandos: ComandoD1[]): Promise<ResultadoD1[]>;
+}
+
 /** Segredos e ligações configurados na Cloudflare (spec §13). Nada disso entra no repositório. */
 export type Ambiente = {
   ADMIN_SENHA_HASH?: string;
@@ -15,6 +36,8 @@ export type Ambiente = {
   GITHUB_BRANCH?: string;
   GITHUB_API_URL?: string;
   LIMITES?: ArmazemChaveValor;
+  /** O banco dos clientes (fase 8b), ligado só em Produção: nas prévias, a área do cliente responde que falta configurar. */
+  DB?: BancoD1;
 };
 
 export type FetchApi = (entrada: string, init?: RequestInit & { duplex?: 'half' }) => Promise<Response>;
