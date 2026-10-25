@@ -34,7 +34,7 @@ describe('TelaDeClientes', () => {
   it('sem clientes: diz que não há ninguém e não mostra a seção de pedidos', async () => {
     await abrir();
     expect(screen.getByRole('heading', { name: 'Clientes', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Nenhum cliente cadastrado ainda.')).toBeInTheDocument();
+    expect(screen.getByText(/^Nenhum cliente cadastrado ainda\. Use "\+ Novo cliente" para cadastrar quem já compra/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /Aguardando aprovação/ })).toBeNull();
   });
 
@@ -49,8 +49,8 @@ describe('TelaDeClientes', () => {
     expect(within(cartao).getByText('CNPJ já cadastrado em Agropecuária Boa Vista Ltda.')).toBeInTheDocument();
     const lista = screen.getByRole('region', { name: 'Clientes cadastrados (2)' });
     expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual([
-      'Açougue CentralChapecó/SC · Atacado',
-      'Agropecuária Boa Vista LtdaBoa Vista AgroCapinzal/SC · Lojista',
+      'Açougue CentralChapecó/SC · Atacado›',
+      'Agropecuária Boa Vista LtdaBoa Vista AgroCapinzal/SC · Lojista›',
     ]);
   });
 
@@ -87,7 +87,7 @@ describe('TelaDeClientes', () => {
     await abrir(servidor);
     const lista = screen.getByRole('region', { name: 'Clientes cadastrados (2)' });
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'acougue' } });
-    expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Açougue CentralChapecó/SC · Atacado']);
+    expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Açougue CentralChapecó/SC · Atacado›']);
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: '11222333' } });
     expect(within(lista).getAllByRole('listitem')).toHaveLength(1);
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'ninguém' } });

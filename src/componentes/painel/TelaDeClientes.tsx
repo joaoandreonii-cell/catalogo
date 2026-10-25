@@ -8,6 +8,7 @@ import { criarApiDeClientes, type ApiDeClientes } from '@/lib/painel/api-cliente
 import { AVISOS, clientesDaLista, cnpjRepetidoEm, pedidosPendentes } from '@/lib/painel/clientes';
 import { NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/categorias';
 import { CartaoDePendente } from './CartaoDePendente';
+import { FichaDoCliente } from './FichaDoCliente';
 import { AVISO, BOTAO_PRIMARIO, CAMPO, CARTAO, ERRO, ROTULO } from './classes';
 import { usePendentes } from './PendentesDeClientes';
 import { useCentral } from './ProvedorDoPainel';
@@ -44,7 +45,11 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [recusando, setRecusando] = useState<ClienteDoPainel | null>(null);
+  /** A ficha aberta: `{ cliente: null }` cadastra um novo. */
+  const [ficha, setFicha] = useState<{ cliente: ClienteDoPainel | null } | null>(null);
   const refAviso = useRef<HTMLParagraphElement>(null);
+  const refDaLista = useRef<HTMLHeadingElement>(null);
+  const voltouSemAviso = useRef(false);
 
   const carregar = useCallback(async () => {
     setFalha(null);
@@ -67,6 +72,28 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
   useEffect(() => {
     if (aviso) refAviso.current?.focus();
   }, [aviso]);
+
+  // "Voltar para a lista" sem mudar nada: o foco vai para o título da lista, e não para o começo da página.
+  useEffect(() => {
+    if (ficha === null && voltouSemAviso.current) {
+      voltouSemAviso.current = false;
+      refDaLista.current?.focus();
+    }
+  }, [ficha]);
+
+  function abrirFicha(cliente: ClienteDoPainel | null) {
+    setAviso(null);
+    setFicha({ cliente });
+  }
+
+  function voltarDaFicha(texto: string | null) {
+    voltouSemAviso.current = texto === null;
+    setFicha(null);
+    if (texto) {
+      setAviso({ texto, erro: false });
+      void carregar();
+    }
+  }
 
   /** Roda uma ação, mostra o aviso dela (ou a recusa do servidor) e recarrega a lista. */
   async function agir(acao: () => Promise<string>) {
@@ -128,7 +155,18 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
         </p>
       )}
 
-      {lista && aguardando.length > 0 && (
+      {lista && ficha && (
+        <FichaDoCliente
+          key={ficha.cliente?.id ?? 'novo'}
+          cliente={ficha.cliente}
+          todos={todos}
+          api={api}
+          aoVoltar={voltarDaFicha}
+          aoPerderASessao={() => void central?.iniciar()}
+        />
+      )}
+
+      {lista && !ficha && aguardando.length > 0 && (
         <section aria-labelledby="titulo-pendentes" className="mt-6">
           <h2 id="titulo-pendentes" className="texto-secao text-xl text-marinho">
             Aguardando aprovação ({aguardando.length})
@@ -142,6 +180,7 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
                   ocupado={ocupado}
                   aoAprovar={(categoria) => void aprovar(cliente, categoria)}
                   aoRecusar={() => setRecusando(cliente)}
+                  aoCorrigir={() => abrirFicha(cliente)}
                 />
               </li>
             ))}
@@ -149,9 +188,9 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
         </section>
       )}
 
-      {lista && (
+      {lista && !ficha && (
         <section aria-labelledby="titulo-cadastrados" className="mt-8">
-          <h2 id="titulo-cadastrados" className="texto-secao text-xl text-marinho">
+          <h2 id="titulo-cadastrados" ref={refDaLista} tabIndex={-1} className="texto-secao text-xl text-marinho">
             Clientes cadastrados ({aprovados})
           </h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -168,17 +207,29 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
                 className={CAMPO}
               />
             </div>
+            <button type="button" onClick={() => abrirFicha(null)} className={BOTAO_PRIMARIO}>
+              + Novo cliente
+            </button>
           </div>
           {daLista.length > 0 ? (
             <ul className={`${CARTAO} mt-3`}>
               {daLista.map((cliente) => (
-                <li key={cliente.id} className="border-t border-borda py-3 first:border-t-0">
-                  <LinhaDoCliente cliente={cliente} />
+                <li key={cliente.id} className="border-t border-borda first:border-t-0">
+                  <button type="button" onClick={() => abrirFicha(cliente)} className="flex min-h-11 w-full items-center gap-3 py-3 text-left hover:bg-white">
+                    <LinhaDoCliente cliente={cliente} />
+                    <span aria-hidden="true" className="ml-auto pr-1 text-xl text-marinho">
+                      ›
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-cinza">{aprovados === 0 ? 'Nenhum cliente cadastrado ainda.' : `Nenhum cliente encontrado para "${busca.trim()}".`}</p>
+            <p className="mt-4 text-cinza">
+              {aprovados === 0
+                ? 'Nenhum cliente cadastrado ainda. Use "+ Novo cliente" para cadastrar quem já compra: ele entra no site só com o e-mail.'
+                : `Nenhum cliente encontrado para "${busca.trim()}".`}
+            </p>
           )}
         </section>
       )}
