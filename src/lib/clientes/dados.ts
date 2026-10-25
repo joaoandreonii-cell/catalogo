@@ -83,8 +83,10 @@ export function normalizarDadosDoCliente(dados: DadosDoCliente): DadosDoCliente 
   };
 }
 
-const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
-const CONTROLE = /[\u0000-\u001f\u007f]/;
+/** Só os caracteres de uso comum antes do @ (os de `<>(),;:"[]\` mudam o sentido do endereço no Resend) e letras, números e hífen no domínio. */
+const EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+/** Controle, separadores de linha (U+0085, U+2028, U+2029) e os que invertem a direção do texto (U+202A-202E, U+2066-2069). */
+const CONTROLE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 
 /** Os erros de cada campo (vazio quando está tudo certo), com a mensagem que a tela mostra. */
 export function validarDadosDoCliente(dados: DadosDoCliente): ErrosDoCliente {

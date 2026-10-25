@@ -83,4 +83,22 @@ describe('dados do cliente', () => {
     expect(enderecoEmLinha({ ...guardado, complemento: 'Sala 2' })).toBe('Rua Fortunato Melotto, 297 - Sala 2 - Centro - Capinzal/SC - CEP 89665-000');
     expect(dadosParaMostrar(guardado)).toMatchObject({ cnpj: '11.222.333/0001-81', cep: '89665-000' });
   });
+
+  it('recusa também o separador de linha (U+2028, U+2029, U+0085) e os caracteres que invertem a direção do texto', () => {
+    const com = (contato: string) => validarDadosDoCliente({ ...CLIENTE_VALIDO, contato });
+    // Montados por número: nenhum caractere invisível no código-fonte.
+    for (const codigo of [0x2028, 0x2029, 0x85, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]) {
+      const c = String.fromCharCode(codigo);
+      expect([c.charCodeAt(0), com(`Maria${c}Souza`)]).toEqual([c.charCodeAt(0), { contato: 'Tire as quebras de linha e os caracteres especiais.' }]);
+    }
+    expect(com('José D’Ávila-Souza')).toEqual({});
+  });
+
+  it('recusa e-mail com caractere que o Resend não aceita (<>(),;:"[]) e aceita os de uso comum', () => {
+    const com = (email: string) => validarDadosDoCliente({ ...CLIENTE_VALIDO, email }).email;
+    for (const email of ['x<vitima@b.com>', 'a,b@c.com', 'a"b@c.com', 'a;b@c.com', '(a)@c.com', 'a:b@c.com', 'a[b]@c.com', 'a\\b@c.com', 'a@b_c.com', 'a@bé.com']) {
+      expect([email, com(email)]).toEqual([email, 'E-mail inválido. Confira o @ e o domínio, como em nome@empresa.com.br.']);
+    }
+    for (const email of ['maria.souza+loja@empresa.com.br', "o'brien@x.com", 'compras_2@boa-vista.com.br', 'A.B@C.CO']) expect([email, com(email)]).toEqual([email, undefined]);
+  });
 });

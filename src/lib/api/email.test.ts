@@ -56,4 +56,18 @@ describe('enviarEmail', () => {
     expect(resend.enviados()[0].from).toBe('Loja Boa Vista <catalogo@pacce.com.br>');
     expect(URL_DO_RESEND).toBe('https://api.resend.com/emails');
   });
+
+  it('um nome da loja com vírgula, ponto e vírgula, parênteses ou ponto vai entre aspas, para o remetente continuar valendo', async () => {
+    const { deps, resend } = await ambiente();
+    for (const nome of ['Pacce, Coleiras', 'Pacce; Coleiras', 'Pacce (Capinzal)', 'Pacce Ltda.']) {
+      deps.loja = { ...deps.loja, nome };
+      await enviarEmail(deps, EMAIL);
+    }
+    expect(resend.enviados().map((e) => e.from)).toEqual([
+      '"Pacce, Coleiras" <catalogo@pacce.com.br>',
+      '"Pacce; Coleiras" <catalogo@pacce.com.br>',
+      '"Pacce (Capinzal)" <catalogo@pacce.com.br>',
+      '"Pacce Ltda." <catalogo@pacce.com.br>',
+    ]);
+  });
 });

@@ -14,6 +14,12 @@ export function emailLigado(env: Ambiente): boolean {
   return Boolean(env.RESEND_API_KEY);
 }
 
+/** O nome da loja no remetente: sem o que quebraria o endereço, e entre aspas quando tem vírgula, ponto, parênteses ou outro caractere especial. */
+function nomeNoRemetente(nome: string): string {
+  const limpo = nome.replace(/[<>"\\\r\n]/g, '');
+  return /[(),.:;@[\]]/.test(limpo) ? `"${limpo}"` : limpo;
+}
+
 /** Manda pelo Resend. Nunca lança: sem chave, sem rede ou com recusa, devolve "falhou" e anota só o motivo, nada do cliente. */
 export async function enviarEmail(deps: Dependencias, email: Email): Promise<ResultadoDoEnvio> {
   const chave = deps.env.RESEND_API_KEY;
@@ -26,7 +32,7 @@ export async function enviarEmail(deps: Dependencias, email: Email): Promise<Res
       method: 'POST',
       headers: { authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        from: `${deps.loja.nome.replace(/[<>"\\]/g, '')} <${ENDERECO_DE_ENVIO}>`,
+        from: `${nomeNoRemetente(deps.loja.nome)} <${ENDERECO_DE_ENVIO}>`,
         to: [email.para],
         reply_to: deps.loja.email,
         subject: email.assunto,
