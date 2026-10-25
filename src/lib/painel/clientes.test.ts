@@ -43,7 +43,9 @@ describe('tela Clientes: lista, busca e avisos', () => {
   it('os avisos das ações dizem o que aconteceu com o e-mail', () => {
     expect(textoDoEmail('falhou', 'x@y.com', 'de aprovação')).toBe('O e-mail não foi enviado; avise o cliente pelo WhatsApp.');
     expect(AVISOS.aprovado(pedido1, 'atacado', 'enviado')).toBe('Pet Shop Exemplo Ltda aprovado como Atacado. O e-mail de aprovação foi enviado para a@a.com.');
-    expect(AVISOS.recusado(pedido1, 'falhou')).toBe('Pedido de Pet Shop Exemplo Ltda recusado e apagado. O e-mail não foi enviado; avise o cliente pelo WhatsApp.');
+    // A recusa apaga o pedido, e com ele o contato e o e-mail: se o e-mail falhar, o aviso diz quem avisar.
+    expect(AVISOS.recusado(pedido1, 'falhou')).toBe('Pedido de Pet Shop Exemplo Ltda recusado e apagado. O e-mail não foi enviado; avise João Lima (a@a.com) pelo WhatsApp.');
+    expect(AVISOS.recusado(pedido1, 'enviado')).toBe('Pedido de Pet Shop Exemplo Ltda recusado e apagado. O e-mail de recusa foi enviado para a@a.com.');
     expect(AVISOS.cadastrado(boaVista, 'enviado')).toBe('Agropecuária Boa Vista Ltda cadastrado como Lojista. O e-mail de boas-vindas foi enviado para compras@boavista.com.br.');
     expect(AVISOS.bloqueado(boaVista)).toBe('Agropecuária Boa Vista Ltda bloqueado: não entra mais no site até ser desbloqueado.');
   });

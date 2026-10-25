@@ -76,7 +76,7 @@ describe('TelaDeClientes', () => {
     servidor.resend.recusarAsProximas(1);
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Recusar pedido' }));
     expect(await screen.findByText(/recusado e apagado/)).toHaveTextContent(
-      'Pedido de Pet Shop Exemplo Ltda recusado e apagado. O e-mail não foi enviado; avise o cliente pelo WhatsApp.',
+      'Pedido de Pet Shop Exemplo Ltda recusado e apagado. O e-mail não foi enviado; avise João Lima (joao@petexemplo.com.br) pelo WhatsApp.',
     );
     await waitFor(() => expect(screen.queryByRole('region', { name: /Aguardando aprovação/ })).toBeNull());
     expect((await servidor.clientes.lista()).clientes).toHaveLength(2);
@@ -114,6 +114,24 @@ describe('TelaDeClientes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aprovar como Atacado' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Este cliente mudou em outra tela. Atualize a lista.');
     await waitFor(() => expect(screen.queryByRole('region', { name: /Aguardando aprovação/ })).toBeNull());
+  });
+
+  it('enquanto uma ação espera o servidor, "+ Novo cliente" e as linhas da lista ficam desligados (o aviso não rouba o foco de uma ficha)', async () => {
+    const { servidor, pedido } = await comClientes();
+    let liberar: () => void = () => {};
+    const api: ApiDeClientes = {
+      ...servidor.clientes,
+      aprovar: (id, categoria) => new Promise((resolve) => (liberar = () => resolve(servidor.clientes.aprovar(id, categoria)))),
+    };
+    await abrir(servidor, api);
+    fireEvent.click(screen.getByRole('button', { name: 'Aprovar como Atacado' }));
+    expect(screen.getByRole('button', { name: '+ Novo cliente' })).toBeDisabled();
+    const linha = within(screen.getByRole('region', { name: /Clientes cadastrados/ })).getByRole('button', { name: /Açougue Central/ });
+    expect(linha).toBeDisabled();
+    liberar();
+    expect(await screen.findByText(/aprovado como Atacado/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: '+ Novo cliente' })).toBeEnabled());
+    expect(pedido.id).toBeGreaterThan(0);
   });
 
   it('sem rede, oferece "Tentar de novo"', async () => {

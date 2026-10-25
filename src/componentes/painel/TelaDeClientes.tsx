@@ -89,10 +89,9 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
   function voltarDaFicha(texto: string | null) {
     voltouSemAviso.current = texto === null;
     setFicha(null);
-    if (texto) {
-      setAviso({ texto, erro: false });
-      void carregar();
-    }
+    if (texto) setAviso({ texto, erro: false });
+    // Sempre recarrega: uma recusa do servidor dentro da ficha ("não existe mais", "mudou em outra tela") quer dizer que a lista está velha.
+    void carregar();
   }
 
   /** Roda uma ação, mostra o aviso dela (ou a recusa do servidor) e recarrega a lista. */
@@ -207,7 +206,7 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
                 className={CAMPO}
               />
             </div>
-            <button type="button" onClick={() => abrirFicha(null)} className={BOTAO_PRIMARIO}>
+            <button type="button" disabled={ocupado} onClick={() => abrirFicha(null)} className={BOTAO_PRIMARIO}>
               + Novo cliente
             </button>
           </div>
@@ -215,7 +214,12 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
             <ul className={`${CARTAO} mt-3`}>
               {daLista.map((cliente) => (
                 <li key={cliente.id} className="border-t border-borda first:border-t-0">
-                  <button type="button" onClick={() => abrirFicha(cliente)} className="flex min-h-11 w-full items-center gap-3 py-3 text-left hover:bg-white">
+                  <button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => abrirFicha(cliente)}
+                    className="flex min-h-11 w-full items-center gap-3 py-3 text-left hover:bg-white disabled:opacity-60"
+                  >
                     <LinhaDoCliente cliente={cliente} />
                     <span aria-hidden="true" className="ml-auto pr-1 text-xl text-marinho">
                       ›

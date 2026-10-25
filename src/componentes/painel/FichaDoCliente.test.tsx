@@ -152,4 +152,18 @@ describe('ficha do cliente', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Clientes cadastrados (0)' })).toHaveFocus());
     expect((await servidor.clientes.lista()).clientes).toEqual([]);
   });
+
+  it('um cliente excluído em outra aba: a ficha mostra a recusa do servidor e, ao voltar, a lista já vem atualizada', async () => {
+    const servidor = await criarServidorDeTeste();
+    await servidor.entrar();
+    await servidor.clientes.salvar({ dados: CLIENTE_VALIDO, categoria: 'lojista' });
+    await abrir(servidor);
+    fireEvent.click(within(lista()).getByRole('button', { name: /Agropecuária/ }));
+    await servidor.clientes.excluir((await servidor.clientes.lista()).clientes[0].id);
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear acesso' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este cliente não existe mais. Atualize a lista.');
+    fireEvent.click(screen.getByRole('button', { name: '← Voltar para a lista' }));
+    expect(await screen.findByRole('heading', { name: 'Clientes cadastrados (0)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Agropecuária/ })).toBeNull();
+  });
 });

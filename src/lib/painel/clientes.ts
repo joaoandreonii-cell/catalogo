@@ -42,7 +42,11 @@ const nome = (cliente: ClienteDoPainel) => cliente.dados.razaoSocial;
 export const AVISOS = {
   aprovado: (c: ClienteDoPainel, categoria: CategoriaDePreco, email?: ResultadoDoEnvio) =>
     `${nome(c)} aprovado como ${NOME_DA_CATEGORIA[categoria]}. ${textoDoEmail(email, c.dados.email, 'de aprovação')}`,
-  recusado: (c: ClienteDoPainel, email?: ResultadoDoEnvio) => `Pedido de ${nome(c)} recusado e apagado. ${textoDoEmail(email, c.dados.email, 'de recusa')}`,
+  // A recusa apaga o pedido, e com ele o contato e o e-mail: se o e-mail falhar, este é o único lugar que diz quem avisar.
+  recusado: (c: ClienteDoPainel, email?: ResultadoDoEnvio) =>
+    `Pedido de ${nome(c)} recusado e apagado. ${
+      email === 'enviado' ? textoDoEmail(email, c.dados.email, 'de recusa') : `O e-mail não foi enviado; avise ${c.dados.contato} (${c.dados.email}) pelo WhatsApp.`
+    }`,
   cadastrado: (c: ClienteDoPainel, email?: ResultadoDoEnvio) =>
     `${nome(c)} cadastrado como ${NOME_DA_CATEGORIA[c.categoria ?? 'lojista']}. ${textoDoEmail(email, c.dados.email, 'de boas-vindas')}`,
   salvo: (c: ClienteDoPainel) => `Dados de ${nome(c)} salvos.`,
