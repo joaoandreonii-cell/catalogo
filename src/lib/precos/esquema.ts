@@ -5,11 +5,7 @@ import { esquemaId } from '../conteudo/esquemas';
  * Os preços por categoria de cliente (spec da fase 8, §6.1). Ficam em `content/precos.json`, separados dos produtos de
  * propósito: o build do site nunca lê este arquivo, então nenhuma página, índice ou PDF tem como levar preço.
  */
-export const CATEGORIAS_DE_PRECO = ['lojista', 'atacado'] as const;
-export type CategoriaDePreco = (typeof CATEGORIAS_DE_PRECO)[number];
-
-/** Os nomes só aparecem no painel: o cliente nunca fica sabendo que existem categorias. */
-export const NOME_DA_CATEGORIA: Record<CategoriaDePreco, string> = { lojista: 'Lojista', atacado: 'Atacado' };
+export { CATEGORIAS_DE_PRECO, NOME_DA_CATEGORIA, type CategoriaDePreco } from './categorias';
 
 /** A chave do preço único de um produto sem eixo principal, ou com eixo principal de cor (a cor nunca muda o preço). */
 export const ITEM_UNICO = '_';

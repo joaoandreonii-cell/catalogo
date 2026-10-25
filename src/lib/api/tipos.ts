@@ -1,5 +1,9 @@
 /** Contratos da API do painel (spec §10), compartilhados entre as Pages Functions e o painel. */
 
+import type { DadosDoCliente } from '../clientes/dados';
+import type { CategoriaDePreco } from '../precos/categorias';
+import type { ResultadoDoEnvio } from './email';
+
 export type CodigoErro =
   | 'configuracao'
   | 'origem-invalida'
@@ -23,6 +27,9 @@ export type CodigoErro =
   | 'github-resposta'
   | 'repositorio-ocupado'
   | 'conteudo-invalido'
+  | 'cliente-inexistente'
+  | 'email-repetido'
+  | 'situacao-mudou'
   | 'interno';
 
 /** Corpo de toda resposta de erro. `conflitos` só vem no 409 de `/api/publicar`. */
@@ -74,3 +81,34 @@ export type ItemHistorico = {
   mensagem: string;
   origem: 'painel' | 'outra';
 };
+
+/** Pendente: pediu cadastro e espera a loja. Ativo: entra e vê preços. Bloqueado: não entra (spec da fase 8, §7.5). */
+export type SituacaoDoCliente = 'pendente' | 'ativo' | 'bloqueado';
+
+/** Um cliente como o painel recebe. Os dados vêm como guardados: e-mail em minúsculas, CNPJ e CEP sem pontuação. */
+export type ClienteDoPainel = {
+  id: number;
+  situacao: SituacaoDoCliente;
+  /** `null` só enquanto o cadastro está pendente. */
+  categoria: CategoriaDePreco | null;
+  dados: DadosDoCliente;
+  /** O cliente já usou um código mandado para este e-mail (quem a loja cadastrou começa sem). */
+  emailConfirmado: boolean;
+  /** ISO 8601. */
+  criadoEm: string;
+};
+
+/** `GET /api/clientes/lista`. `emailLigado` é falso enquanto a chave do Resend não foi cadastrada na Cloudflare. */
+export type ListaDeClientes = { clientes: ClienteDoPainel[]; emailLigado: boolean };
+
+/**
+ * `POST /api/clientes/salvar`: sem `id` cadastra (ativo, com boas-vindas); com `id`, altera os dados e a categoria. A
+ * categoria é obrigatória, menos ao corrigir os dados de um pedido pendente (ela só vem na aprovação).
+ */
+export type PedidoSalvarCliente = { id?: number; dados: DadosDoCliente; categoria: CategoriaDePreco | null };
+export type PedidoAprovarCliente = { id: number; categoria: CategoriaDePreco };
+export type PedidoBloquearCliente = { id: number; bloqueado: boolean };
+export type PedidoDeCliente = { id: number };
+
+/** A resposta das ações que mudam um cliente. `email` vem quando a ação manda um e-mail (cadastrar, aprovar e recusar). */
+export type RespostaDeCliente = { cliente: ClienteDoPainel | null; email?: ResultadoDoEnvio };
