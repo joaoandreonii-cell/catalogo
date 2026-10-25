@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroDaApi } from '@/lib/painel/api';
 import { definirProduto } from '@/lib/painel/rascunho';
 import { arquivosDoRepositorioDeTeste } from '@/lib/api/teste-api';
+import { CLIENTE_VALIDO, outroCliente } from '@/lib/clientes/teste-clientes';
 import { criarServidorDeTeste } from '@/lib/painel/teste-painel';
 import { MoldeDoPainel } from './MoldeDoPainel';
 import { renderizarNoPainel } from './teste-central';
@@ -26,13 +27,14 @@ beforeEach(() => {
 const tela = <MoldeDoPainel><h1>Tela de teste</h1></MoldeDoPainel>;
 
 describe('MoldeDoPainel', () => {
-  it('aberto: a barra, o menu com as 6 telas e a tela no meio', async () => {
+  it('aberto: a barra, o menu com as 7 telas e a tela no meio', async () => {
     await renderizarNoPainel(tela);
     expect(screen.getByRole('heading', { name: 'Tela de teste' })).toBeInTheDocument();
     const menu = screen.getByRole('navigation', { name: 'Telas do painel' });
     expect(within(menu).getAllByRole('link').map((l) => [l.getAttribute('href'), l.textContent])).toEqual([
       ['/admin', 'ProdutosProdutos'],
       ['/admin/precos', 'PreçosPreços'],
+      ['/admin/clientes', 'ClientesClientes'],
       ['/admin/linhas', 'LinhasLinhas e categorias'],
       ['/admin/cores', 'CoresCores'],
       ['/admin/configuracoes', 'Config.Configurações'],
@@ -136,6 +138,24 @@ describe('MoldeDoPainel', () => {
       await renderizarNoPainel(tela, { servidor: await criarServidorDeTeste(invalido()) });
       expect(screen.getByRole('heading', { name: 'Tela de teste' })).toBeInTheDocument();
     });
+  });
+
+  it('"Clientes" no menu mostra quantos pedidos de cadastro esperam a loja; sem pedidos (ou sem o banco), nenhum número', async () => {
+    const servidor = await criarServidorDeTeste();
+    await servidor.pedidoDeCadastro(CLIENTE_VALIDO);
+    await servidor.pedidoDeCadastro(outroCliente());
+    vi.stubGlobal('fetch', servidor.buscar);
+    try {
+      await renderizarNoPainel(tela, { servidor });
+      const clientes = within(screen.getByRole('navigation', { name: 'Telas do painel' })).getByRole('link', { name: /^ClientesClientes/ });
+      await waitFor(() => expect(clientes).toHaveTextContent('ClientesClientes2 (2 aguardando aprovação)'));
+      vi.stubGlobal('fetch', (await criarServidorDeTeste(undefined, { DB: undefined })).buscar);
+      await renderizarNoPainel(tela);
+      const semBanco = within(screen.getAllByRole('navigation', { name: 'Telas do painel' })[1]).getByRole('link', { name: /^ClientesClientes/ });
+      await waitFor(() => expect(semBanco).toHaveTextContent(/^ClientesClientes$/));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('"Sair" encerra a sessão e leva para a entrada', async () => {

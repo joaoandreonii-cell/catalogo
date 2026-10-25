@@ -6,6 +6,7 @@ export const ROTA_DE_ENTRADA = '/admin/entrar';
 export const TELAS = [
   { href: '/admin', rotulo: 'Produtos', curto: 'Produtos' },
   { href: '/admin/precos', rotulo: 'Preços', curto: 'Preços' },
+  { href: '/admin/clientes', rotulo: 'Clientes', curto: 'Clientes' },
   { href: '/admin/linhas', rotulo: 'Linhas e categorias', curto: 'Linhas' },
   { href: '/admin/cores', rotulo: 'Cores', curto: 'Cores' },
   { href: '/admin/configuracoes', rotulo: 'Configurações', curto: 'Config.' },

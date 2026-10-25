@@ -1,13 +1,17 @@
 import { createHash } from 'node:crypto';
-import type { EstadoApi } from '../api/tipos';
+import type { ClienteDoPainel, EstadoApi } from '../api/tipos';
 import type { ArquivosIniciais } from '../api/teste-github';
+import type { DadosDoCliente } from '../clientes/dados';
 import type { Conteudo } from '../conteudo/esquemas';
 import { conteudoExemplo } from '../conteudo/exemplo';
 import type { Precos } from '../precos/esquema';
+import { prepararBanco } from '../api/banco';
+import { inserirCliente } from '../api/clientes-no-banco';
 import { tratarApi } from '../api/roteador';
 import { criarAmbienteComGithub, ORIGEM_DE_TESTE, SENHA_DE_TESTE } from '../api/teste-api';
 import type { Ambiente } from '../api/ambiente';
 import { criarClienteApi, type ClienteApi } from './api';
+import { criarApiDeClientes, type ApiDeClientes } from './api-clientes';
 import { lerBase, type Base } from './base';
 
 export { SENHA_DE_TESTE };
@@ -19,6 +23,10 @@ export type ServidorDeTeste = AmbienteComGithub & {
   buscar: (entrada: string, init?: RequestInit) => Promise<Response>;
   /** Um cliente da API ligado a `buscar`. */
   api: ClienteApi;
+  /** A API da tela Clientes ligada a `buscar` (o banco é o D1 de mentira do ambiente). */
+  clientes: ApiDeClientes;
+  /** Grava direto no banco um pedido de cadastro pendente, como se tivesse vindo do site (fase 8b2). */
+  pedidoDeCadastro(dados: DadosDoCliente): Promise<ClienteDoPainel>;
   /** O commit que o `/versao.json` mostra (começa igual à cabeça do repositório; os testes o mudam para simular o build). */
   versaoNoAr: { commit: string | null };
   /** O cookie de sessão que o "navegador" guardou, ou `''`. */
@@ -48,6 +56,11 @@ export async function criarServidorDeTeste(arquivos?: ArquivosIniciais, extras: 
     ...ambiente,
     buscar,
     api,
+    clientes: criarApiDeClientes(buscar),
+    async pedidoDeCadastro(dados) {
+      await prepararBanco(ambiente.banco);
+      return inserirCliente(ambiente.banco, { dados, situacao: 'pendente', categoria: null, emailConfirmado: true, agora: ambiente.deps.agora() });
+    },
     versaoNoAr,
     cookie: () => cookie,
     entrar: () => api.login(SENHA_DE_TESTE),

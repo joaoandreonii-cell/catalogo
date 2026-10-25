@@ -37,12 +37,12 @@ describe('enderecoDeEntrada', () => {
 });
 
 describe('telas', () => {
-  it('são cinco, na ordem do spec §9.2', () => {
-    expect(TELAS.map((t) => t.rotulo)).toEqual(['Produtos', 'Preços', 'Linhas e categorias', 'Cores', 'Configurações', 'Histórico']);
+  it('são sete, na ordem do spec §9.2, com Clientes depois de Preços (fase 8b)', () => {
+    expect(TELAS.map((t) => t.rotulo)).toEqual(['Produtos', 'Preços', 'Clientes', 'Linhas e categorias', 'Cores', 'Configurações', 'Histórico']);
   });
 
   it('cada uma tem um nome curto para a barra do celular', () => {
-    expect(TELAS.map((t) => t.curto)).toEqual(['Produtos', 'Preços', 'Linhas', 'Cores', 'Config.', 'Histórico']);
+    expect(TELAS.map((t) => t.curto)).toEqual(['Produtos', 'Preços', 'Clientes', 'Linhas', 'Cores', 'Config.', 'Histórico']);
   });
 
   it('o editor de produto pertence a "Produtos"', () => {

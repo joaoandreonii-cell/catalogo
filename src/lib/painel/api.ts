@@ -44,48 +44,52 @@ export type ClienteApi = {
   versao(): Promise<VersaoNoAr>;
 };
 
-type Buscar = (entrada: string, init?: RequestInit) => Promise<Response>;
+export type Buscar = (entrada: string, init?: RequestInit) => Promise<Response>;
 
 const MENSAGEM_REDE = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
 const MENSAGEM_RESPOSTA = 'O servidor respondeu algo inesperado. Tente de novo.';
 
-export function criarClienteApi(buscar: Buscar = (entrada, init) => fetch(entrada, init)): ClienteApi {
-  async function pedir(metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<Response> {
-    const init: RequestInit = { method: metodo, credentials: 'same-origin', cache: 'no-store' };
-    if (corpo !== undefined) {
-      init.headers = { 'content-type': 'application/json' };
-      init.body = JSON.stringify(corpo);
-    }
-    let resposta: Response;
-    try {
-      resposta = await buscar(caminho, init);
-    } catch {
-      throw new ErroDaApi(0, 'rede', MENSAGEM_REDE);
-    }
-    if (resposta.ok) return resposta;
-    let erro: Partial<CorpoErro> = {};
-    try {
-      erro = (await resposta.json()) as Partial<CorpoErro>;
-    } catch {
-      erro = {};
-    }
-    const esperar = Number(resposta.headers.get('retry-after'));
-    throw new ErroDaApi(
-      resposta.status,
-      erro.erro ?? 'resposta',
-      erro.mensagem ?? MENSAGEM_RESPOSTA,
-      Array.isArray(erro.conflitos) ? erro.conflitos : [],
-      Number.isFinite(esperar) && esperar > 0 ? esperar : null,
-    );
+/** Faz o pedido e transforma a recusa num `ErroDaApi` com a mensagem do servidor. A API da tela Clientes também usa. */
+export async function pedirNaApi(buscar: Buscar, metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<Response> {
+  const init: RequestInit = { method: metodo, credentials: 'same-origin', cache: 'no-store' };
+  if (corpo !== undefined) {
+    init.headers = { 'content-type': 'application/json' };
+    init.body = JSON.stringify(corpo);
   }
+  let resposta: Response;
+  try {
+    resposta = await buscar(caminho, init);
+  } catch {
+    throw new ErroDaApi(0, 'rede', MENSAGEM_REDE);
+  }
+  if (resposta.ok) return resposta;
+  let erro: Partial<CorpoErro> = {};
+  try {
+    erro = (await resposta.json()) as Partial<CorpoErro>;
+  } catch {
+    erro = {};
+  }
+  const esperar = Number(resposta.headers.get('retry-after'));
+  throw new ErroDaApi(
+    resposta.status,
+    erro.erro ?? 'resposta',
+    erro.mensagem ?? MENSAGEM_RESPOSTA,
+    Array.isArray(erro.conflitos) ? erro.conflitos : [],
+    Number.isFinite(esperar) && esperar > 0 ? esperar : null,
+  );
+}
 
-  async function lerJson<T>(resposta: Response): Promise<T> {
-    try {
-      return (await resposta.json()) as T;
-    } catch {
-      throw new ErroDaApi(resposta.status, 'resposta', MENSAGEM_RESPOSTA);
-    }
+export async function lerJsonDaApi<T>(resposta: Response): Promise<T> {
+  try {
+    return (await resposta.json()) as T;
+  } catch {
+    throw new ErroDaApi(resposta.status, 'resposta', MENSAGEM_RESPOSTA);
   }
+}
+
+export function criarClienteApi(buscar: Buscar = (entrada, init) => fetch(entrada, init)): ClienteApi {
+  const pedir = (metodo: 'GET' | 'POST', caminho: string, corpo?: unknown) => pedirNaApi(buscar, metodo, caminho, corpo);
+  const lerJson = lerJsonDaApi;
 
   const sha = async (resposta: Response): Promise<string> => {
     const { sha: valor } = await lerJson<Partial<RespostaSha>>(resposta);

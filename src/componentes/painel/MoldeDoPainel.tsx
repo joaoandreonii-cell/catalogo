@@ -2,14 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Logo } from '@/componentes/marca/Logo';
 import { criarClienteApi, ErroDaApi } from '@/lib/painel/api';
+import { criarApiDeClientes } from '@/lib/painel/api-clientes';
+import { pedidosPendentes } from '@/lib/painel/clientes';
 import { enderecoDeEntrada, ROTA_DE_ENTRADA, TELAS, telaDoCaminho } from '@/lib/painel/navegacao';
 import { plural } from '@/lib/texto/plural';
 import { AvisosDoRascunho } from './AvisosDoRascunho';
 import { BarraDePublicacao } from './BarraDePublicacao';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, ERRO } from './classes';
+import { ContextoDosPendentes } from './PendentesDeClientes';
 import { useCentral, usePainel } from './ProvedorDoPainel';
 
 function Carregando({ texto = 'Carregando o painel…' }: { texto?: string }) {
@@ -80,10 +83,28 @@ function Estrutura({ children }: { children: ReactNode }) {
   const tela = telaDoCaminho(caminho);
   /** Por que o "Sair" não saiu (`null` enquanto não falhou). */
   const [falhaAoSair, setFalhaAoSair] = useState<string | null>(null);
+  const [pendentes, setPendentes] = useState<number | null>(null);
+  const contextoDosPendentes = useMemo(() => ({ pendentes, definir: setPendentes }), [pendentes]);
+  const aberto = painel.fase === 'pronto' || painel.fase === 'conteudo-invalido';
 
   useEffect(() => {
     if (painel.fase === 'sem-sessao') router.replace(enderecoDeEntrada(atual));
   }, [painel.fase, atual, router]);
+
+  // "Clientes (N)" no menu: os pedidos de cadastro esperando a loja. Sem o banco ligado, o menu só não mostra o número.
+  useEffect(() => {
+    if (!aberto) return;
+    let ativo = true;
+    criarApiDeClientes()
+      .lista()
+      .then(
+        (lista) => ativo && setPendentes(pedidosPendentes(lista.clientes).length),
+        () => ativo && setPendentes(null),
+      );
+    return () => {
+      ativo = false;
+    };
+  }, [aberto]);
 
   async function sair() {
     setFalhaAoSair(null);
@@ -138,17 +159,31 @@ function Estrutura({ children }: { children: ReactNode }) {
           aria-label="Telas do painel"
           className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-marinho bg-papel md:sticky md:inset-x-auto md:bottom-auto md:top-16 md:h-fit md:w-52 md:shrink-0 md:border-t-0 md:py-6"
         >
-          {/* No celular, seis telas em 304 px: o rótulo curto usa a Archivo estreita (a mono não cabe em "Histórico"). */}
-          <ul className="grid grid-cols-6 md:grid-cols-1">
+          {/*
+            No celular, sete telas em 304 px (43 px cada): o rótulo curto usa a Archivo bem estreita (62,5%), com 10 px abaixo de
+            360 px de tela. Medido no navegador: "Produtos" e "Histórico" ocupam 39 px; a 75%, com 11 px, ocupavam 50.
+          */}
+          <ul className="grid grid-cols-7 md:grid-cols-1">
             {TELAS.map((t) => (
               <li key={t.href}>
                 <Link
                   href={t.href}
                   aria-current={tela === t.href ? 'page' : undefined}
-                  className="flex min-h-14 items-center justify-center px-0.5 text-center text-[11px] font-bold uppercase text-marinho [font-stretch:75%] md:font-mono md:font-semibold md:[font-stretch:100%] aria-[current=page]:bg-marinho aria-[current=page]:text-white md:min-h-11 md:justify-start md:px-3 md:text-xs md:hover:bg-white md:aria-[current=page]:hover:bg-marinho"
+                  className="relative flex min-h-14 items-center justify-center px-0 text-center text-[10px] font-bold uppercase text-marinho [font-stretch:62.5%] min-[360px]:text-[11px] md:font-mono md:font-semibold md:[font-stretch:100%] aria-[current=page]:bg-marinho aria-[current=page]:text-white md:min-h-11 md:justify-start md:px-3 md:text-xs md:hover:bg-white md:aria-[current=page]:hover:bg-marinho"
                 >
                   <span className="md:hidden">{t.curto}</span>
                   <span className="hidden md:inline">{t.rotulo}</span>
+                  {t.href === '/admin/clientes' && pendentes ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-0.5 top-1 bg-amarelo px-1 font-mono text-[10px] leading-4 text-marinho md:static md:ml-2"
+                      >
+                        {pendentes}
+                      </span>
+                      <span className="sr-only"> ({pendentes} aguardando aprovação)</span>
+                    </>
+                  ) : null}
                 </Link>
               </li>
             ))}
@@ -160,8 +195,8 @@ function Estrutura({ children }: { children: ReactNode }) {
               Não foi possível sair: {falhaAoSair} Enquanto isso, a sessão continua aberta neste navegador.
             </p>
           )}
-          {painel.fase === 'pronto' || painel.fase === 'conteudo-invalido' ? <AvisosDoRascunho /> : null}
-          {conteudo}
+          {aberto ? <AvisosDoRascunho /> : null}
+          <ContextoDosPendentes.Provider value={contextoDosPendentes}>{conteudo}</ContextoDosPendentes.Provider>
         </main>
       </div>
     </div>
