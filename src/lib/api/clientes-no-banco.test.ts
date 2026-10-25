@@ -36,6 +36,7 @@ describe('clientes no banco', () => {
       dados: { ...CLIENTE_VALIDO, email: 'compras@boavista.com.br', cnpj: '11222333000181', cep: '89665000' },
       emailConfirmado: false,
       criadoEm: '2026-10-24T15:00:00.000Z',
+      alteradoEm: '2026-10-24T15:00:00.000Z',
     });
     expect(await obterCliente(db, 1)).toEqual(cliente);
     expect(await obterCliente(db, 2)).toBeNull();
@@ -63,19 +64,30 @@ describe('clientes no banco', () => {
     const db = await banco();
     await inserirCliente(db, ativo({ emailConfirmado: true }));
     await inserirCliente(db, ativo({ dados: outroCliente() }));
-    const mesmoEmail = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, cidade: 'Joaçaba' }, 'atacado', AGORA + 1);
+    const mesmoEmail = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, cidade: 'Joaçaba' }, 'atacado', AGORA + 1, AGORA);
     expect([mesmoEmail?.dados.cidade, mesmoEmail?.categoria, mesmoEmail?.emailConfirmado]).toEqual(['Joaçaba', 'atacado', true]);
-    const outroEmail = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, email: 'novo@boavista.com.br' }, 'atacado', AGORA + 2);
+    const outroEmail = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, email: 'novo@boavista.com.br' }, 'atacado', AGORA + 2, AGORA + 1);
     expect([outroEmail?.dados.email, outroEmail?.emailConfirmado]).toEqual(['novo@boavista.com.br', false]);
-    const erro = await erroDe(alterarCliente(db, 1, outroCliente(), 'atacado', AGORA + 3));
+    const erro = await erroDe(alterarCliente(db, 1, outroCliente(), 'atacado', AGORA + 3, AGORA + 2));
     expect([erro.status, erro.message]).toEqual([409, 'Já existe um cliente com este e-mail: Pet Shop Exemplo Ltda.']);
-    expect(await alterarCliente(db, 99, CLIENTE_VALIDO, 'lojista', AGORA)).toBeNull();
+    expect(await alterarCliente(db, 99, CLIENTE_VALIDO, 'lojista', AGORA, AGORA)).toBeNull();
+  });
+
+  it('alterar com a versão antiga (outra aba já mudou o cliente) não grava nada e devolve null; a versão sempre avança, mesmo com o relógio parado', async () => {
+    const db = await banco();
+    await inserirCliente(db, ativo());
+    const primeira = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, numero: '1' }, 'lojista', AGORA, AGORA);
+    expect(primeira?.alteradoEm).toBe(new Date(AGORA + 1).toISOString());
+    expect(await alterarCliente(db, 1, { ...CLIENTE_VALIDO, numero: '2' }, 'atacado', AGORA, AGORA)).toBeNull();
+    expect((await obterCliente(db, 1))?.dados.numero).toBe('1');
+    const bloqueado = await mudarSituacao(db, 1, 'ativo', 'bloqueado', null, AGORA);
+    expect(bloqueado?.alteradoEm).toBe(new Date(AGORA + 2).toISOString());
   });
 
   it('alterar um pendente corrige os dados e continua sem categoria', async () => {
     const db = await banco();
     await inserirCliente(db, ativo({ situacao: 'pendente', categoria: null }));
-    const alterado = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, numero: '300' }, 'atacado', AGORA);
+    const alterado = await alterarCliente(db, 1, { ...CLIENTE_VALIDO, numero: '300' }, 'atacado', AGORA, AGORA);
     expect([alterado?.situacao, alterado?.categoria, alterado?.dados.numero]).toEqual(['pendente', null, '300']);
   });
 

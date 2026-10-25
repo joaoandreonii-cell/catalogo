@@ -83,7 +83,7 @@ export function FichaDoCliente({ cliente, todos, api, aoVoltar, aoPerderASessao 
     if (primeiro) return document.getElementById(`cliente-${primeiro.campo}`)?.focus();
     if (!pendente && categoria === null) return document.getElementById(`cliente-categoria-${CATEGORIAS_DE_PRECO[0]}`)?.focus();
     void executar(async () => {
-      const r = await api.salvar({ ...(cliente ? { id: cliente.id } : {}), dados, categoria: pendente ? null : categoria });
+      const r = await api.salvar({ ...(cliente ? { id: cliente.id, alteradoEm: cliente.alteradoEm } : {}), dados, categoria: pendente ? null : categoria });
       return novo ? AVISOS.cadastrado(r.cliente!, r.email) : AVISOS.salvo(r.cliente!);
     });
   }

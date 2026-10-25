@@ -96,6 +96,8 @@ export type ClienteDoPainel = {
   emailConfirmado: boolean;
   /** ISO 8601. */
   criadoEm: string;
+  /** ISO 8601. A versão do cliente: a ficha devolve a que viu ao salvar, e o servidor recusa (409) se ela já mudou em outra aba. */
+  alteradoEm: string;
 };
 
 /** `GET /api/clientes/lista`. `emailLigado` é falso enquanto a chave do Resend não foi cadastrada na Cloudflare. */
@@ -105,7 +107,7 @@ export type ListaDeClientes = { clientes: ClienteDoPainel[]; emailLigado: boolea
  * `POST /api/clientes/salvar`: sem `id` cadastra (ativo, com boas-vindas); com `id`, altera os dados e a categoria. A
  * categoria é obrigatória, menos ao corrigir os dados de um pedido pendente (ela só vem na aprovação).
  */
-export type PedidoSalvarCliente = { id?: number; dados: DadosDoCliente; categoria: CategoriaDePreco | null };
+export type PedidoSalvarCliente = { id?: number; alteradoEm?: string; dados: DadosDoCliente; categoria: CategoriaDePreco | null };
 export type PedidoAprovarCliente = { id: number; categoria: CategoriaDePreco };
 export type PedidoBloquearCliente = { id: number; bloqueado: boolean };
 export type PedidoDeCliente = { id: number };

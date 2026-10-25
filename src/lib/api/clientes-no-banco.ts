@@ -22,10 +22,11 @@ type Linha = {
   uf: string;
   email_confirmado_em: number | null;
   criado_em: number;
+  alterado_em: number;
 };
 
 const COLUNAS =
-  'id, situacao, categoria, email, razao_social, nome_fantasia, cnpj, contato, cep, rua, numero, complemento, bairro, cidade, uf, email_confirmado_em, criado_em';
+  'id, situacao, categoria, email, razao_social, nome_fantasia, cnpj, contato, cep, rua, numero, complemento, bairro, cidade, uf, email_confirmado_em, criado_em, alterado_em';
 const COLUNAS_DOS_DADOS = ['email', 'razao_social', 'nome_fantasia', 'cnpj', 'contato', 'cep', 'rua', 'numero', 'complemento', 'bairro', 'cidade', 'uf'];
 
 const valoresDosDados = (d: DadosDoCliente): ValorD1[] => [d.email, d.razaoSocial, d.nomeFantasia, d.cnpj, d.contato, d.cep, d.rua, d.numero, d.complemento, d.bairro, d.cidade, d.uf];
@@ -51,6 +52,7 @@ function deLinha(l: Linha): ClienteDoPainel {
     },
     emailConfirmado: l.email_confirmado_em !== null,
     criadoEm: new Date(l.criado_em).toISOString(),
+    alteradoEm: new Date(l.alterado_em).toISOString(),
   };
 }
 
@@ -102,9 +104,10 @@ export async function inserirCliente(db: BancoD1, novo: NovoCliente): Promise<Cl
 
 /**
  * Troca os dados e, de quem não está pendente, a categoria. Um e-mail novo volta a ser "não confirmado" (o cliente confirma
- * no primeiro código). `null` se o cliente não existe mais.
+ * no primeiro código). `null` se o cliente não existe mais ou se a versão dele (`versaoEsperada`, o `alterado_em` que a ficha viu)
+ * já mudou em outra aba: quem chama diferencia os dois. A versão sempre avança, mesmo com o relógio parado.
  */
-export async function alterarCliente(db: BancoD1, id: number, dadosNovos: DadosDoCliente, categoria: CategoriaDePreco | null, agora: number): Promise<ClienteDoPainel | null> {
+export async function alterarCliente(db: BancoD1, id: number, dadosNovos: DadosDoCliente, categoria: CategoriaDePreco | null, agora: number, versaoEsperada: number): Promise<ClienteDoPainel | null> {
   const dados = normalizarDadosDoCliente(dadosNovos);
   await conferirEmailLivre(db, dados.email, id);
   const atribuicoes = COLUNAS_DOS_DADOS.map((coluna) => `${coluna} = ?`).join(', ');
@@ -113,10 +116,10 @@ export async function alterarCliente(db: BancoD1, id: number, dadosNovos: DadosD
       `UPDATE clientes SET ${atribuicoes},
          categoria = CASE WHEN situacao = 'pendente' THEN NULL ELSE coalesce(?, categoria) END,
          email_confirmado_em = CASE WHEN email = ? THEN email_confirmado_em ELSE NULL END,
-         alterado_em = ?
-       WHERE id = ?`,
+         alterado_em = max(?, alterado_em + 1)
+       WHERE id = ? AND alterado_em = ?`,
     )
-    .bind(...valoresDosDados(dados), categoria, dados.email, agora, id)
+    .bind(...valoresDosDados(dados), categoria, dados.email, agora, id, versaoEsperada)
     .run()
     .catch(traduzirUnicidade);
   return r.meta.changes > 0 ? obterCliente(db, id) : null;
@@ -135,7 +138,7 @@ export async function mudarSituacao(
   agora: number,
 ): Promise<ClienteDoPainel | null> {
   const r = await db
-    .prepare('UPDATE clientes SET situacao = ?, categoria = coalesce(?, categoria), alterado_em = ? WHERE id = ? AND situacao = ?')
+    .prepare('UPDATE clientes SET situacao = ?, categoria = coalesce(?, categoria), alterado_em = max(?, alterado_em + 1) WHERE id = ? AND situacao = ?')
     .bind(para, categoria, agora, id, de)
     .run();
   return r.meta.changes > 0 ? obterCliente(db, id) : null;

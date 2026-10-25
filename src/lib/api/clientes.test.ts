@@ -85,12 +85,13 @@ describe('API da tela Clientes', () => {
   it('alterar troca os dados e a categoria, sem mandar e-mail; o pedido pendente continua sem categoria', async () => {
     const { chamar, pendente, resend } = await ambiente();
     await chamar('salvar', { dados: CLIENTE_VALIDO, categoria: 'lojista' });
-    const r = await chamar('salvar', { id: 1, dados: { ...CLIENTE_VALIDO, contato: 'Ana Lima' }, categoria: 'atacado' });
+    const criado = (await chamar('lista')).corpo.clientes[0];
+    const r = await chamar('salvar', { id: 1, alteradoEm: criado.alteradoEm, dados: { ...CLIENTE_VALIDO, contato: 'Ana Lima' }, categoria: 'atacado' });
     expect([r.status, r.corpo.cliente.categoria, r.corpo.cliente.dados.contato, r.corpo.email]).toEqual([200, 'atacado', 'Ana Lima', undefined]);
-    const { id } = await pendente();
-    const corrigido = await chamar('salvar', { id, dados: outroCliente({ numero: '12' }), categoria: null });
+    const { id, alteradoEm } = await pendente();
+    const corrigido = await chamar('salvar', { id, alteradoEm, dados: outroCliente({ numero: '12' }), categoria: null });
     expect([corrigido.status, corrigido.corpo.cliente.situacao, corrigido.corpo.cliente.categoria]).toEqual([200, 'pendente', null]);
-    expect(await chamar('salvar', { id: 99, dados: CLIENTE_VALIDO, categoria: 'lojista' })).toMatchObject({ status: 404, corpo: { erro: 'cliente-inexistente' } });
+    expect(await chamar('salvar', { id: 99, alteradoEm: new Date(0).toISOString(), dados: CLIENTE_VALIDO, categoria: 'lojista' })).toMatchObject({ status: 404, corpo: { erro: 'cliente-inexistente' } });
     expect(resend.enviados()).toHaveLength(1);
   });
 
@@ -144,11 +145,26 @@ describe('API da tela Clientes', () => {
     expect(await chamar('excluir', [1])).toMatchObject({ status: 400, corpo: { mensagem: 'Pedido inválido.' } });
   });
 
+  it('duas abas editando o mesmo cliente: a segunda a salvar recebe 409, e a mudança da primeira não se perde', async () => {
+    const { chamar, banco } = await ambiente();
+    const criado = (await chamar('salvar', { dados: CLIENTE_VALIDO, categoria: 'lojista' })).corpo.cliente;
+    // A aba B muda a categoria; a aba A ainda tem a versão antiga e tenta salvar só o contato.
+    const b = await chamar('salvar', { id: criado.id, alteradoEm: criado.alteradoEm, dados: CLIENTE_VALIDO, categoria: 'atacado' });
+    expect([b.status, b.corpo.cliente.categoria, b.corpo.cliente.alteradoEm === criado.alteradoEm]).toEqual([200, 'atacado', false]);
+    const a = await chamar('salvar', { id: criado.id, alteradoEm: criado.alteradoEm, dados: { ...CLIENTE_VALIDO, contato: 'Ana Lima' }, categoria: 'lojista' });
+    expect(a).toMatchObject({ status: 409, corpo: { erro: 'situacao-mudou', mensagem: 'Este cliente mudou em outra tela. Atualize a lista.' } });
+    expect(banco.ler<{ contato: string; categoria: string }>('SELECT contato, categoria FROM clientes WHERE id = ?', criado.id)).toEqual([{ contato: 'Maria Souza', categoria: 'atacado' }]);
+    // Com a versão nova, salva.
+    expect((await chamar('salvar', { id: criado.id, alteradoEm: b.corpo.cliente.alteradoEm, dados: { ...CLIENTE_VALIDO, contato: 'Ana Lima' }, categoria: 'atacado' })).status).toBe(200);
+    // Sem dizer a versão que viu, não altera.
+    expect(await chamar('salvar', { id: criado.id, dados: CLIENTE_VALIDO, categoria: 'atacado' })).toMatchObject({ status: 400, corpo: { mensagem: 'Informe a versão do cliente que a ficha abriu. Atualize a lista.' } });
+  });
+
   it('a ficha de um pedido que virou cliente em outra aba manda categoria nula: 409 com a frase da outra tela, e nada muda', async () => {
     const { chamar, pendente, banco } = await ambiente();
-    const { id } = await pendente();
+    const { id, alteradoEm } = await pendente();
     await chamar('aprovar', { id, categoria: 'atacado' });
-    const r = await chamar('salvar', { id, dados: outroCliente({ contato: 'Ana Lima' }), categoria: null });
+    const r = await chamar('salvar', { id, alteradoEm, dados: outroCliente({ contato: 'Ana Lima' }), categoria: null });
     expect(r).toMatchObject({ status: 409, corpo: { erro: 'situacao-mudou', mensagem: 'Este cliente mudou em outra tela. Atualize a lista.' } });
     expect(banco.ler<{ contato: string; categoria: string }>('SELECT contato, categoria FROM clientes WHERE id = ?', id)).toEqual([{ contato: 'João Lima', categoria: 'atacado' }]);
   });

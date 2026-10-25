@@ -39,6 +39,13 @@ function lerId(valor: unknown): number {
   return valor;
 }
 
+/** A versão do cliente que a ficha abriu (o `alteradoEm` da lista), em milissegundos. */
+function lerVersao(valor: unknown): number {
+  const ms = typeof valor === 'string' ? Date.parse(valor) : NaN;
+  if (Number.isNaN(ms)) throw invalido('Informe a versão do cliente que a ficha abriu. Atualize a lista.');
+  return ms;
+}
+
 function lerCategoria(valor: unknown): CategoriaDePreco {
   if (!(CATEGORIAS_DE_PRECO as readonly unknown[]).includes(valor)) throw invalido('Escolha a categoria: Lojista ou Atacado.');
   return valor as CategoriaDePreco;
@@ -78,15 +85,17 @@ export function manipularSalvarCliente(request: Request, deps: Dependencias): Pr
       return respostaJson({ cliente, email } satisfies RespostaDeCliente);
     }
     const id = lerId(corpo.id);
+    const versao = lerVersao(corpo.alteradoEm);
     const db = await banco(deps);
     const atual = await obterCliente(db, id);
     if (!atual) throw inexistente();
+    if (Date.parse(atual.alteradoEm) !== versao) throw mudou();
     // A categoria de um pedido pendente só vem na aprovação. A ficha de um pedido que virou cliente em outra tela ainda manda
     // categoria nula: isso é "mudou em outra tela" (409), não uma categoria que a pessoa esqueceu de escolher.
     if (atual.situacao !== 'pendente' && corpo.categoria === null) throw mudou();
     const categoria = atual.situacao === 'pendente' ? null : lerCategoria(corpo.categoria);
-    const cliente = await alterarCliente(db, id, dados, categoria, deps.agora());
-    if (!cliente) throw inexistente();
+    const cliente = await alterarCliente(db, id, dados, categoria, deps.agora(), versao);
+    if (!cliente) throw (await obterCliente(db, id)) ? mudou() : inexistente();
     return respostaJson({ cliente } satisfies RespostaDeCliente);
   });
 }

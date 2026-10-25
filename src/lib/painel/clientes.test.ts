@@ -6,7 +6,7 @@ import { AVISOS, clientesDaLista, cnpjRepetidoEm, pedidosPendentes, textoDoEmail
 
 let proximo = 1;
 function cliente(mudanca: Partial<ClienteDoPainel> = {}, dados = CLIENTE_VALIDO): ClienteDoPainel {
-  return { id: proximo++, situacao: 'ativo', categoria: 'lojista', dados: normalizarDadosDoCliente(dados), emailConfirmado: true, criadoEm: '2026-10-24T15:00:00.000Z', ...mudanca };
+  return { id: proximo++, situacao: 'ativo', categoria: 'lojista', dados: normalizarDadosDoCliente(dados), emailConfirmado: true, criadoEm: '2026-10-24T15:00:00.000Z', alteradoEm: '2026-10-24T15:00:00.000Z', ...mudanca };
 }
 
 describe('tela Clientes: lista, busca e avisos', () => {
