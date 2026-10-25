@@ -74,6 +74,7 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     },
     agora: () => Date.now(),
     esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
+    adiar: (tarefa) => void tarefa.catch((e: unknown) => console.error('Falha numa tarefa adiada:', e instanceof Error ? e.message : e)),
   };
 
   // O "build": quando a branch avança, `/versao.json` passa a mostrar o commit novo depois do atraso.

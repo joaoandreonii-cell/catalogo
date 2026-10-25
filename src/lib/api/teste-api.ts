@@ -28,6 +28,8 @@ export type AmbienteDeTeste = {
   /** Esperas pedidas por `esperar` (o relógio avança junto, sem esperar de verdade). */
   esperas: number[];
   avancar: (ms: number) => void;
+  /** Espera as tarefas que a API deixou para depois da resposta (o e-mail do código de entrar). */
+  terminarAdiadas: () => Promise<void>;
   /** Valor do `Cookie` de uma sessão aberta agora. */
   cookieAberto: () => Promise<string>;
 };
@@ -49,6 +51,7 @@ export async function criarAmbienteDeTeste(
     LIMITES: kv,
     ...extras,
   };
+  const adiadas: Promise<unknown>[] = [];
   const deps: Dependencias = {
     env,
     loja: LOJA_DE_TESTE,
@@ -58,11 +61,15 @@ export async function criarAmbienteDeTeste(
       esperas.push(ms);
       agora += ms;
     },
+    adiar: (tarefa) => void adiadas.push(tarefa),
   };
   return {
     deps,
     kv,
     esperas,
+    terminarAdiadas: async () => {
+      await Promise.all(adiadas.splice(0));
+    },
     avancar: (ms) => {
       agora += ms;
     },

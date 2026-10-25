@@ -105,6 +105,13 @@ export function validarDadosDoCliente(dados: DadosDoCliente): ErrosDoCliente {
   return erros;
 }
 
+/** O e-mail das telas de entrar e de pedir o código, conferido como no cadastro: em minúsculas e sem espaços, ou `null`. */
+export function lerEmail(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null;
+  const email = valor.trim().toLowerCase();
+  return email.length <= 254 && !CONTROLE.test(email) && EMAIL.test(email) ? email : null;
+}
+
 /** Lê os dados que chegaram na API: um objeto só com os 12 campos, todos texto. Qualquer outra coisa dá `null`. */
 export function lerDadosDoCliente(valor: unknown): DadosDoCliente | null {
   if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) return null;

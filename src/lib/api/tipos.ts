@@ -30,6 +30,10 @@ export type CodigoErro =
   | 'cliente-inexistente'
   | 'email-repetido'
   | 'situacao-mudou'
+  | 'verificacao-falhou'
+  | 'codigo-incorreto'
+  | 'codigo-invalido'
+  | 'email-falhou'
   | 'interno';
 
 /** Corpo de toda resposta de erro. `conflitos` só vem no 409 de `/api/publicar`. */
@@ -114,3 +118,9 @@ export type PedidoDeCliente = { id: number };
 
 /** A resposta das ações que mudam um cliente. `email` vem quando a ação manda um e-mail (cadastrar, aprovar e recusar). */
 export type RespostaDeCliente = { cliente: ClienteDoPainel | null; email?: ResultadoDoEnvio };
+
+/** `POST /api/cliente/codigo` (spec da fase 8, §7.2 e §7.3): pede o código por e-mail, com o token do Turnstile. */
+export type PedidoDeCodigo = { email: string; finalidade: 'entrar' | 'cadastro'; turnstile: string };
+/** `POST /api/cliente/entrar`: o e-mail e o código digitado. A resposta traz só o nome de exibição, para o sinal do navegador. */
+export type PedidoEntrar = { email: string; codigo: string };
+export type RespostaEntrar = { nome: string };

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLIENTE_VALIDO } from '../../src/lib/clientes/teste-clientes';
+import { TOKEN_DO_TURNSTILE_DE_TESTE } from '../../src/lib/clientes/turnstile';
 import { conteudoExemplo } from '../../src/lib/conteudo/exemplo';
 import { arquivosDeConteudo } from '../../src/lib/api/teste-github';
 import type { EstadoApi } from '../../src/lib/api/tipos';
@@ -156,6 +157,23 @@ describe('servidor local do painel', () => {
     expect(caixa.map((e) => [e.to, e.reply_to])).toEqual([[['compras@boavista.com.br'], 'pacce@pacce.com.br']]);
     expect(caixa[0].text).toContain(`${url}/entrar`);
     expect((await fetch(`${url}/__teste/cliente-pendente`, { method: 'POST', body: '{}' })).status).toBe(400);
+  });
+
+  it('o cliente entra sem conta nenhuma: o Turnstile de mentira aceita o token da página de teste e o código cai na caixa de saída', async () => {
+    const { url, chamar, entrar } = await subir({ rotasDeTeste: true });
+    const cookie = await entrar();
+    await chamar('/api/clientes/salvar', { method: 'POST', cookie, body: JSON.stringify({ dados: CLIENTE_VALIDO, categoria: 'lojista' }) });
+    const pedido = await chamar('/api/cliente/codigo', { method: 'POST', body: JSON.stringify({ email: 'compras@boavista.com.br', finalidade: 'entrar', turnstile: TOKEN_DO_TURNSTILE_DE_TESTE }) });
+    expect(pedido.status).toBe(204);
+    let codigo: string | undefined;
+    for (let i = 0; i < 50 && !codigo; i++) {
+      const caixa = (await (await fetch(`${url}/__teste/emails`)).json()) as { subject: string }[];
+      codigo = caixa.find((e) => e.subject.startsWith('Seu código de acesso'))?.subject.slice(-7).replace(' ', '');
+      if (!codigo) await new Promise((resolver) => setTimeout(resolver, 20));
+    }
+    const entrada = await chamar('/api/cliente/entrar', { method: 'POST', body: JSON.stringify({ email: 'compras@boavista.com.br', codigo }) });
+    expect([entrada.status, await entrada.json()]).toEqual([200, { nome: 'Boa Vista Agro' }]);
+    expect(entrada.headers.getSetCookie()[0]).toMatch(/^pc_cliente=/);
   });
 
   it('a caixa de saída e o pedido pendente de teste ficam desligados por padrão', async () => {

@@ -61,13 +61,19 @@ export type Dependencias = {
   /** Milissegundos desde 1970. */
   agora: () => number;
   esperar: (ms: number) => Promise<void>;
+  /**
+   * Termina uma tarefa depois da resposta (o `waitUntil` da Cloudflare): o e-mail do código de entrar sai assim, para o tempo
+   * da resposta não dizer se o e-mail tem cadastro.
+   */
+  adiar: (tarefa: Promise<unknown>) => void;
 };
 
 /** O que a Cloudflare entrega a cada Pages Function (só o que a API usa). */
-export type ContextoPages = { request: Request; env: Ambiente };
+export type ContextoPages = { request: Request; env: Ambiente; waitUntil?: (tarefa: Promise<unknown>) => void };
 
-export function dependenciasPadrao(env: Ambiente): Dependencias {
+export function dependenciasPadrao(env: Ambiente, waitUntil?: (tarefa: Promise<unknown>) => void): Dependencias {
   return {
+    adiar: (tarefa) => (waitUntil ? waitUntil(tarefa) : void tarefa.catch(() => {})),
     env,
     // O deploy empacota o `content/config.json` junto com as Functions: uma mudança em Configurações chega aqui no deploy seguinte.
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },

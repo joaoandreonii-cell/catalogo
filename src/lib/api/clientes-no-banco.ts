@@ -66,6 +66,17 @@ export async function obterCliente(db: BancoD1, id: number): Promise<ClienteDoPa
   return linha ? deLinha(linha) : null;
 }
 
+/** O cliente do e-mail (já normalizado: em minúsculas e sem espaços), em qualquer situação. */
+export async function obterClientePorEmail(db: BancoD1, email: string): Promise<ClienteDoPainel | null> {
+  const linha = await db.prepare(`SELECT ${COLUNAS} FROM clientes WHERE email = ?`).bind(email).first<Linha>();
+  return linha ? deLinha(linha) : null;
+}
+
+/** O primeiro código certo confirma o e-mail de quem a loja cadastrou (spec §7.5). Não mexe na versão do cliente. */
+export async function confirmarEmail(db: BancoD1, id: number, agora: number): Promise<void> {
+  await db.prepare('UPDATE clientes SET email_confirmado_em = ? WHERE id = ? AND email_confirmado_em IS NULL').bind(agora, id).run();
+}
+
 const emailRepetido = (razaoSocial?: string) =>
   new ErroApi(409, 'email-repetido', razaoSocial ? `Já existe um cliente com este e-mail: ${razaoSocial}.` : 'Já existe um cliente com este e-mail.');
 

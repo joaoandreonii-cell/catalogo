@@ -1,5 +1,6 @@
 import type { Dependencias } from './ambiente';
 import { manipularBlob } from './blob';
+import { manipularEntrar, manipularPedirCodigo, manipularSairDoCliente } from './cliente';
 import {
   manipularAprovarCliente,
   manipularBloquearCliente,
@@ -20,7 +21,8 @@ export type Rota = { metodo: 'GET' | 'POST'; tratar: Tratador };
 
 /**
  * As rotas da API (spec §10). Um arquivo em `functions/api/` por rota chama o tratador daqui: `clientes/lista` fica em
- * `functions/api/clientes/lista.ts`. As de `clientes/` servem a tela Clientes do painel (spec da fase 8, §7.5).
+ * `functions/api/clientes/lista.ts`. As de `clientes/` servem a tela Clientes do painel (spec da fase 8, §7.5); as de `cliente/`, o
+ * cliente no site (fase 8b2), com a sessão dele e não a do painel.
  */
 export const ROTAS = {
   login: { metodo: 'POST', tratar: manipularLogin },
@@ -36,6 +38,9 @@ export const ROTAS = {
   'clientes/recusar': { metodo: 'POST', tratar: manipularRecusarCliente },
   'clientes/bloquear': { metodo: 'POST', tratar: manipularBloquearCliente },
   'clientes/excluir': { metodo: 'POST', tratar: manipularExcluirCliente },
+  'cliente/codigo': { metodo: 'POST', tratar: manipularPedirCodigo },
+  'cliente/entrar': { metodo: 'POST', tratar: manipularEntrar },
+  'cliente/sair': { metodo: 'POST', tratar: manipularSairDoCliente },
 } as const satisfies Record<string, Rota>;
 
 export type NomeDeRota = keyof typeof ROTAS;

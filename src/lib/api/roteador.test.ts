@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { ROTAS, tratarApi } from './roteador';
 import { criarAmbienteComGithub, pedido } from './teste-api';
 
+/** As rotas que existem justamente para quem ainda não tem sessão (ou para sair dela). */
+const ROTAS_SEM_SESSAO = ['login', 'logout', 'cliente/codigo', 'cliente/entrar', 'cliente/sair'];
+
 describe('roteador da API', () => {
-  it('tem as 7 rotas do spec §10 e as 6 da tela Clientes, com o método de cada uma', () => {
+  it('tem as 7 rotas do spec §10, as 6 da tela Clientes e as do cliente no site, com o método de cada uma', () => {
     expect(Object.fromEntries(Object.entries(ROTAS).map(([nome, rota]) => [nome, rota.metodo]))).toEqual({
       login: 'POST',
       logout: 'POST',
@@ -20,6 +23,9 @@ describe('roteador da API', () => {
       'clientes/recusar': 'POST',
       'clientes/bloquear': 'POST',
       'clientes/excluir': 'POST',
+      'cliente/codigo': 'POST',
+      'cliente/entrar': 'POST',
+      'cliente/sair': 'POST',
     });
   });
 
@@ -61,9 +67,9 @@ describe('roteador da API', () => {
     expect((await tratarApi(pedido('/api/estado', { metodo: 'DELETE' }), amb.deps)).status).toBe(405);
   });
 
-  it('toda rota, menos o login, responde 401 sem sessão', async () => {
+  it('toda rota, menos as de entrar e sair (do painel e do cliente), responde 401 sem sessão', async () => {
     const amb = await criarAmbienteComGithub();
-    for (const [nome, rota] of Object.entries(ROTAS).filter(([nome]) => nome !== 'login' && nome !== 'logout')) {
+    for (const [nome, rota] of Object.entries(ROTAS).filter(([nome]) => !ROTAS_SEM_SESSAO.includes(nome))) {
       const r = await tratarApi(pedido(`/api/${nome}`, { metodo: rota.metodo, corpo: rota.metodo === 'POST' ? {} : undefined }), amb.deps);
       expect([nome, r.status]).toEqual([nome, 401]);
     }
