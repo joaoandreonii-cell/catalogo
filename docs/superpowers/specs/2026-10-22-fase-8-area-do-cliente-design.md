@@ -84,13 +84,16 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
 |---|---|---|---|
 | **8a · Preços no painel** | O arquivo de preços, a tela "Preços", "Reajustar preços", colar do Excel e a validação no build | Nada novo | Nada (o site não muda) |
 | **8a2 · Preços pelo Excel** | Baixar a planilha de preços e importá-la de volta, com um resumo antes de aplicar (§14) | Nada novo | Nada (o site não muda) |
-| **8b · Área do cliente** | Banco D1, e-mails, verificação contra robôs, pedir cadastro, entrar com código, sessão, tela "Clientes" no painel, preços no site e no pedido, mensagem do WhatsApp com valores, "Minha conta" (dados), Política de Privacidade | DNS do `pacce.com.br`, conta no Resend, banco D1, widget do Turnstile e segredo novo, todos criados pelo João com guia | Preços, dados preenchidos, conta |
-| **8c · Histórico** | Número do pedido, cópia guardada ao enviar, lista e detalhe em "Minha conta", "Repetir pedido" e "Último pedido" no painel | 8b no ar | Histórico e repetir |
+| **8b1 · Clientes no painel** | Banco D1 (o esquema se aplica sozinho), e-mails pelo Resend e a tela "Clientes" no painel: aprovar, recusar, cadastrar, editar, bloquear e excluir (§7.12) | Banco D1, criado pelo João com guia (não depende do DNS). O Resend pode vir depois | Nada (o site não muda) |
+| **8b2 · Entrar e cadastro** | Verificação contra robôs, pedir cadastro, entrar com código, sessão, "Minha conta" (dados), Política de Privacidade e "Entrar" no cabeçalho | 8b1 no ar | Nada até a área ser ligada (§7.12) |
+| **8b3 · Preços para o cliente** | Preços no site e no pedido, mensagem do WhatsApp com valores e a conferência com e-mails reais (§7.11) | 8b2 no ar, DNS do `pacce.com.br`, conta no Resend, widget do Turnstile e segredo novo, todos criados pelo João com guia | Preços, dados preenchidos, conta |
+| **8c · Histórico** | Número do pedido, cópia guardada ao enviar, lista e detalhe em "Minha conta", "Repetir pedido" e "Último pedido" no painel | 8b3 no ar | Histórico e repetir |
 
 - Um plano por fase, escrito só quando a anterior estiver no ar, como nas fases 7a a 7c.
 - A 8a deixa a loja digitar os preços enquanto o DNS não fica pronto.
 - A 8a2 entrou depois, em 24/10/2026, com a 8a no ar. Ela também não depende do DNS, então vem antes da 8b.
 - A 8b pode ser construída e testada inteira sem DNS, com o e-mail de mentira dos testes. Ela só vai ao ar depois que o domínio estiver verificado no Resend.
+- Em 24/10/2026, ao planejar, a 8b foi dividida em **8b1, 8b2 e 8b3** (decisão do agente, §7.12). Cada parte entra na `main` sem mudar o site público; os clientes só passam a ver alguma coisa quando a 8b3 for ligada.
 
 ## 6. Fase 8a: preços no painel
 
@@ -410,6 +413,78 @@ O agente nunca vê os valores secretos. Os passos vão para `docs/operacao.md`.
   - o PageSpeed das páginas públicas ≥ 90;
   - nenhum preço em `out/` nem no PDF.
 
+### 7.12 A divisão da 8b e os detalhes decididos no plano da 8b1 (24/10/2026)
+
+Decisões do agente, tomadas ao montar e conferir o plano da 8b1 num protótipo.
+
+**A divisão**
+
+- **Três partes.** A 8b inteira daria uns 25 passos num plano só. Dividida, cada parte tem um plano do tamanho dos da 8a e da 8a2, conferido num protótipo, e entra na `main` sozinha:
+  - **8b1 · Clientes no painel:** a base (o banco, os e-mails) e a tela "Clientes".
+  - **8b2 · Entrar e cadastro:** o que o cliente faz no site para ter conta.
+  - **8b3 · Preços para o cliente:** os preços e a mensagem com valores, e a conferência da §7.11.
+- **O site público não muda até a 8b3.**
+  - A 8b1 só mexe no painel.
+  - Na 8b2, o "Entrar" do cabeçalho só aparece quando a chave pública do Turnstile estiver no build. O João a cadastra por último, junto com o DNS e o Resend.
+  - Sem o banco ligado (`DB`), toda rota de cliente responde "falta configurar", como nas prévias.
+- **O banco pode vir antes do DNS.** Criar o D1 e ligá-lo ao projeto não depende de nada. O guia da 8b1 propõe fazer isso logo, para a loja já cadastrar os clientes de hoje enquanto o DNS não fica pronto. Até o e-mail ser ligado, a tela avisa que o cliente não recebe os avisos.
+
+**O ponto aberto da §7.1 e da §13 (preços nas Functions)**
+
+- **Resolvido sem módulo gerado.** O código das Functions importa `content/precos.json` (e `content/config.json`) direto, e o deploy empacota o JSON no Worker.
+- **Conferido em 24/10/2026** com `wrangler pages functions build` (4.147.0), o mesmo passo que o Pages roda: o conteúdo dos dois arquivos entrou no `index.js` do Worker.
+- O preço continua fora do `out/`. O plano B (ler pela API do GitHub) não é necessário.
+- A 8b1 já usa esse caminho para o nome, o e-mail e o WhatsApp da loja nos e-mails. Uma mudança em Configurações vale a partir do deploy seguinte.
+
+**O banco**
+
+- **O esquema se aplica sozinho,** em versões (tabela `esquema`), na primeira requisição que encontra o banco atrás. O João só cria o banco e o liga ao projeto como `DB`, sem colar SQL em lugar nenhum.
+  - A 8b1 cria a tabela `clientes`. A 8b2 acrescenta sessões, códigos e tentativas como uma versão nova.
+  - Duas requisições ao mesmo tempo num banco vazio não quebram nada: a segunda vê a versão já aplicada e segue.
+- **Os ids são `AUTOINCREMENT`:** o de um cliente excluído nunca volta. Assim, uma aba velha do painel não mexe num cliente novo.
+- **Como os dados ficam guardados:**
+  - o e-mail é único, em minúsculas e sem espaços;
+  - o CNPJ fica sem pontuação, aceitando o alfanumérico;
+  - o CEP fica só com os números;
+  - nome fantasia e complemento vazios são texto vazio.
+- **A situação:**
+  - pendente: sem categoria;
+  - ativo: com categoria;
+  - bloqueado: guarda a categoria.
+  - O banco recusa um ativo sem categoria.
+- **Limites do plano grátis,** conferidos em 24/10/2026:
+  - 500 MB por banco e 5 GB por conta;
+  - 50 consultas por requisição;
+  - o histórico automático (*Time Travel*) guarda 7 dias.
+
+**A API da tela Clientes**
+
+- **Seis rotas,** uma Function cada, em `functions/api/clientes/`:
+  - `lista` (GET): todos os clientes de uma vez, porque são dezenas; a busca é no navegador;
+  - `salvar`: cadastra, ou altera quando vem com `id`;
+  - `aprovar`, `recusar`, `bloquear` e `excluir`.
+- **Todas exigem a sessão do painel.** Os POST também exigem o Origin do site e JSON, como as rotas de hoje. Nada vai para os registros de erro além do tipo do erro.
+- **As regras de situação valem no servidor:**
+  - aprovar e recusar só valem para quem está pendente;
+  - bloquear só vale para quem está ativo, e desbloquear, para quem está bloqueado.
+  - Se o cliente mudou em outra aba, a resposta é 409 "Este cliente mudou em outra tela. Atualize a lista."
+- **A validação dos dados é a mesma no navegador e no servidor,** num arquivo sem zod (`src/lib/clientes/dados.ts`), porque as Functions não carregam pacotes de fora.
+- **O e-mail que não sai nunca desfaz a ação.** A resposta diz "falhou", e a tela pede para avisar o cliente pelo WhatsApp, como na §7.5.
+
+**Os e-mails**
+
+- **O remetente** é o nome da loja (de Configurações) com `catalogo@pacce.com.br`. O "responder para" é o e-mail da loja em Configurações.
+- **O "logo"** é o nome da loja em amarelo numa faixa marinho, sem imagem: os programas de e-mail costumam bloquear imagens, e o logo do site é SVG, que o Gmail não mostra.
+- **No Resend,** o rastreamento de aberturas e de cliques fica desligado.
+
+**A tela Clientes**
+
+- **No menu,** "Clientes" fica depois de "Preços". O número de pedidos pendentes é lido ao abrir o painel e atualizado pela própria tela. Sem banco, o número só não aparece.
+- **Na barra de baixo do celular,** as 7 telas cabem com a Archivo a 62,5% e 10 px abaixo de 360 px de tela. Medido no navegador: "Produtos" e "Histórico" ocupam 39 px dos 43 de cada tela em 304 px.
+- **A ficha abre na própria tela,** no lugar da lista, com "← Voltar para a lista". Ao cadastrar, nenhuma categoria vem marcada, para a loja não aprovar alguém como Lojista sem querer. Ao corrigir um pedido pendente, a categoria não aparece: ela vem na aprovação.
+- **Quando os e-mails ainda não estão ligados,** a tela avisa que aprovar, cadastrar e recusar funcionam, mas o cliente não recebe o aviso.
+- **O `npm run conferir`** passa a ter 14 conferências. A nova confere que `/api/clientes/lista` dá 401 sem a sessão do painel.
+
 ## 8. Fase 8c: histórico e repetir pedido
 
 - **O envio pelo WhatsApp não muda:** um toque, e a mensagem sai na hora, **sem número de pedido** (decisão do agente, depois da revisão).
@@ -510,6 +585,7 @@ O agente nunca vê os valores secretos. Os passos vão para `docs/operacao.md`.
 17. O pedido gravado no histórico usa preços calculados no servidor e é gravado em segundo plano, sem atrasar o WhatsApp.
 18. "Repetir" pergunta antes de substituir um pedido em andamento e usa os preços de hoje.
 19. Há um pedido em montagem só, com ou sem login: entrar não esvazia o pedido, e "Sair" também não.
+20. A 8b foi dividida em 8b1 (clientes no painel), 8b2 (entrar e cadastro) e 8b3 (preços para o cliente), e o site público só muda quando a 8b3 for ligada. Os detalhes da 8b1 estão na §7.12 (24/10/2026).
 
 ## 13. O que fica com o construtor
 
