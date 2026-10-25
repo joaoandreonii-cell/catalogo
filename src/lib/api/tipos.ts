@@ -34,6 +34,8 @@ export type CodigoErro =
   | 'codigo-incorreto'
   | 'codigo-invalido'
   | 'email-falhou'
+  | 'ja-cadastrado'
+  | 'cadastro-em-analise'
   | 'interno';
 
 /** Corpo de toda resposta de erro. `conflitos` só vem no 409 de `/api/publicar`. */
@@ -124,3 +126,9 @@ export type PedidoDeCodigo = { email: string; finalidade: 'entrar' | 'cadastro';
 /** `POST /api/cliente/entrar`: o e-mail e o código digitado. A resposta traz só o nome de exibição, para o sinal do navegador. */
 export type PedidoEntrar = { email: string; codigo: string };
 export type RespostaEntrar = { nome: string };
+/** `POST /api/cliente/cadastro`: os dados do formulário, o código que chegou no e-mail e o aceite da Política de Privacidade. */
+export type PedidoDeCadastro = { dados: DadosDoCliente; codigo: string; aceite: true };
+/** `GET /api/cliente/conta` e a resposta de `POST /api/cliente/dados`: nada de categoria (o cliente não sabe que ela existe). */
+export type ContaDoCliente = { nome: string; dados: DadosDoCliente; alteradoEm: string };
+/** `POST /api/cliente/dados`: os dados novos (o e-mail e o CNPJ ficam como estão) e a versão que a tela abriu. */
+export type PedidoSalvarDados = { dados: DadosDoCliente; alteradoEm: string };

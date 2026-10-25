@@ -52,7 +52,7 @@ function lerCategoria(valor: unknown): CategoriaDePreco {
 }
 
 /** Os dados conferidos com as mesmas regras do formulário: a mensagem diz o primeiro campo errado. */
-function lerDados(valor: unknown): DadosDoCliente {
+export function lerDados(valor: unknown): DadosDoCliente {
   const dados = lerDadosDoCliente(valor);
   if (!dados) throw invalido('Os dados do cliente vieram incompletos.');
   const erros = validarDadosDoCliente(dados);

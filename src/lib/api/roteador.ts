@@ -1,6 +1,14 @@
 import type { Dependencias } from './ambiente';
 import { manipularBlob } from './blob';
-import { manipularEntrar, manipularPedirCodigo, manipularSairDoCliente } from './cliente';
+import {
+  manipularConta,
+  manipularEntrar,
+  manipularExcluirConta,
+  manipularPedirCadastro,
+  manipularPedirCodigo,
+  manipularSairDoCliente,
+  manipularSalvarDados,
+} from './cliente';
 import {
   manipularAprovarCliente,
   manipularBloquearCliente,
@@ -41,6 +49,10 @@ export const ROTAS = {
   'cliente/codigo': { metodo: 'POST', tratar: manipularPedirCodigo },
   'cliente/entrar': { metodo: 'POST', tratar: manipularEntrar },
   'cliente/sair': { metodo: 'POST', tratar: manipularSairDoCliente },
+  'cliente/cadastro': { metodo: 'POST', tratar: manipularPedirCadastro },
+  'cliente/conta': { metodo: 'GET', tratar: manipularConta },
+  'cliente/dados': { metodo: 'POST', tratar: manipularSalvarDados },
+  'cliente/excluir': { metodo: 'POST', tratar: manipularExcluirConta },
 } as const satisfies Record<string, Rota>;
 
 export type NomeDeRota = keyof typeof ROTAS;

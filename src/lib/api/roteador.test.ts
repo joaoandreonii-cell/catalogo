@@ -5,7 +5,7 @@ import { ROTAS, tratarApi } from './roteador';
 import { criarAmbienteComGithub, pedido } from './teste-api';
 
 /** As rotas que existem justamente para quem ainda não tem sessão (ou para sair dela). */
-const ROTAS_SEM_SESSAO = ['login', 'logout', 'cliente/codigo', 'cliente/entrar', 'cliente/sair'];
+const ROTAS_SEM_SESSAO = ['login', 'logout', 'cliente/codigo', 'cliente/entrar', 'cliente/sair', 'cliente/cadastro'];
 
 describe('roteador da API', () => {
   it('tem as 7 rotas do spec §10, as 6 da tela Clientes e as do cliente no site, com o método de cada uma', () => {
@@ -26,6 +26,10 @@ describe('roteador da API', () => {
       'cliente/codigo': 'POST',
       'cliente/entrar': 'POST',
       'cliente/sair': 'POST',
+      'cliente/cadastro': 'POST',
+      'cliente/conta': 'GET',
+      'cliente/dados': 'POST',
+      'cliente/excluir': 'POST',
     });
   });
 

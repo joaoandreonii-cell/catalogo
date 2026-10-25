@@ -1,16 +1,17 @@
-import { lerEmail, nomeDeExibicao } from '../clientes/dados';
+import { lerEmail, nomeDeExibicao, normalizarDadosDoCliente } from '../clientes/dados';
 import { hashDoToken, hmacDoCodigo, lerCodigoDigitado, novoTokenDeSessao, sortearCodigo } from './acesso';
 import { apagarSessao, conferirCodigo, contarTentativas, faxinar, guardarCodigo, guardarSessao, registrarTentativas, type FinalidadeDoCodigo } from './acesso-no-banco';
 import type { BancoD1, Dependencias } from './ambiente';
 import { prepararBanco } from './banco';
-import { confirmarEmail, obterClientePorEmail } from './clientes-no-banco';
+import { lerDados } from './clientes';
+import { alterarCliente, apagarCliente, confirmarEmail, inserirCliente, obterClientePorEmail } from './clientes-no-banco';
 import { lerJson } from './corpo';
 import { enviarEmail } from './email';
-import { emailDoCodigoDeAcesso, emailDoCodigoDoCadastro, type ContextoDoEmail } from './emails-de-clientes';
+import { emailDeNovoPedido, emailDoCodigoDeAcesso, emailDoCodigoDoCadastro, type ContextoDoEmail } from './emails-de-clientes';
 import { exigirAmbiente, exigirJson, exigirOrigem, ipDoCliente } from './protecao';
 import { comTratamento, ErroApi, respostaJson, respostaVazia } from './respostas';
-import { cookieDeSaidaDoCliente, cookieDoCliente, tokenDoCookie } from './sessao-do-cliente';
-import type { RespostaEntrar } from './tipos';
+import { cookieDeSaidaDoCliente, cookieDoCliente, exigirSessaoDoCliente, tokenDoCookie } from './sessao-do-cliente';
+import type { ClienteDoPainel, ContaDoCliente, RespostaEntrar } from './tipos';
 import { conferirTurnstile } from './turnstile';
 
 /** Os limites contra abuso (spec da fase 8, §7.6), contados no banco: pedidos de código e de cadastro. */
@@ -21,6 +22,8 @@ const HORA_MS = 60 * 60 * 1000;
 const DIA_MS = 24 * HORA_MS;
 /** Um e-mail, um código e o token do Turnstile cabem com folga em 4 KB. */
 const LIMITE_DO_CORPO = 4 * 1024;
+/** Os dados de um cadastro cabem com folga em 8 KB, como no painel. */
+const LIMITE_DO_CADASTRO = 8 * 1024;
 
 const invalido = (mensagem: string) => new ErroApi(400, 'pedido-invalido', mensagem);
 const muitos = (mensagem: string) => new ErroApi(429, 'limite-de-tentativas', mensagem);
@@ -139,6 +142,70 @@ export function manipularSairDoCliente(request: Request, deps: Dependencias): Pr
       await prepararBanco(deps.env.DB);
       await apagarSessao(deps.env.DB, await hashDoToken(token));
     }
+    return respostaVazia(204, { 'set-cookie': cookieDeSaidaDoCliente() });
+  });
+}
+
+/**
+ * `POST /api/cliente/cadastro`: `{ dados, codigo, aceite }` → 201 (spec §7.2). O código confirma o e-mail; só então o pedido
+ * fica guardado, pendente, e a loja recebe o aviso. Um e-mail que já tem cadastro (ou pedido em análise) é dito só depois do
+ * código, para não revelar nada a quem não é dono do e-mail.
+ */
+export function manipularPedirCadastro(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    const corpo = await receberDoSite(request, LIMITE_DO_CADASTRO);
+    const db = await bancoDoCliente(deps, ['CLIENTE_SEGREDO']);
+    const dados = lerDados(corpo.dados);
+    if (corpo.aceite !== true) throw invalido('Marque que leu a Política de Privacidade e concorda com o uso dos dados.');
+    const { email } = normalizarDadosDoCliente(dados);
+    await exigirCodigo(deps, db, email, 'cadastro', corpo.codigo);
+    const existente = await obterClientePorEmail(db, email);
+    if (existente?.situacao === 'pendente') {
+      throw new ErroApi(409, 'cadastro-em-analise', 'Este e-mail já tem um pedido de cadastro em análise. A loja avisa por e-mail quando ele for aprovado.');
+    }
+    if (existente) throw new ErroApi(409, 'ja-cadastrado', 'Este e-mail já tem cadastro. Entre com ele.');
+    const cliente = await inserirCliente(db, { dados, situacao: 'pendente', categoria: null, emailConfirmado: true, agora: deps.agora() });
+    deps.adiar(enviarEmail(deps, emailDeNovoPedido(cliente.dados, contextoDoSite(request, deps))));
+    return respostaJson({ situacao: 'pendente' }, 201);
+  });
+}
+
+const contaDe = (cliente: ClienteDoPainel): ContaDoCliente => ({ nome: nomeDeExibicao(cliente.dados), dados: cliente.dados, alteradoEm: cliente.alteradoEm });
+
+/** `GET /api/cliente/conta`: os dados da conta para "Minha conta" e o pedido (spec §7.8). Nunca a categoria. */
+export function manipularConta(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    const db = await bancoDoCliente(deps);
+    const { cliente } = await exigirSessaoDoCliente(request, deps, db);
+    return respostaJson(contaDe(cliente));
+  });
+}
+
+/**
+ * `POST /api/cliente/dados`: `{ dados, alteradoEm }` → a conta como ficou (spec §7.8). O e-mail e o CNPJ ficam como estão (só a
+ * loja muda). Se a loja mudou o cadastro depois que a tela abriu, 409: a tela recarrega antes de gravar por cima.
+ */
+export function manipularSalvarDados(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    const corpo = await receberDoSite(request, LIMITE_DO_CADASTRO);
+    const db = await bancoDoCliente(deps);
+    const { cliente } = await exigirSessaoDoCliente(request, deps, db);
+    const versao = typeof corpo.alteradoEm === 'string' ? Date.parse(corpo.alteradoEm) : NaN;
+    if (Number.isNaN(versao)) throw invalido('Recarregue a página e tente de novo.');
+    const dados = lerDados({ ...(corpo.dados as object), email: cliente.dados.email, cnpj: cliente.dados.cnpj });
+    const alterado = await alterarCliente(db, cliente.id, dados, null, deps.agora(), versao);
+    if (!alterado) throw new ErroApi(409, 'situacao-mudou', 'Os seus dados mudaram em outra tela. Recarregue a página para ver os dados de agora.');
+    return respostaJson(contaDe(alterado));
+  });
+}
+
+/** `POST /api/cliente/excluir` → 204: apaga a conta na hora, com as sessões e os códigos (spec §7.9), e o cookie. */
+export function manipularExcluirConta(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    exigirOrigem(request);
+    const db = await bancoDoCliente(deps);
+    const { cliente } = await exigirSessaoDoCliente(request, deps, db);
+    await apagarCliente(db, cliente.id);
     return respostaVazia(204, { 'set-cookie': cookieDeSaidaDoCliente() });
   });
 }
