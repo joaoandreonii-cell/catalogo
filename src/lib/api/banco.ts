@@ -31,6 +31,30 @@ export const MIGRACOES: readonly (readonly string[])[] = [
       CHECK (situacao = 'pendente' OR categoria IS NOT NULL)
     )`,
   ],
+  // Versão 2 (fase 8b2): as sessões do cliente (só o hash do token), os códigos por e-mail (só o HMAC) e as tentativas que
+  // os limites contra abuso contam (spec da fase 8, §7.3, §7.4, §7.6 e §9).
+  [
+    `CREATE TABLE sessoes (
+      hash TEXT PRIMARY KEY,
+      cliente_id INTEGER NOT NULL REFERENCES clientes (id) ON DELETE CASCADE,
+      criada_em INTEGER NOT NULL,
+      expira_em INTEGER NOT NULL
+    )`,
+    'CREATE INDEX sessoes_por_cliente ON sessoes (cliente_id)',
+    `CREATE TABLE codigos (
+      email TEXT NOT NULL,
+      finalidade TEXT NOT NULL CHECK (finalidade IN ('entrar', 'cadastro')),
+      hmac TEXT NOT NULL,
+      tentativas INTEGER NOT NULL DEFAULT 0,
+      expira_em INTEGER NOT NULL,
+      PRIMARY KEY (email, finalidade)
+    )`,
+    `CREATE TABLE tentativas (
+      chave TEXT NOT NULL,
+      instante INTEGER NOT NULL
+    )`,
+    'CREATE INDEX tentativas_por_chave ON tentativas (chave, instante)',
+  ],
 ];
 
 /** Os bancos já conferidos nesta instância da Function: a conferência custa duas consultas, e só a primeira requisição paga. */

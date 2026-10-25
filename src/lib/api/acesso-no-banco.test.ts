@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { CLIENTE_VALIDO } from '../clientes/teste-clientes';
+import {
+  apagarSessao,
+  clienteDaSessao,
+  conferirCodigo,
+  contarTentativas,
+  DURACAO_DA_SESSAO_MS,
+  faxinar,
+  guardarCodigo,
+  guardarSessao,
+  iguaisEmTempoConstante,
+  registrarTentativas,
+  VALIDADE_DO_CODIGO_MS,
+} from './acesso-no-banco';
+import { prepararBanco } from './banco';
+import { apagarCliente, inserirCliente, mudarSituacao } from './clientes-no-banco';
+import { criarD1Falso } from './teste-d1';
+
+const AGORA = Date.UTC(2026, 9, 25, 15, 0, 0);
+const EMAIL = 'compras@boavista.com.br';
+
+async function comCliente(situacao: 'ativo' | 'pendente' = 'ativo') {
+  const db = criarD1Falso();
+  await prepararBanco(db);
+  const cliente = await inserirCliente(db, { dados: CLIENTE_VALIDO, situacao, categoria: situacao === 'ativo' ? 'lojista' : null, emailConfirmado: false, agora: AGORA });
+  return { db, cliente };
+}
+
+describe('sessões do cliente', () => {
+  it('a sessão leva ao cliente ativo até vencer, 6 meses depois da entrada', async () => {
+    const { db, cliente } = await comCliente();
+    await guardarSessao(db, 'hash-1', cliente.id, AGORA);
+    expect((await clienteDaSessao(db, 'hash-1', AGORA + 1000))?.id).toBe(cliente.id);
+    expect(await clienteDaSessao(db, 'hash-1', AGORA + DURACAO_DA_SESSAO_MS - 1)).not.toBeNull();
+    expect(await clienteDaSessao(db, 'hash-1', AGORA + DURACAO_DA_SESSAO_MS)).toBeNull();
+    expect(await clienteDaSessao(db, 'outro-hash', AGORA)).toBeNull();
+    expect(DURACAO_DA_SESSAO_MS).toBe(183 * 24 * 60 * 60 * 1000);
+  });
+
+  it('bloquear o cliente apaga as sessões dele na hora; desbloquear não as traz de volta', async () => {
+    const { db, cliente } = await comCliente();
+    await guardarSessao(db, 'hash-1', cliente.id, AGORA);
+    await mudarSituacao(db, cliente.id, 'ativo', 'bloqueado', null, AGORA);
+    expect(db.ler('SELECT * FROM sessoes')).toEqual([]);
+    await mudarSituacao(db, cliente.id, 'bloqueado', 'ativo', null, AGORA);
+    expect(await clienteDaSessao(db, 'hash-1', AGORA)).toBeNull();
+  });
+
+  it('bloquear sem sucesso (o cliente já mudou) não derruba ninguém', async () => {
+    const { db, cliente } = await comCliente();
+    await guardarSessao(db, 'hash-1', cliente.id, AGORA);
+    expect(await mudarSituacao(db, cliente.id, 'pendente', 'bloqueado', null, AGORA)).toBeNull();
+    expect(await clienteDaSessao(db, 'hash-1', AGORA)).not.toBeNull();
+  });
+
+  it('excluir o cliente apaga as sessões e os códigos dele junto', async () => {
+    const { db, cliente } = await comCliente();
+    await guardarSessao(db, 'hash-1', cliente.id, AGORA);
+    await guardarCodigo(db, EMAIL, 'entrar', 'hmac', AGORA);
+    expect(await apagarCliente(db, cliente.id)).toBe(true);
+    expect([db.ler('SELECT * FROM sessoes'), db.ler('SELECT * FROM codigos')]).toEqual([[], []]);
+  });
+
+  it('recusar um pedido que já virou cliente não apaga nada dele', async () => {
+    const { db, cliente } = await comCliente();
+    await guardarSessao(db, 'hash-1', cliente.id, AGORA);
+    await guardarCodigo(db, EMAIL, 'entrar', 'hmac', AGORA);
+    expect(await apagarCliente(db, cliente.id, 'pendente')).toBe(false);
+    expect([db.ler('SELECT * FROM sessoes').length, db.ler('SELECT * FROM codigos').length]).toEqual([1, 1]);
+  });
+
+  it('a sessão de um pedido pendente não leva a nada, e sair apaga a sessão', async () => {
+    const { db, cliente } = await comCliente('pendente');
+    await guardarSessao(db, 'hash-1', cliente.id, AGORA);
+    expect(await clienteDaSessao(db, 'hash-1', AGORA)).toBeNull();
+    await apagarSessao(db, 'hash-1');
+    expect(db.ler('SELECT * FROM sessoes')).toEqual([]);
+  });
+});
+
+describe('códigos por e-mail', () => {
+  it('o certo vale uma vez só; um código novo invalida o anterior', async () => {
+    const { db } = await comCliente();
+    await guardarCodigo(db, EMAIL, 'entrar', 'velho', AGORA);
+    await guardarCodigo(db, EMAIL, 'entrar', 'novo', AGORA);
+    expect(await conferirCodigo(db, EMAIL, 'entrar', 'velho', AGORA)).toBe('errado');
+    expect(await conferirCodigo(db, EMAIL, 'entrar', 'novo', AGORA)).toBe('certo');
+    expect(await conferirCodigo(db, EMAIL, 'entrar', 'novo', AGORA)).toBe('inexistente');
+  });
+
+  it('a quinta tentativa errada esgota o código: nem o certo vale mais', async () => {
+    const { db } = await comCliente();
+    await guardarCodigo(db, EMAIL, 'entrar', 'certo', AGORA);
+    const resultados = [];
+    for (let i = 0; i < 5; i++) resultados.push(await conferirCodigo(db, EMAIL, 'entrar', 'errado', AGORA));
+    expect(resultados).toEqual(['errado', 'errado', 'errado', 'errado', 'esgotado']);
+    expect(await conferirCodigo(db, EMAIL, 'entrar', 'certo', AGORA)).toBe('inexistente');
+  });
+
+  it('vale 30 minutos; e o código de entrar não serve para o cadastro', async () => {
+    const { db } = await comCliente();
+    await guardarCodigo(db, EMAIL, 'entrar', 'x', AGORA);
+    expect(await conferirCodigo(db, EMAIL, 'cadastro', 'x', AGORA)).toBe('inexistente');
+    expect(await conferirCodigo(db, EMAIL, 'entrar', 'x', AGORA + VALIDADE_DO_CODIGO_MS)).toBe('inexistente');
+    expect(db.ler('SELECT * FROM codigos')).toEqual([]);
+    expect(VALIDADE_DO_CODIGO_MS).toBe(30 * 60 * 1000);
+  });
+
+  it('a comparação não para no primeiro caractere diferente, e tamanhos diferentes nunca são iguais', () => {
+    expect(iguaisEmTempoConstante('abc', 'abc')).toBe(true);
+    expect(iguaisEmTempoConstante('abc', 'abd')).toBe(false);
+    expect(iguaisEmTempoConstante('abc', 'ab')).toBe(false);
+    expect(iguaisEmTempoConstante('', '')).toBe(true);
+  });
+});
+
+describe('tentativas e faxina', () => {
+  it('conta as tentativas de uma chave dentro da janela', async () => {
+    const { db } = await comCliente();
+    await registrarTentativas(db, ['codigo-ip:1.2.3.4', 'codigo-email:a@b.com'], AGORA);
+    await registrarTentativas(db, ['codigo-ip:1.2.3.4'], AGORA + 1000);
+    expect(await contarTentativas(db, 'codigo-ip:1.2.3.4', AGORA - 1)).toBe(2);
+    expect(await contarTentativas(db, 'codigo-ip:1.2.3.4', AGORA)).toBe(1);
+    expect(await contarTentativas(db, 'codigo-ip:9.9.9.9', 0)).toBe(0);
+  });
+
+  it('a faxina apaga códigos e sessões vencidos e tentativas de mais de um dia, e deixa o resto', async () => {
+    const { db, cliente } = await comCliente();
+    await guardarSessao(db, 'velha', cliente.id, AGORA - DURACAO_DA_SESSAO_MS);
+    await guardarSessao(db, 'nova', cliente.id, AGORA);
+    await guardarCodigo(db, 'velho@x.com', 'entrar', 'x', AGORA - VALIDADE_DO_CODIGO_MS);
+    await guardarCodigo(db, EMAIL, 'entrar', 'x', AGORA);
+    await registrarTentativas(db, ['velha'], AGORA - 25 * 60 * 60 * 1000);
+    await registrarTentativas(db, ['nova'], AGORA);
+    await faxinar(db, AGORA);
+    expect(db.ler<{ hash: string }>('SELECT hash FROM sessoes').map((s) => s.hash)).toEqual(['nova']);
+    expect(db.ler<{ email: string }>('SELECT email FROM codigos').map((c) => c.email)).toEqual([EMAIL]);
+    expect(db.ler<{ chave: string }>('SELECT chave FROM tentativas').map((t) => t.chave)).toEqual(['nova']);
+  });
+});

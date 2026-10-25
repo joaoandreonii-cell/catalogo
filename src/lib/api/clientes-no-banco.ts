@@ -127,7 +127,8 @@ export async function alterarCliente(db: BancoD1, id: number, dadosNovos: DadosD
 
 /**
  * Muda a situação só se ela ainda for `de` (aprovar só um pendente, bloquear só um ativo...); a categoria, quando vem,
- * entra junto. `null` quando nada mudou: o cliente sumiu ou já mudou de situação em outra aba.
+ * entra junto. `null` quando nada mudou: o cliente sumiu ou já mudou de situação em outra aba. Bloquear derruba na hora as
+ * sessões abertas do cliente (spec da fase 8, §7.4), na mesma transação.
  */
 export async function mudarSituacao(
   db: BancoD1,
@@ -137,18 +138,27 @@ export async function mudarSituacao(
   categoria: CategoriaDePreco | null,
   agora: number,
 ): Promise<ClienteDoPainel | null> {
-  const r = await db
-    .prepare('UPDATE clientes SET situacao = ?, categoria = coalesce(?, categoria), alterado_em = max(?, alterado_em + 1) WHERE id = ? AND situacao = ?')
-    .bind(para, categoria, agora, id, de)
-    .run();
+  const [r] = await db.batch([
+    db
+      .prepare('UPDATE clientes SET situacao = ?, categoria = coalesce(?, categoria), alterado_em = max(?, alterado_em + 1) WHERE id = ? AND situacao = ?')
+      .bind(para, categoria, agora, id, de),
+    db.prepare("DELETE FROM sessoes WHERE cliente_id = ?1 AND EXISTS (SELECT 1 FROM clientes WHERE id = ?1 AND situacao = 'bloqueado')").bind(id),
+  ]);
   return r.meta.changes > 0 ? obterCliente(db, id) : null;
 }
 
 /**
- * Apaga o cliente na hora (spec da fase 8, §7.9); com `situacao`, só se ele ainda estiver nela (recusar só apaga um pedido
- * que continua pendente). `false` quando nada foi apagado.
+ * Apaga o cliente na hora, com as sessões e os códigos dele, numa transação (spec da fase 8, §7.9); com `situacao`, só se ele
+ * ainda estiver nela (recusar só apaga um pedido que continua pendente). `false` quando nada foi apagado.
  */
 export async function apagarCliente(db: BancoD1, id: number, situacao: SituacaoDoCliente | null = null): Promise<boolean> {
-  const r = await db.prepare('DELETE FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2)').bind(id, situacao).run();
-  return r.meta.changes > 0;
+  const desteCliente = 'SELECT {coluna} FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2)';
+  const resultados = await db.batch([
+    db.prepare(`DELETE FROM sessoes WHERE cliente_id IN (${desteCliente.replace('{coluna}', 'id')})`).bind(id, situacao),
+    db.prepare(`DELETE FROM codigos WHERE email IN (${desteCliente.replace('{coluna}', 'email')})`).bind(id, situacao),
+    db.prepare('DELETE FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2)').bind(id, situacao),
+  ]);
+  return resultados[2].meta.changes > 0;
 }
+
+export { COLUNAS as COLUNAS_DO_CLIENTE, deLinha as clienteDaLinha, type Linha as LinhaDoCliente };

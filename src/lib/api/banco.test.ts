@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { MIGRACOES, prepararBanco } from './banco';
 import { criarD1Falso } from './teste-d1';
@@ -24,13 +25,13 @@ describe('prepararBanco', () => {
     expect(db.consultas()).toBe(depois);
     await prepararBanco(db.outraConexao());
     expect(db.consultas()).toBe(depois + 2);
-    expect(versoes(db)).toEqual([1]);
+    expect(versoes(db)).toEqual([1, 2]);
   });
 
   it('duas requisições ao mesmo tempo num banco vazio: as duas seguem, e a versão é aplicada uma vez só', async () => {
     const db = criarD1Falso();
     await Promise.all([prepararBanco(db), prepararBanco(db.outraConexao())]);
-    expect(versoes(db)).toEqual([1]);
+    expect(versoes(db)).toEqual([1, 2]);
   });
 
   it('a tabela de clientes recusa situação desconhecida, categoria desconhecida, cliente aprovado sem categoria e e-mail repetido', async () => {
@@ -50,5 +51,21 @@ describe('prepararBanco', () => {
     await db.prepare(inserir('ativo', 'lojista')).run();
     await db.prepare('DELETE FROM clientes WHERE id = 1').run();
     expect((await db.prepare(inserir('ativo', 'lojista')).run()).meta.last_row_id).toBe(2);
+  });
+
+  it('a versão 1, que já foi ao ar na 8b1, nunca muda (uma mudança no esquema entra como versão nova)', () => {
+    expect(createHash('sha256').update(MIGRACOES[0].join('\n')).digest('hex')).toBe('607920277114c6c09da236d78f386cba919808af69c75a5bfb2af8c543278bac');
+  });
+
+  it('a versão 2 cria as sessões, os códigos e as tentativas, e cada código é um só por e-mail e finalidade', async () => {
+    const db = criarD1Falso();
+    await prepararBanco(db);
+    const tabelas = db.ler<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").map((t) => t.name);
+    expect(tabelas).toEqual(expect.arrayContaining(['clientes', 'codigos', 'esquema', 'sessoes', 'tentativas']));
+    const codigo = (finalidade: string) => db.prepare('INSERT INTO codigos (email, finalidade, hmac, expira_em) VALUES (?, ?, ?, ?)').bind('a@b.com', finalidade, 'x', 1).run();
+    await codigo('entrar');
+    await codigo('cadastro');
+    await expect(codigo('entrar')).rejects.toThrow('UNIQUE');
+    await expect(codigo('outra')).rejects.toThrow('CHECK');
   });
 });
