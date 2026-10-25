@@ -42,6 +42,10 @@ export type Ambiente = {
   DB?: BancoD1;
   /** A chave da API do Resend, que manda os e-mails dos clientes. Sem ela, os e-mails não saem e o painel avisa. */
   RESEND_API_KEY?: string;
+  /** 32 bytes aleatórios (fase 8b2): a chave do HMAC que guarda os códigos de 6 números sem guardar o número. */
+  CLIENTE_SEGREDO?: string;
+  /** A chave secreta do Turnstile, que confere a verificação contra robôs das telas que mandam e-mail (fase 8b2). */
+  TURNSTILE_SECRET?: string;
 };
 
 /** O que a API sabe da loja (Configurações do painel): o nome e os contatos que os e-mails dos clientes mostram. */

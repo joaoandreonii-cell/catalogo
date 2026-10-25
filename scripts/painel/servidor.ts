@@ -13,6 +13,8 @@ import { criarD1Falso } from '../../src/lib/api/teste-d1';
 import { criarResendFalso, type ResendFalso } from '../../src/lib/api/teste-email';
 import { criarKvFalso } from '../../src/lib/api/teste-kv';
 import { criarGithubFalso, type ArquivosIniciais, type GithubFalso } from '../../src/lib/api/teste-github';
+import { criarTurnstileFalso } from '../../src/lib/api/teste-turnstile';
+import { URL_DO_TURNSTILE } from '../../src/lib/api/turnstile';
 import { servirEstatico } from '../servidor/estatico';
 
 export type OpcoesDoServidor = {
@@ -36,6 +38,7 @@ export type ServidorDoPainel = { url: string; github: GithubFalso; resend: Resen
 
 const TOKEN = 'token-falso-do-servidor-local';
 const CHAVE_DO_RESEND = 'chave-falsa-do-servidor-local';
+const SEGREDO_DO_TURNSTILE = 'segredo-falso-do-turnstile-local';
 
 /**
  * A API de verdade (`src/lib/api`) atrás de um servidor Node, com o GitHub, o KV, o D1 e o Resend de mentira (os e-mails
@@ -46,6 +49,7 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
   const github = criarGithubFalso({ arquivos: opcoes.arquivos, token: TOKEN });
   const resend = criarResendFalso(CHAVE_DO_RESEND);
   const banco = criarD1Falso();
+  const turnstile = criarTurnstileFalso(SEGREDO_DO_TURNSTILE);
   const env: Ambiente = {
     ADMIN_SENHA_HASH: await gerarHashSenha(opcoes.senha, ITERACOES_MINIMAS),
     SESSAO_SEGREDO: randomBytes(32).toString('base64'),
@@ -56,12 +60,18 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     LIMITES: criarKvFalso(),
     DB: banco,
     RESEND_API_KEY: CHAVE_DO_RESEND,
+    CLIENTE_SEGREDO: randomBytes(32).toString('base64'),
+    TURNSTILE_SECRET: SEGREDO_DO_TURNSTILE,
   };
   const config = JSON.parse(String(opcoes.arquivos['content/config.json'])) as { loja: Dependencias['loja'] };
   const deps: Dependencias = {
     env,
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
-    fetch: (url, init) => (url === URL_DO_RESEND ? resend.fetch(url, init) : github.fetch(url, init)),
+    fetch: (url, init) => {
+      if (url === URL_DO_RESEND) return resend.fetch(url, init);
+      if (url === URL_DO_TURNSTILE) return turnstile.fetch(url, init);
+      return github.fetch(url, init);
+    },
     agora: () => Date.now(),
     esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
   };

@@ -7,6 +7,8 @@ import { criarD1Falso, type D1Falso } from './teste-d1';
 import { criarResendFalso, type ResendFalso } from './teste-email';
 import { arquivosDeConteudo, criarGithubFalso, type ArquivosIniciais, type GithubFalso } from './teste-github';
 import { criarKvFalso, type KvFalso } from './teste-kv';
+import { criarTurnstileFalso, type TurnstileFalso } from './teste-turnstile';
+import { URL_DO_TURNSTILE } from './turnstile';
 
 /** Valores de mentira, só para os testes e para o servidor local. Nenhum é segredo de verdade. */
 export const ORIGEM_DE_TESTE = 'https://catalogo.test';
@@ -17,6 +19,8 @@ export const REPO_DE_TESTE = 'loja/catalogo';
 export const INSTANTE_INICIAL = Date.UTC(2026, 9, 2, 15, 0, 0);
 export const LOJA_DE_TESTE: LojaDaApi = { nome: 'Loja de Teste', email: 'loja@loja.test', whatsapp: '554935552636' };
 export const CHAVE_DO_RESEND_DE_TESTE = 'chave-do-resend-so-para-testes';
+export const SEGREDO_DO_CLIENTE_DE_TESTE = 'segredo-dos-codigos-so-para-testes-0123456789';
+export const SEGREDO_DO_TURNSTILE_DE_TESTE = 'segredo-do-turnstile-so-para-testes';
 
 export type AmbienteDeTeste = {
   deps: Dependencias;
@@ -98,19 +102,29 @@ export function arquivosDoRepositorioDeTeste(): ArquivosIniciais {
 }
 
 /**
- * Ambiente de teste ligado a um GitHub e a um Resend falsos, que fazem o papel da rede, e a um D1 em memória (o banco dos
- * clientes). `extras` com `DB: undefined` ou `RESEND_API_KEY: undefined` simula o que ainda não foi configurado.
+ * Ambiente de teste ligado a um GitHub, a um Resend e a um Turnstile falsos, que fazem o papel da rede, e a um D1 em memória
+ * (o banco dos clientes). `extras` com `DB: undefined`, `RESEND_API_KEY: undefined` etc. simula o que ainda não foi configurado.
  */
 export async function criarAmbienteComGithub(
   arquivos: ArquivosIniciais = arquivosDoRepositorioDeTeste(),
   extras: Partial<Ambiente> = {},
-): Promise<AmbienteDeTeste & { github: GithubFalso; banco: D1Falso; resend: ResendFalso }> {
+): Promise<AmbienteDeTeste & { github: GithubFalso; banco: D1Falso; resend: ResendFalso; turnstile: TurnstileFalso }> {
   let github!: GithubFalso;
   const banco = criarD1Falso();
   const resend = criarResendFalso(CHAVE_DO_RESEND_DE_TESTE);
-  const ambiente = await criarAmbienteDeTeste({ DB: banco, RESEND_API_KEY: CHAVE_DO_RESEND_DE_TESTE, ...extras }, (url, init) =>
-    url === URL_DO_RESEND ? resend.fetch(url, init) : github.fetch(url, init),
-  );
+  const turnstile = criarTurnstileFalso(SEGREDO_DO_TURNSTILE_DE_TESTE);
+  const env: Partial<Ambiente> = {
+    DB: banco,
+    RESEND_API_KEY: CHAVE_DO_RESEND_DE_TESTE,
+    CLIENTE_SEGREDO: SEGREDO_DO_CLIENTE_DE_TESTE,
+    TURNSTILE_SECRET: SEGREDO_DO_TURNSTILE_DE_TESTE,
+    ...extras,
+  };
+  const ambiente = await criarAmbienteDeTeste(env, (url, init) => {
+    if (url === URL_DO_RESEND) return resend.fetch(url, init);
+    if (url === URL_DO_TURNSTILE) return turnstile.fetch(url, init);
+    return github.fetch(url, init);
+  });
   github = criarGithubFalso({ arquivos, agora: ambiente.deps.agora });
-  return { ...ambiente, github, banco, resend };
+  return { ...ambiente, github, banco, resend, turnstile };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizarDadosDoCliente } from '../clientes/dados';
 import { CLIENTE_VALIDO } from '../clientes/teste-clientes';
 import { formatarWhatsapp } from '../pedido/whatsapp';
-import { emailDeAprovacao, emailDeBoasVindas, emailDeRecusa, escaparHtml } from './emails-de-clientes';
+import { emailDeAprovacao, emailDeBoasVindas, emailDeNovoPedido, emailDeRecusa, emailDoCodigoDeAcesso, emailDoCodigoDoCadastro, escaparHtml } from './emails-de-clientes';
 import { LOJA_DE_TESTE } from './teste-api';
 
 const CLIENTE = normalizarDadosDoCliente(CLIENTE_VALIDO);
@@ -56,5 +56,34 @@ describe('e-mails dos clientes', () => {
     expect(formatarWhatsapp('554935552636')).toBe('(49) 3555-2636');
     expect(formatarWhatsapp('5549999998888')).toBe('(49) 99999-8888');
     expect(formatarWhatsapp('123')).toBe('123');
+  });
+
+  it('código de acesso: o número no assunto e no texto, com a validade e o aviso para quem não pediu', () => {
+    const email = emailDoCodigoDeAcesso(CLIENTE, '482913', CONTEXTO);
+    expect([email.para, email.assunto]).toEqual(['compras@boavista.com.br', 'Seu código de acesso: 482 913']);
+    expect(email.texto).toBe(
+      [
+        'Olá, Maria Souza.',
+        'Use este código para entrar no catálogo online da Loja de Teste: 482 913',
+        'Ele vale por 30 minutos e só serve uma vez.',
+        'Se não foi você que pediu, ignore este e-mail: sem o código, ninguém faz nada com o seu e-mail.',
+        ASSINATURA,
+      ].join('\n\n') + '\n',
+    );
+    expect(email.html).not.toContain('<a ');
+  });
+
+  it('código do cadastro: só com o e-mail (o resto do formulário ainda está no navegador), sem nome na saudação', () => {
+    const email = emailDoCodigoDoCadastro('novo@cliente.com.br', '007300', CONTEXTO);
+    expect([email.para, email.assunto]).toEqual(['novo@cliente.com.br', 'Código para confirmar o cadastro: 007 300']);
+    expect(email.texto.startsWith('Olá.\n\nPara confirmar o pedido de cadastro no catálogo online da Loja de Teste, digite este código na página do cadastro: 007 300')).toBe(true);
+  });
+
+  it('novo pedido: vai para o e-mail da loja, com o nome, a cidade, o e-mail do cliente e o link para a tela Clientes', () => {
+    const email = emailDeNovoPedido(CLIENTE, CONTEXTO);
+    expect([email.para, email.assunto]).toEqual(['loja@loja.test', 'Novo pedido de cadastro: Agropecuária Boa Vista Ltda']);
+    expect(email.texto).toContain('Agropecuária Boa Vista Ltda (Capinzal/SC) pediu cadastro no catálogo online, com o e-mail compras@boavista.com.br já confirmado.');
+    expect(email.texto).toContain('Abrir a tela Clientes: https://catalogo.test/admin/clientes');
+    expect(emailDeNovoPedido({ ...CLIENTE, razaoSocial: '<b>Loja</b>' }, CONTEXTO).html).not.toContain('<b>Loja</b>');
   });
 });

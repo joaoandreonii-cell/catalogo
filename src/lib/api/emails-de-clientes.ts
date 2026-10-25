@@ -1,12 +1,15 @@
 import { nomeDeExibicao, type DadosDoCliente } from '../clientes/dados';
 import { formatarWhatsapp } from '../pedido/whatsapp';
 import type { LojaDaApi } from './ambiente';
+import { formatarCodigo } from './acesso';
 import type { Email } from './email';
 
 /** O que todo e-mail precisa saber: a loja (assinatura) e o endereço do site, de onde saem os links. */
 export type ContextoDoEmail = { loja: LojaDaApi; origem: string };
 
 type Corpo = { assunto: string; paragrafos: string[]; botao?: { texto: string; caminho: string } };
+/** Para quem vai: o e-mail e o nome da saudação (vazio quando não se sabe, como no código do cadastro: "Olá."). */
+type Destinatario = Pick<DadosDoCliente, 'email' | 'contato'>;
 
 /** As cores da marca (as mesmas de `globals.css`), escritas no HTML: os programas de e-mail não leem folha de estilo. */
 const COR = { marinho: '#133163', amarelo: '#ffec17', papel: '#f4f1ea', tinta: '#15171c', cinza: '#5a5f6a' };
@@ -19,8 +22,8 @@ export function escaparHtml(texto: string): string {
  * Um e-mail em texto simples e numa versão HTML curta (spec da fase 8, §7.6): a faixa marinho com o nome da loja em amarelo
  * (sem imagem, que os programas de e-mail costumam bloquear), os parágrafos, o botão e a assinatura com os contatos.
  */
-function montar(cliente: DadosDoCliente, corpo: Corpo, { loja, origem }: ContextoDoEmail): Email {
-  const saudacao = `Olá, ${cliente.contato.trim()}.`;
+function montar(cliente: Destinatario, corpo: Corpo, { loja, origem }: ContextoDoEmail): Email {
+  const saudacao = cliente.contato.trim() ? `Olá, ${cliente.contato.trim()}.` : 'Olá.';
   const assinatura = `${loja.nome} · WhatsApp ${formatarWhatsapp(loja.whatsapp)} · ${loja.email}`;
   const link = corpo.botao ? `${origem}${corpo.botao.caminho}` : null;
   const texto = [saudacao, ...corpo.paragrafos, ...(corpo.botao && link ? [`${corpo.botao.texto}: ${link}`] : []), assinatura].join('\n\n') + '\n';
@@ -76,6 +79,50 @@ export function emailDeRecusa(cliente: DadosDoCliente, contexto: ContextoDoEmail
         `Não foi possível aprovar o cadastro da ${nomeDeExibicao(cliente)} no catálogo online da ${loja.nome}.`,
         `Para conversar sobre isso, fale com a loja pelo WhatsApp ${formatarWhatsapp(loja.whatsapp)}.`,
       ],
+    },
+    contexto,
+  );
+}
+
+const SE_NAO_FOI_VOCE = 'Se não foi você que pediu, ignore este e-mail: sem o código, ninguém faz nada com o seu e-mail.';
+
+/** O código para entrar (spec §7.3 e §7.6): "Seu código de acesso: 482 913". Só um cliente ativo recebe. */
+export function emailDoCodigoDeAcesso(cliente: DadosDoCliente, codigo: string, contexto: ContextoDoEmail): Email {
+  const numero = formatarCodigo(codigo);
+  return montar(
+    cliente,
+    {
+      assunto: `Seu código de acesso: ${numero}`,
+      paragrafos: [`Use este código para entrar no catálogo online da ${contexto.loja.nome}: ${numero}`, 'Ele vale por 30 minutos e só serve uma vez.', SE_NAO_FOI_VOCE],
+    },
+    contexto,
+  );
+}
+
+/** O código que confirma o e-mail de um pedido de cadastro (spec §7.2). Os dados do formulário ainda não chegaram ao servidor. */
+export function emailDoCodigoDoCadastro(email: string, codigo: string, contexto: ContextoDoEmail): Email {
+  const numero = formatarCodigo(codigo);
+  return montar(
+    { email, contato: '' },
+    {
+      assunto: `Código para confirmar o cadastro: ${numero}`,
+      paragrafos: [`Para confirmar o pedido de cadastro no catálogo online da ${contexto.loja.nome}, digite este código na página do cadastro: ${numero}`, 'Ele vale por 30 minutos.', SE_NAO_FOI_VOCE],
+    },
+    contexto,
+  );
+}
+
+/** O aviso para a loja (o e-mail de Configurações): um pedido de cadastro confirmado espera na tela Clientes. */
+export function emailDeNovoPedido(cliente: DadosDoCliente, contexto: ContextoDoEmail): Email {
+  return montar(
+    { email: contexto.loja.email, contato: '' },
+    {
+      assunto: `Novo pedido de cadastro: ${cliente.razaoSocial}`,
+      paragrafos: [
+        `${cliente.razaoSocial} (${cliente.cidade}/${cliente.uf}) pediu cadastro no catálogo online, com o e-mail ${cliente.email} já confirmado.`,
+        'Aprove como Lojista ou como Atacado, ou recuse, na tela Clientes do painel.',
+      ],
+      botao: { texto: 'Abrir a tela Clientes', caminho: '/admin/clientes' },
     },
     contexto,
   );
