@@ -29,6 +29,10 @@ describe('public/_headers (spec §13)', () => {
     }
   });
 
+  it('as páginas da área do cliente (entrar, cadastro e Minha conta) ficam fora dos buscadores', () => {
+    for (const caminho of ['/entrar', '/cadastro', '/conta']) expect(r.get(caminho), caminho).toEqual({ 'X-Robots-Tag': 'noindex' });
+  });
+
   it('versao.json nunca vai para o cache; o catálogo e os PDFs, que mudam a cada publicação com o mesmo nome, sempre conferem a versão', () => {
     expect(r.get('/versao.json')).toEqual({ 'Cache-Control': 'no-store' });
     // Com max-age, uma página recarregada logo depois de um deploy reconciliava o pedido com o catálogo velho e tirava dele o produto novo.
@@ -43,7 +47,7 @@ describe('public/_headers (spec §13)', () => {
   });
 
   it('só estas regras: as outras páginas e arquivos ficam com o padrão da Cloudflare (revalidar sempre)', () => {
-    expect([...r.keys()]).toEqual(['/*', '/admin', '/admin/*', '/versao.json', '/catalogo.json', '/pdf/*', '/_next/static/*', '/img/*']);
+    expect([...r.keys()]).toEqual(['/*', '/admin', '/admin/*', '/entrar', '/cadastro', '/conta', '/versao.json', '/catalogo.json', '/pdf/*', '/_next/static/*', '/img/*']);
   });
 });
 

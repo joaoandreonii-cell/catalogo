@@ -31,6 +31,16 @@ describe('Cabecalho', () => {
     expect(within(nav).getByRole('link', { name: '01 Profissional' })).not.toHaveAttribute('aria-current');
   });
 
+  it('só tem "Entrar" com a área do cliente ligada (a chave do Turnstile no build): na barra e no menu do celular, que vira "Menu"', () => {
+    const { unmount } = render(<Cabecalho linhas={linhasVisiveis(conteudoExemplo())} nomeDaLoja="Loja Teste" />);
+    expect(screen.queryByRole('link', { name: 'Entrar' })).toBeNull();
+    expect(screen.getByText('Linhas', { selector: 'summary' })).toBeInTheDocument();
+    unmount();
+    render(<Cabecalho linhas={linhasVisiveis(conteudoExemplo())} nomeDaLoja="Loja Teste" areaDoCliente />);
+    expect(screen.getAllByRole('link', { name: 'Entrar' }).map((l) => l.getAttribute('href'))).toEqual(['/entrar?voltar=%2Flinha%2Fpet', '/entrar?voltar=%2Flinha%2Fpet']);
+    expect(screen.getByText('Menu', { selector: 'summary' })).toBeInTheDocument();
+  });
+
   it('tem o botão do pedido, vazio enquanto não há itens', () => {
     render(<Cabecalho linhas={linhasVisiveis(conteudoExemplo())} nomeDaLoja="Loja Teste" />);
     expect(screen.getByRole('link', { name: 'Pedido, vazio' })).toHaveAttribute('href', '/pedido');

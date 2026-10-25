@@ -12,6 +12,16 @@
   X-Frame-Options: DENY
   X-Robots-Tag: noindex
 
+# As páginas da área do cliente (fase 8b2) são pessoais: fora dos buscadores.
+/entrar
+  X-Robots-Tag: noindex
+
+/cadastro
+  X-Robots-Tag: noindex
+
+/conta
+  X-Robots-Tag: noindex
+
 /versao.json
   Cache-Control: no-store
 

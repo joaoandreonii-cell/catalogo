@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { obterConteudo } from '@/lib/conteudo/carregar';
 import { linhasVisiveis } from '@/lib/conteudo/consultas';
+import { areaDoClienteLigada } from '@/lib/clientes/area';
 import { lerPdfsPublicados } from '@/lib/pdf/publicados';
 import { AvisoPedido } from '@/componentes/pedido/AvisoPedido';
 import { Cabecalho } from './Cabecalho';
@@ -17,7 +18,7 @@ export function MoldeDoSite({ children }: { children: ReactNode }) {
       >
         Pular para o conteúdo
       </a>
-      <Cabecalho linhas={linhasVisiveis(conteudo)} nomeDaLoja={conteudo.config.loja.nome} />
+      <Cabecalho linhas={linhasVisiveis(conteudo)} nomeDaLoja={conteudo.config.loja.nome} areaDoCliente={areaDoClienteLigada()} />
       <AvisoPedido />
       <main id="conteudo">{children}</main>
       <Rodape config={conteudo.config} pdfs={lerPdfsPublicados()} />

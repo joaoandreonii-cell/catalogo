@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Menu das linhas no celular: fecha ao navegar (o layout persiste entre páginas) e com Esc. */
-export function MenuCelular({ children }: { children: ReactNode }) {
+export function MenuCelular({ children, rotulo = 'Linhas' }: { children: ReactNode; rotulo?: string }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const caminho = usePathname();
 
@@ -21,7 +21,7 @@ export function MenuCelular({ children }: { children: ReactNode }) {
       }}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center border border-papel/40 px-4 font-mono text-xs uppercase">
-        Linhas
+        {rotulo}
       </summary>
       {children}
     </details>
