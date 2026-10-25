@@ -40,8 +40,10 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     GITHUB_API_URL: 'https://github.invalid',
     LIMITES: criarKvFalso(),
   };
+  const config = JSON.parse(String(opcoes.arquivos['content/config.json'])) as { loja: Dependencias['loja'] };
   const deps: Dependencias = {
     env,
+    loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
     fetch: (url, init) => github.fetch(url, init),
     agora: () => Date.now(),
     esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),

@@ -1,5 +1,5 @@
 import { conteudoExemplo } from '../conteudo/exemplo';
-import type { Ambiente, Dependencias } from './ambiente';
+import type { Ambiente, Dependencias, LojaDaApi } from './ambiente';
 import { ITERACOES_MINIMAS, gerarHashSenha } from './senha';
 import { cookieDeSessao } from './sessao';
 import { arquivosDeConteudo, criarGithubFalso, type ArquivosIniciais, type GithubFalso } from './teste-github';
@@ -12,6 +12,7 @@ export const SEGREDO_DE_TESTE = 'segredo-de-sessao-so-para-testes-0123456789';
 export const TOKEN_DE_TESTE = 'token-falso-so-para-testes';
 export const REPO_DE_TESTE = 'loja/catalogo';
 export const INSTANTE_INICIAL = Date.UTC(2026, 9, 2, 15, 0, 0);
+export const LOJA_DE_TESTE: LojaDaApi = { nome: 'Loja de Teste', email: 'loja@loja.test', whatsapp: '554935552636' };
 
 export type AmbienteDeTeste = {
   deps: Dependencias;
@@ -42,6 +43,7 @@ export async function criarAmbienteDeTeste(
   };
   const deps: Dependencias = {
     env,
+    loja: LOJA_DE_TESTE,
     fetch: rede,
     agora: () => agora,
     esperar: async (ms) => {

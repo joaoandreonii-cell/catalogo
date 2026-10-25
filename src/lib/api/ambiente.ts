@@ -1,3 +1,5 @@
+import config from '../../../content/config.json';
+
 /** Armazém chave-valor no formato do Workers KV (só o que a API usa). */
 export interface ArmazemChaveValor {
   get(chave: string): Promise<string | null>;
@@ -38,13 +40,19 @@ export type Ambiente = {
   LIMITES?: ArmazemChaveValor;
   /** O banco dos clientes (fase 8b), ligado só em Produção: nas prévias, a área do cliente responde que falta configurar. */
   DB?: BancoD1;
+  /** A chave da API do Resend, que manda os e-mails dos clientes. Sem ela, os e-mails não saem e o painel avisa. */
+  RESEND_API_KEY?: string;
 };
+
+/** O que a API sabe da loja (Configurações do painel): o nome e os contatos que os e-mails dos clientes mostram. */
+export type LojaDaApi = { nome: string; email: string; whatsapp: string };
 
 export type FetchApi = (entrada: string, init?: RequestInit & { duplex?: 'half' }) => Promise<Response>;
 
 /** Tudo o que os tratadores da API pedem de fora, para os testes trocarem relógio, espera e rede. */
 export type Dependencias = {
   env: Ambiente;
+  loja: LojaDaApi;
   fetch: FetchApi;
   /** Milissegundos desde 1970. */
   agora: () => number;
@@ -57,6 +65,8 @@ export type ContextoPages = { request: Request; env: Ambiente };
 export function dependenciasPadrao(env: Ambiente): Dependencias {
   return {
     env,
+    // O deploy empacota o `content/config.json` junto com as Functions: uma mudança em Configurações chega aqui no deploy seguinte.
+    loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
     // Uma seta, e não `fetch` solto: nos Workers, chamar `deps.fetch(...)` com `this` trocado dá "Illegal invocation".
     fetch: (entrada, init) => fetch(entrada, init),
     agora: () => Date.now(),
