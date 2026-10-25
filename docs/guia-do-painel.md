@@ -131,7 +131,7 @@ As duas pedem confirmação e só funcionam sem rascunho pendente: publique ou d
 
 - **Linhas e categorias:** o texto de abertura e a foto de cada linha, a ordem e as categorias. Uma categoria só sai quando está vazia.
 - **Cores:** a paleta das grades. Uma cor em uso não sai: a tela mostra onde ela está. O nome **Sortidas** é reservado: o site já oferece as sortidas sozinho.
-- **Configurações:** o **WhatsApp que recebe os pedidos**, telefone, e-mail, endereço, redes sociais (Instagram e Facebook podem ficar vazios: o que estiver vazio não aparece), o slogan (no rodapé do site e na contracapa do PDF), os textos da página inicial e o produto em destaque.
+- **Configurações:** o **WhatsApp que recebe os pedidos**, telefone, e-mail, endereço, redes sociais (Instagram e Facebook podem ficar vazios: o que estiver vazio não aparece), o slogan (no rodapé do site e na contracapa do PDF), a razão social e o CNPJ da loja (na Política de Privacidade do site, como a empresa que cuida dos dados dos clientes), os textos da página inicial e o produto em destaque.
 
 ## 12. Se aparecer um conflito
 

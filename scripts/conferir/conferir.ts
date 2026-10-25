@@ -156,6 +156,20 @@ const CONFERENCIAS: [string, Conferir][] = [
     },
   ],
   [
+    'API da área do cliente',
+    async ({ pedir }) => {
+      // As Functions em functions/api/cliente/ (fase 8b2): sem a sessão do cliente, a conta não abre, nem com o banco desligado
+      // (aí a resposta diz o que falta configurar, e isso também vale: as Functions estão no ar).
+      const r = await pedir('/api/cliente/conta');
+      const corpo = (await r.json().catch(() => null)) as { erro?: string; mensagem?: string } | null;
+      if (!corpo) return [`respondeu ${r.status} sem JSON: as Functions da área do cliente não estão no ar (confira a pasta functions/api/cliente/)`];
+      if (corpo.erro === 'configuracao') return cache(r, 'no-store').length > 0 ? cache(r, 'no-store') : `no ar, ainda sem o banco: ${corpo.mensagem}`;
+      if (r.status !== 401 || corpo.erro !== 'nao-autenticado') return [`respondeu ${r.status} (${corpo.erro ?? 'sem código'}), esperado 401 nao-autenticado`];
+      const erros = cache(r, 'no-store');
+      return erros.length > 0 ? erros : 'a conta do cliente só abre com a sessão dele (401 sem ela)';
+    },
+  ],
+  [
     'Variáveis do painel na Cloudflare',
     async ({ pedir }) => {
       // Sem Origin, o login para antes de olhar a senha e o KV: 403 se as variáveis existem, 500 dizendo quais faltam se não.

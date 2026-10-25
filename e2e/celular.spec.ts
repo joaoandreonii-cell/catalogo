@@ -40,7 +40,7 @@ test.describe('celular', () => {
 
   test('o menu "Linhas" fecha depois de navegar para uma linha', async ({ page }) => {
     await page.goto('/');
-    await page.getByText('Linhas', { exact: true }).click();
+    await page.getByText('Menu', { exact: true }).click();
     await page.getByRole('navigation', { name: 'Linhas de produtos (menu)' }).getByRole('link', { name: '02 Pet' }).click();
     await expect(page).toHaveURL(/\/linha\/pet$/);
     await expect(page.locator('header details')).not.toHaveAttribute('open', /.*/);

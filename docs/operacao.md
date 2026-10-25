@@ -141,9 +141,9 @@ Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) ac
 npm run conferir -- https://<projeto>.pages.dev
 ```
 
-Tem de terminar em **"14 de 14 conferências passaram."**
+Tem de terminar em **"15 de 15 conferências passaram."**
 - Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam.
-- Se "API (Pages Functions)" ou "API da tela Clientes" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com a subpasta `functions/api/clientes/`) está no repositório e o log do build.
+- Se "API (Pages Functions)", "API da tela Clientes" ou "API da área do cliente" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com as subpastas `functions/api/clientes/` e `functions/api/cliente/`) está no repositório e o log do build.
 - Se só "Navegação entre páginas (segmentos do Next)" falhar, o site funciona (cada clique carrega a página inteira, um pouco mais devagar): anote e siga; quem cuida do código vê depois.
 
 ### 2.7 Entrar no painel
@@ -243,7 +243,7 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes e os botões de pedido dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
-3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 14 de 14.
+3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 15 de 15.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
    - *If incoming requests match:* **URI Path** *equals* `/api/login`;
@@ -271,7 +271,8 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | Workers KV | 1.000 gravações e 100.000 leituras por dia | só as senhas erradas gravam |
 | API do GitHub | 5.000 requisições por hora com o token | umas 6 por publicação |
 | D1 (banco dos clientes) | 500 MB por banco, 5 milhões de linhas lidas e 100.000 gravadas por dia | a tela Clientes: dezenas de clientes cabem com muita folga |
-| Resend (e-mails) | 3.000 por mês e 100 por dia | um e-mail por aprovação, boas-vindas ou recusa |
+| Resend (e-mails) | 3.000 por mês e 100 por dia | um e-mail por aprovação, boas-vindas ou recusa, por código pedido e por pedido de cadastro |
+| Turnstile (verificação contra robôs) | grátis, sem limite de verificações | uma verificação por pedido de código |
 | Custo | **R$ 0** | nenhum cartão cadastrado; a conta mostra o plano Free |
 
 ## 9. CPU das Functions e as iterações da senha
@@ -307,11 +308,14 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | O `npm run conferir` acusa o `SITE_URL` (o `robots.txt` e o sitemap citam outro endereço) | a variável tem um endereço diferente do real, ou o de exemplo | corrija o `SITE_URL` em Production e em Preview (seção 2.5) e use **Retry deployment** |
 | A tela Clientes diz "A lista de clientes ainda não foi ligada" | o banco D1 não foi criado ou não está ligado como `DB` em Production (nas prévias ele nunca fica ligado) | seção 11.1 |
 | A tela Clientes avisa "Os e-mails ainda não estão ligados" | falta a chave `RESEND_API_KEY` | seção 11.2 |
+| No site, "Não deu para confirmar que você não é um robô" | a verificação contra robôs não passou, ou o `TURNSTILE_SECRET` não é o par da chave pública (seção 11.3) | recarregue a página; se repetir para todos, confira as duas chaves do Turnstile |
+| O cliente diz que o código não chega | o e-mail não tem cadastro aprovado (a tela é a mesma de propósito), foi para o spam, ou o Resend está desligado ou no limite do dia | confira na tela Clientes se ele está ativo e com o e-mail certo; se estiver, peça que olhe o spam |
+| "Muitos códigos pedidos" ou "Muitos pedidos de cadastro" | o limite contra abuso: 5 códigos por e-mail e 20 por conexão por hora, e 5 pedidos de cadastro por conexão por dia | espere o tempo da mensagem; um cliente de verdade raramente chega lá |
 | "O e-mail não foi enviado; avise o cliente pelo WhatsApp." | limite do dia do Resend (100), domínio que deixou de estar verificado ou Resend fora do ar | avise o cliente; se repetir, confira o domínio e a chave no Resend (seção 11.2) |
 
 ## 11. Área do cliente
 
-A área do cliente (fase 8 da spec) entra no ar em partes. Esta seção cresce a cada parte; por ora, ela liga a tela **Clientes** do painel.
+A área do cliente (fase 8 da spec) entra no ar em partes. Desde a fase 8b2, o site já tem as páginas de entrar, de pedir cadastro e de Minha conta, mas elas só aparecem depois do último passo da seção 11.4. Até lá, o site público continua igual.
 
 ### 11.1 Banco dos clientes (D1)
 
@@ -328,7 +332,7 @@ O D1 guarda um histórico automático de 7 dias (*Time Travel*, no plano grátis
 
 Depende de mexer no DNS de `pacce.com.br`. Até lá, aprovar, cadastrar e recusar funcionam, mas o cliente não recebe o aviso, e a tela Clientes diz isso.
 
-**Faça esta parte só quando a página `/entrar` do site estiver no ar (a fase 8b2).** Os e-mails de aprovação e de boas-vindas trazem o botão "Entrar no catálogo", que leva a essa página, e prometem um código para entrar: antes dela, o cliente clicaria num link que dá "página não encontrada".
+**Faça esta parte só na hora de ligar a área do cliente, na ordem da seção 11.4.** Os e-mails de aprovação e de boas-vindas trazem o botão "Entrar no catálogo", que leva à página `/entrar`, e prometem um código para entrar: com o e-mail ligado e a página ainda desligada, o cliente cairia em "A área do cliente ainda não está disponível".
 
 1. Crie uma conta em `resend.com` (plano Free: 3.000 e-mails por mês e 100 por dia). Confira nos termos se o plano grátis aceita uso comercial.
 2. **Domains** → **Add Domain** → `pacce.com.br`. Escolha a região mais perto do Brasil que aparecer na lista. Deixe desligados o rastreamento de aberturas e de cliques: os e-mails são avisos, e os links não devem passar por outro endereço.
@@ -337,6 +341,48 @@ Depende de mexer no DNS de `pacce.com.br`. Até lá, aprovar, cadastrar e recusa
 5. **API Keys** → **Create API Key** → nome `catalogo`, permissão *Sending access*, domínio `pacce.com.br` → copie a chave (começa com `re_`). **Não cole a chave em conversa, e-mail ou print.**
 6. No projeto da Cloudflare: **Settings** → **Variables and Secrets** → **Production** → **Add** → `RESEND_API_KEY`, tipo *Secret*, com a chave → **Save** → **Retry deployment** (passo 3 da seção 11.1).
 7. **Confira:** o aviso "Os e-mails ainda não estão ligados" some da tela Clientes. Cadastre um cliente de teste com o seu próprio e-mail: o e-mail de boas-vindas chega em até um minuto (olhe também o spam), de `Pacce Coleiras <catalogo@pacce.com.br>`, e a resposta vai para o e-mail da loja em **Configurações**. Depois, exclua o cliente de teste.
+
+### 11.3 Segredo dos códigos e verificação contra robôs (Turnstile)
+
+Não depende do DNS. Os códigos de 6 números ficam guardados com o `CLIENTE_SEGREDO`. A verificação contra robôs (o Turnstile, grátis) protege as telas que mandam e-mail. Os segredos vão direto para a Cloudflare: **nunca para uma conversa, um e-mail ou um print.**
+
+1. Gere o segredo dos códigos numa janela do PowerShell **fora do Claude Code**, como o segredo da sessão (seção 2.4):
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   ```
+2. No projeto da Cloudflare: **Settings** → **Variables and Secrets** → **Production** → **Add** → `CLIENTE_SEGREDO`, tipo *Secret*, com o valor do passo 1.
+3. No painel da Cloudflare, abra **Turnstile** (se não achar, digite "Turnstile" na busca) → **Add widget**:
+   - nome `catalogo`;
+   - em *Hostnames*, `<projeto>.pages.dev` (o endereço principal; com um domínio próprio, acrescente-o também);
+   - *Widget Mode*: **Managed**;
+   - **Create**.
+4. A tela mostra duas chaves. A **Secret Key** vai em **Variables and Secrets** → **Production** → **Add** → `TURNSTILE_SECRET`, tipo *Secret*. A **Site Key** é pública: guarde-a para o último passo da seção 11.4.
+5. **Retry deployment** (passo 3 da seção 11.1).
+
+**Confira:** o `npm run conferir` continua com tudo certo. O site ainda não mostra "Entrar": isso é o último passo da 11.4.
+
+### 11.4 Ligar a área do cliente
+
+A ordem importa: cada passo depende do anterior, e o último é o que faz o "Entrar" aparecer no site.
+
+1. O banco (seção 11.1), se ainda não foi criado. Depois de criá-lo, confira no painel o que o banco de verdade faz:
+   - cadastre dois clientes de teste com o mesmo e-mail: o segundo tem de ser recusado com "Já existe um cliente com este e-mail";
+   - bloqueie e desbloqueie um deles;
+   - exclua os dois.
+2. O segredo dos códigos e o Turnstile (seção 11.3).
+3. O Resend (seção 11.2), com o DNS.
+4. **Por último, a chave pública:**
+   - **Variables and Secrets** → **Production** → **Add** → `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, tipo *Text*, com a **Site Key** da seção 11.3, passo 4. Não cadastre em Preview: os links de prévia ficam sem a área do cliente.
+   - **Retry deployment**. Esta variável vale no build: o site é gerado de novo com o "Entrar" no cabeçalho.
+
+**Confira, de ponta a ponta, com um e-mail seu:**
+1. Peça cadastro em `/cadastro`. O código chega ao e-mail, e o aviso "Novo pedido de cadastro" chega ao e-mail da loja.
+2. Aprove no painel. O e-mail de aprovação chega.
+3. Entre em `/entrar` com o código. O cabeçalho mostra o nome da empresa, e Minha conta mostra os dados.
+4. Bloqueie no painel: Minha conta volta para Entrar. Desbloqueie.
+5. Exclua a conta em Minha conta.
+6. Rode o `npm run conferir`: tudo certo.
 
 ## 12. Incidente com dados de clientes
 

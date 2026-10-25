@@ -65,7 +65,7 @@ test.describe('início', () => {
   test('no celular, o menu "Linhas" abre e leva para a linha', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'menu do celular');
     await page.goto('/');
-    await page.getByText('Linhas', { exact: true }).click();
+    await page.getByText('Menu', { exact: true }).click();
     await page.getByRole('navigation', { name: 'Linhas de produtos (menu)' }).getByRole('link', { name: '01 Profissional' }).click();
     await expect(page).toHaveURL(/\/linha\/profissional$/);
   });

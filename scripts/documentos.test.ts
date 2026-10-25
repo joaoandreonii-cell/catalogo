@@ -98,10 +98,11 @@ describe('docs/operacao.md, conferência final (2.9)', () => {
 });
 
 describe('docs/operacao.md, 11.2 (Resend)', () => {
-  it('manda ligar o Resend só depois que a página /entrar do site existir, porque os e-mails convidam o cliente para ela', () => {
+  it('manda ligar o Resend só na hora de ligar a área do cliente (11.4), porque os e-mails convidam o cliente para /entrar', () => {
     const secao = ler('docs/operacao.md').split('### 11.2')[1] ?? '';
     const antesDosPassos = secao.split('\n1. ')[0];
-    expect(antesDosPassos).toMatch(/só .*`\/entrar`/);
+    expect(antesDosPassos).toMatch(/só na hora de ligar a área do cliente, na ordem da seção 11\.4/);
+    expect(antesDosPassos).toContain('`/entrar`');
     const aviso = ler('docs/guia-do-painel.md')
       .split('\n')
       .find((linha) => linha.startsWith('- **Antes de a área do cliente entrar no ar'));
@@ -115,5 +116,15 @@ describe('docs/operacao.md, 12 (incidente com dados de clientes)', () => {
     for (const trecho of ['**Conter, na hora.**', 'DELETE FROM sessoes;', '3 dias úteis', '**6 dias úteis**', '20 dias úteis', '**5 anos**', 'Resolução CD/ANPD nº 15/2024', 'Resolução CD/ANPD nº 2/2022'])
       expect(secao, trecho).toContain(trecho);
     expect(ler('docs/operacao.md')).toContain('12. [Incidente com dados de clientes](#12-incidente-com-dados-de-clientes)');
+  });
+});
+
+describe('docs/operacao.md, 11.4 (ligar a área do cliente)', () => {
+  it('a chave pública do Turnstile, que liga o "Entrar" do site, é o último passo, depois do banco, dos segredos e do Resend', () => {
+    const secao = ler('docs/operacao.md').split('### 11.4 Ligar a área do cliente')[1]?.split('## 12.')[0] ?? '';
+    const ordem = ['seção 11.1', 'seção 11.3', 'seção 11.2', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'].map((trecho) => secao.indexOf(trecho));
+    expect(ordem.every((posicao) => posicao >= 0)).toBe(true);
+    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+    expect(secao).toContain('Já existe um cliente com este e-mail');
   });
 });

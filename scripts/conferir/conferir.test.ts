@@ -27,6 +27,7 @@ function siteCerto(): Record<string, Resposta> {
     'GET /robots.txt': { cabecalhos: { 'content-type': 'text/plain' }, corpo: `User-Agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n` },
     'GET /sitemap.xml': { cabecalhos: { 'content-type': 'application/xml' }, corpo: `<urlset><url><loc>${BASE}/</loc></url></urlset>` },
     'GET /api/estado': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
+    'GET /api/cliente/conta': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com o seu e-mail para continuar.' }) },
     'GET /api/clientes/lista': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
     'POST /api/login': { status: 403, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'origem-invalida', mensagem: 'Requisição de outra origem.' }) },
   };
@@ -70,6 +71,7 @@ describe('conferirSite', () => {
       'SITE_URL no sitemap e no robots.txt',
       'API (Pages Functions)',
       'API da tela Clientes',
+      'API da área do cliente',
       'Variáveis do painel na Cloudflare',
     ]);
     expect(lista.find((c) => c.item === 'API da tela Clientes')?.detalhe).toBe('a lista dos clientes só abre com a sessão do painel (401 sem ela)');
@@ -83,6 +85,14 @@ describe('conferirSite', () => {
     });
     expect(falhas(lista)).toEqual(['Preços fora do site público: /content/precos.json respondeu 200, esperado 404']);
     expect((await conferir()).find((c) => c.item === 'Preços fora do site público')?.detalhe).toBe('precos.json não é servido (404)');
+  });
+
+  it('a área do cliente sem o banco ligado ainda conta como no ar (as Functions respondem dizendo o que falta)', async () => {
+    const lista = await conferir((site) => {
+      site['GET /api/cliente/conta'] = { status: 500, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'configuracao', mensagem: 'Falta configurar na Cloudflare: DB.' }) };
+    });
+    expect(falhas(lista)).toEqual([]);
+    expect(lista.find((c) => c.item === 'API da área do cliente')?.detalhe).toBe('no ar, ainda sem o banco: Falta configurar na Cloudflare: DB.');
   });
 
   it('não segue redirecionamentos: o endereço tem de responder ele mesmo', async () => {
@@ -118,6 +128,16 @@ describe('conferirSite', () => {
       'sem as Functions da tela Clientes (deploy anterior à fase 8b)',
       (s) => void delete s['GET /api/clientes/lista'],
       'API da tela Clientes: respondeu 404 sem JSON: as Functions da tela Clientes não estão no ar (confira a pasta functions/api/clientes/)',
+    ],
+    [
+      'sem as Functions da área do cliente (deploy anterior à fase 8b2)',
+      (s) => void delete s['GET /api/cliente/conta'],
+      'API da área do cliente: respondeu 404 sem JSON: as Functions da área do cliente não estão no ar (confira a pasta functions/api/cliente/)',
+    ],
+    [
+      'a conta do cliente aberta sem sessão',
+      (s) => void (s['GET /api/cliente/conta'] = { cabecalhos: JSON_, corpo: '{"nome":"x"}' }),
+      'API da área do cliente: respondeu 200 (sem código), esperado 401 nao-autenticado',
     ],
     [
       'a lista dos clientes aberta sem sessão',
