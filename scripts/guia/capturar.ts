@@ -196,6 +196,28 @@ try {
   await entrar(celular, '/admin/produto?id=guia-de-exemplo');
   await celular.getByRole('heading', { name: NOME, level: 1 }).waitFor();
   await salvar('14-celular', celular);
+
+  // Clientes (no fim, para o número de pedidos no menu não aparecer nas outras capturas): um pedido de cadastro do site e
+  // dois clientes cadastrados, um deles com o mesmo CNPJ do pedido. Tudo no banco de mentira do servidor local.
+  const endereco = { cep: '89665-000', rua: 'Rua Fortunato Melotto', numero: '297', complemento: '', bairro: 'Centro', uf: 'SC' };
+  const boaVista = { ...endereco, razaoSocial: 'Agropecuária Boa Vista Ltda', nomeFantasia: 'Boa Vista Agro', cnpj: '11.222.333/0001-81', contato: 'Maria Souza', email: 'compras@boavista.com.br', cidade: 'Capinzal' };
+  const petShop = { ...endereco, razaoSocial: 'Pet Shop Exemplo Ltda', nomeFantasia: '', cnpj: '11.444.777/0001-61', contato: 'João Lima', email: 'joao@petexemplo.com.br', cidade: 'Chapecó' };
+  const filial = { ...boaVista, nomeFantasia: 'Boa Vista Agro (filial)', contato: 'Ana Lima', email: 'filial@boavista.com.br', cidade: 'Joaçaba' };
+  await pagina.goto('/admin/clientes');
+  // O preço mudado na captura dos Preços não interessa aqui: sem o rascunho, a tela aparece como a loja a vê no dia a dia.
+  await pagina.getByRole('button', { name: 'Descartar rascunho' }).click();
+  await pagina.getByRole('dialog', { name: 'Descartar o rascunho?' }).getByRole('button', { name: 'Descartar rascunho' }).click();
+  // Pelo `fetch` da própria página, que leva o cookie da sessão (o do Playwright não manda cookie `Secure` para http).
+  await pagina.evaluate(async (corpos) => {
+    for (const corpo of corpos) await fetch('/api/clientes/salvar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+  }, [{ dados: boaVista, categoria: 'lojista' }, { dados: petShop, categoria: 'atacado' }]);
+  await pagina.request.post('/__teste/cliente-pendente', { data: filial });
+  await pagina.reload();
+  await pagina.getByRole('heading', { name: 'Aguardando aprovação (1)' }).waitFor();
+  await pagina.getByRole('heading', { name: 'Clientes cadastrados (2)' }).waitFor();
+  await salvar('18-clientes', pagina);
+  await pagina.getByRole('region', { name: /Clientes cadastrados/ }).getByRole('button', { name: /Pet Shop Exemplo Ltda/ }).click();
+  await salvar('19-ficha-do-cliente', pagina.getByRole('region', { name: 'Pet Shop Exemplo Ltda' }));
 } finally {
   await navegador.close();
   await servidor.fechar();

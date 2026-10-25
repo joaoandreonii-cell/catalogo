@@ -18,6 +18,7 @@ Nada aqui pede programação. Os comandos rodam na pasta do projeto, num termina
 8. [Limites do plano gratuito](#8-limites-do-plano-gratuito)
 9. [CPU das Functions e as iterações da senha](#9-cpu-das-functions-e-as-iterações-da-senha)
 10. [Problemas comuns](#10-problemas-comuns)
+11. [Área do cliente](#11-área-do-cliente)
 
 ## 1. Como o catálogo funciona
 
@@ -26,6 +27,7 @@ Nada aqui pede programação. Os comandos rodam na pasta do projeto, num termina
 - **Pages Functions:** a API do painel (`functions/api/`, só em `/api/*`). É ela que guarda o token do GitHub e grava os commits.
 - **Workers KV `LIMITES`:** conta as senhas erradas (5 em 15 minutos por endereço de internet).
 - **Preços (fase 8a).** Os preços por categoria (Lojista e Atacado) ficam em `content/precos.json`, gravado pela tela **Preços** do painel, em centavos. O build só confere esse arquivo (preço de produto ou tamanho que não existe derruba o build) e **nunca o publica**: nenhuma página, índice ou PDF tem preço, e o `npm run conferir` confirma que `/precos.json` e `/content/precos.json` dão 404. A tela também baixa e importa uma planilha do Excel (fase 8a2), lida e gravada no próprio navegador: a planilha não passa por servidor nenhum. Os preços só vão aparecer para os clientes com a área do cliente (fase 8b).
+- **Clientes (fase 8b).** Os clientes que verão os preços ficam num banco **D1** da Cloudflare (binding `DB`, só em Produção), e não no Git: os dados pessoais nunca entram no repositório. A tela **Clientes** do painel grava nele na hora, sem publicar, e as tabelas são criadas sozinhas na primeira requisição. Os e-mails aos clientes (aprovação, boas-vindas e recusa) saem pelo **Resend**, com a chave `RESEND_API_KEY`. O passo a passo está na seção 11.
 - **Cada publicação do painel é um commit**, que dispara um build. O painel mostra "No ar ✓" quando o site já tem a publicação (em geral de 3 a 5 minutos).
 - **Dois tipos de endereço.** O endereço principal, `https://<projeto>.pages.dev`, é o site de verdade e sempre mostra a publicação mais recente. Cada build também ganha um link com um número na frente (`https://<número>.<projeto>.pages.dev`): é um retrato daquela versão e nunca se atualiza. Use e divulgue só o endereço principal. O `/versao.json` de cada endereço diz de qual commit ele é.
 - **A marca.** O nome da loja (nos títulos das páginas, no rodapé, na mensagem do WhatsApp e nos PDFs), o e-mail, o telefone, o endereço, as redes sociais e o slogan vêm de **Configurações** no painel. Instagram, Facebook e slogan podem ficar vazios, e o que estiver vazio não aparece. O logo e os ícones do site saem do PDF do logo da loja, `assets/marca/logo-pacce.pdf`, pelo `npm run logos`. Esse passo conhece este PDF (as cores e a posição de cada parte do logo): trocar o arquivo por um logo de outro desenho **não é só substituir**, pede ajuste no programa que lê o PDF (`scripts/marca/logo-do-pdf.ts`) e nos testes dele, então peça a quem programa. Trocar nome, e-mail, redes e slogan não pede isso: é só em **Configurações**.
@@ -138,9 +140,9 @@ Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) ac
 npm run conferir -- https://<projeto>.pages.dev
 ```
 
-Tem de terminar em **"13 de 13 conferências passaram."**
+Tem de terminar em **"14 de 14 conferências passaram."**
 - Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam.
-- Se "API (Pages Functions)" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` está no repositório e o log do build.
+- Se "API (Pages Functions)" ou "API da tela Clientes" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com a subpasta `functions/api/clientes/`) está no repositório e o log do build.
 - Se só "Navegação entre páginas (segmentos do Next)" falhar, o site funciona (cada clique carrega a página inteira, um pouco mais devagar): anote e siga; quem cuida do código vê depois.
 
 ### 2.7 Entrar no painel
@@ -240,7 +242,7 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes e os botões de pedido dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
-3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 13 de 13.
+3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 14 de 14.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
    - *If incoming requests match:* **URI Path** *equals* `/api/login`;
@@ -267,6 +269,8 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | Pages Functions | 100.000 requisições por dia, 10 ms de CPU por requisição | só o painel usa |
 | Workers KV | 1.000 gravações e 100.000 leituras por dia | só as senhas erradas gravam |
 | API do GitHub | 5.000 requisições por hora com o token | umas 6 por publicação |
+| D1 (banco dos clientes) | 500 MB por banco, 5 milhões de linhas lidas e 100.000 gravadas por dia | a tela Clientes: dezenas de clientes cabem com muita folga |
+| Resend (e-mails) | 3.000 por mês e 100 por dia | um e-mail por aprovação, boas-vindas ou recusa |
 | Custo | **R$ 0** | nenhum cartão cadastrado; a conta mostra o plano Free |
 
 ## 9. CPU das Functions e as iterações da senha
@@ -300,3 +304,33 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | O site mostra uma versão antiga (menos produtos, o produto novo não aparece) mesmo com o painel em No ar ✓ | você está num link de implantação (com um número na frente do endereço) ou numa aba antiga | abra o endereço principal e recarregue com Ctrl+F5; o `/versao.json` mostra o commit no ar, para comparar com o do GitHub |
 | O build passa, mas falha em `npx wrangler deploy` (o log fala em Worker e OpenNext) | o projeto foi criado como Worker, e não como Pages | apague o Worker e recrie pelo caminho do Pages (aviso da seção 2.5) |
 | O `npm run conferir` acusa o `SITE_URL` (o `robots.txt` e o sitemap citam outro endereço) | a variável tem um endereço diferente do real, ou o de exemplo | corrija o `SITE_URL` em Production e em Preview (seção 2.5) e use **Retry deployment** |
+| A tela Clientes diz "A lista de clientes ainda não foi ligada" | o banco D1 não foi criado ou não está ligado como `DB` em Production (nas prévias ele nunca fica ligado) | seção 11.1 |
+| A tela Clientes avisa "Os e-mails ainda não estão ligados" | falta a chave `RESEND_API_KEY` | seção 11.2 |
+| "O e-mail não foi enviado; avise o cliente pelo WhatsApp." | limite do dia do Resend (100), domínio que deixou de estar verificado ou Resend fora do ar | avise o cliente; se repetir, confira o domínio e a chave no Resend (seção 11.2) |
+
+## 11. Área do cliente
+
+A área do cliente (fase 8 da spec) entra no ar em partes. Esta seção cresce a cada parte; por ora, ela liga a tela **Clientes** do painel.
+
+### 11.1 Banco dos clientes (D1)
+
+Não depende de nada: dá para fazer a qualquer hora. Sem ele, a tela Clientes diz que a lista ainda não foi ligada.
+
+1. No painel da Cloudflare, abra **Storage & Databases** → **D1 SQL Database** (se não achar, digite "D1" na busca) → **Create Database** → nome `catalogo-clientes` → deixe a localização automática → **Create**.
+2. No projeto (**Workers & Pages** → o projeto): **Settings** → **Bindings** → **Add** → **D1 database**: *Variable name* `DB`, *D1 database* `catalogo-clientes`, em **Production**. Não ligue o banco em Preview: os links de prévia não devem tocar os dados dos clientes.
+3. Bindings novos só valem para os próximos deploys: **Deployments** → o último de *Production* → **⋯** → **Retry deployment**.
+4. **Confira:** no painel, a tela **Clientes** abre com "Nenhum cliente cadastrado ainda." As tabelas são criadas sozinhas na primeira vez que a tela abre: não é preciso colar SQL no console do D1.
+
+O D1 guarda um histórico automático de 7 dias (*Time Travel*, no plano grátis), que permite voltar o banco no tempo pelo painel da Cloudflare em caso de acidente. Um cliente excluído some da tela na hora, mas ainda fica nesse histórico por até 7 dias.
+
+### 11.2 E-mails (Resend)
+
+Depende de mexer no DNS de `pacce.com.br`. Até lá, aprovar, cadastrar e recusar funcionam, mas o cliente não recebe o aviso, e a tela Clientes diz isso.
+
+1. Crie uma conta em `resend.com` (plano Free: 3.000 e-mails por mês e 100 por dia). Confira nos termos se o plano grátis aceita uso comercial.
+2. **Domains** → **Add Domain** → `pacce.com.br`. Escolha a região mais perto do Brasil que aparecer na lista. Deixe desligados o rastreamento de aberturas e de cliques: os e-mails são avisos, e os links não devem passar por outro endereço.
+3. O Resend mostra os registros de DNS que pedir (em geral um MX e um TXT num subdomínio `send`, e um TXT `resend._domainkey`). Cadastre-os no DNS de `pacce.com.br` exatamente como aparecem. Eles não mexem no e-mail que a loja já usa. Se o domínio ainda não tiver um registro `_dmarc`, crie um TXT com nome `_dmarc` e valor `v=DMARC1; p=none;`.
+4. Espere o domínio ficar **Verified** (de minutos a algumas horas).
+5. **API Keys** → **Create API Key** → nome `catalogo`, permissão *Sending access*, domínio `pacce.com.br` → copie a chave (começa com `re_`). **Não cole a chave em conversa, e-mail ou print.**
+6. No projeto da Cloudflare: **Settings** → **Variables and Secrets** → **Production** → **Add** → `RESEND_API_KEY`, tipo *Secret*, com a chave → **Save** → **Retry deployment** (passo 3 da seção 11.1).
+7. **Confira:** o aviso "Os e-mails ainda não estão ligados" some da tela Clientes. Cadastre um cliente de teste com o seu próprio e-mail: o e-mail de boas-vindas chega em até um minuto (olhe também o spam), de `Pacce Coleiras <catalogo@pacce.com.br>`, e a resposta vai para o e-mail da loja em **Configurações**. Depois, exclua o cliente de teste.

@@ -9,6 +9,7 @@ const TELAS = [
   { caminho: '/admin', titulo: 'Produtos' },
   { caminho: '/admin/produto?id=coleira-dupla-de-polipropileno', titulo: 'Coleira Dupla de Polipropileno' },
   { caminho: '/admin/precos', titulo: 'Preços' },
+  { caminho: '/admin/clientes', titulo: 'Clientes' },
   { caminho: '/admin/linhas', titulo: 'Linhas e categorias' },
   { caminho: '/admin/cores', titulo: 'Cores' },
   { caminho: '/admin/configuracoes', titulo: 'Configurações' },
@@ -93,6 +94,22 @@ test.describe('acessibilidade e celular', () => {
       expect(medidas.rolagem).toBeLessThanOrEqual(medidas.janela);
     });
   }
+
+  test('no celular, os 7 rótulos do menu de baixo cabem na largura de cada tela, de 304 a 390 px', async ({ page }) => {
+    await page.setViewportSize({ width: 304, height: 700 });
+    await entrarNoPainel(page);
+    for (const largura of [304, 320, 360, 390]) {
+      await page.setViewportSize({ width: largura, height: 700 });
+      const medidas = await page.getByRole('navigation', { name: 'Telas do painel' }).evaluate((menu) =>
+        [...menu.querySelectorAll('a')].map((link) => {
+          const rotulo = [...link.querySelectorAll('span')].find((s) => getComputedStyle(s).display !== 'none');
+          return { texto: rotulo?.textContent, sobra: Math.floor(link.getBoundingClientRect().width - (rotulo?.getBoundingClientRect().width ?? 0)) };
+        }),
+      );
+      expect(medidas, `${largura} px`).toHaveLength(7);
+      expect(medidas.filter((m) => m.sobra < 0), `${largura} px`).toEqual([]);
+    }
+  });
 
   test('no computador, ao lado da pré-visualização, a legenda do ponto de anatomia tem largura para escrever', async ({ page }) => {
     await entrarNoPainel(page, '/admin/produto?id=cinto-para-carpinteiro-couro-cromo');

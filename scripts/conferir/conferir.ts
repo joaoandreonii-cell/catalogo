@@ -144,6 +144,18 @@ const CONFERENCIAS: [string, Conferir][] = [
     },
   ],
   [
+    'API da tela Clientes',
+    async ({ pedir }) => {
+      // As Functions em functions/api/clientes/ (fase 8b): sem a sessão do painel, a lista dos clientes não abre.
+      const r = await pedir('/api/clientes/lista');
+      const corpo = (await r.json().catch(() => null)) as { erro?: string } | null;
+      if (!corpo) return [`respondeu ${r.status} sem JSON: as Functions da tela Clientes não estão no ar (confira a pasta functions/api/clientes/)`];
+      if (r.status !== 401 || corpo.erro !== 'nao-autenticado') return [`respondeu ${r.status} (${corpo.erro ?? 'sem código'}), esperado 401 nao-autenticado`];
+      const erros = cache(r, 'no-store');
+      return erros.length > 0 ? erros : 'a lista dos clientes só abre com a sessão do painel (401 sem ela)';
+    },
+  ],
+  [
     'Variáveis do painel na Cloudflare',
     async ({ pedir }) => {
       // Sem Origin, o login para antes de olhar a senha e o KV: 403 se as variáveis existem, 500 dizendo quais faltam se não.

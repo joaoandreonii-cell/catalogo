@@ -27,6 +27,7 @@ function siteCerto(): Record<string, Resposta> {
     'GET /robots.txt': { cabecalhos: { 'content-type': 'text/plain' }, corpo: `User-Agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n` },
     'GET /sitemap.xml': { cabecalhos: { 'content-type': 'application/xml' }, corpo: `<urlset><url><loc>${BASE}/</loc></url></urlset>` },
     'GET /api/estado': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
+    'GET /api/clientes/lista': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
     'POST /api/login': { status: 403, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'origem-invalida', mensagem: 'Requisição de outra origem.' }) },
   };
 }
@@ -68,8 +69,10 @@ describe('conferirSite', () => {
       'Fotos guardadas por um ano',
       'SITE_URL no sitemap e no robots.txt',
       'API (Pages Functions)',
+      'API da tela Clientes',
       'Variáveis do painel na Cloudflare',
     ]);
+    expect(lista.find((c) => c.item === 'API da tela Clientes')?.detalhe).toBe('a lista dos clientes só abre com a sessão do painel (401 sem ela)');
     expect(lista.find((c) => c.item === 'Versão no ar (versao.json)')?.detalhe).toBe('commit 0123456 (gerado em 2026-10-05T12:00:00.000Z)');
     expect(lista.find((c) => c.item === 'PDF completo')?.detalhe).toBe('1,7 MB (o critério é até 8 MB)');
   });
@@ -111,6 +114,16 @@ describe('conferirSite', () => {
     ],
     ['sitemap com o endereço de teste', (s) => void (s['GET /sitemap.xml'].corpo = '<urlset><url><loc>http://localhost:4173/</loc></url></urlset>'), `SITE_URL no sitemap e no robots.txt: o sitemap não cita ${BASE}/ (confira SITE_URL no build)`],
     ['API sem as Pages Functions (404 do site)', (s) => void delete s['GET /api/estado'], 'API (Pages Functions): respondeu 404 sem JSON: as Pages Functions não estão no ar (confira a pasta functions/ e o _routes.json)'],
+    [
+      'sem as Functions da tela Clientes (deploy anterior à fase 8b)',
+      (s) => void delete s['GET /api/clientes/lista'],
+      'API da tela Clientes: respondeu 404 sem JSON: as Functions da tela Clientes não estão no ar (confira a pasta functions/api/clientes/)',
+    ],
+    [
+      'a lista dos clientes aberta sem sessão',
+      (s) => void (s['GET /api/clientes/lista'] = { cabecalhos: JSON_, corpo: '{"clientes":[]}' }),
+      'API da tela Clientes: respondeu 200 (sem código), esperado 401 nao-autenticado',
+    ],
     ['variáveis faltando', (s) => void (s['POST /api/login'] = { status: 500, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'configuracao', mensagem: 'Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.' }) }), 'Variáveis do painel na Cloudflare: Falta configurar na Cloudflare: GITHUB_TOKEN, LIMITES.'],
   ])('%s', async (_caso, mudar, esperado) => {
     expect(falhas(await conferir(mudar))).toEqual([esperado]);

@@ -178,3 +178,25 @@ Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacad
 
 - **Descartar alterações dos preços:** volta todos os preços aos publicados.
 - Os preços são publicados com o botão **Publicar**, como os produtos, e ficam no **Histórico** (dá para desfazer). Excluir um produto, ou um tamanho, tira o preço dele na mesma publicação.
+
+## 16. Clientes
+
+Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o que você faz nela vale na hora, sem **Publicar**: os clientes ficam num banco de dados à parte, e não no catálogo. Por isso eles também não aparecem no **Histórico**.
+
+![A tela Clientes, com um pedido de cadastro aguardando aprovação, o aviso de CNPJ já cadastrado e a lista dos clientes](guia-do-painel/18-clientes.png)
+
+- **Aguardando aprovação:** os pedidos de cadastro que chegam pelo site, com todos os dados. O número ao lado de **Clientes**, no menu, diz quantos esperam.
+  - **Aprovar como Lojista** ou **Aprovar como Atacado** libera o cliente na categoria escolhida. Ele recebe um e-mail com o link para entrar.
+  - **Corrigir dados** abre a ficha para arrumar algo antes de aprovar.
+  - **Recusar…** apaga o pedido e manda um e-mail curto dizendo que o cadastro não foi aprovado, com o WhatsApp da loja.
+  - **CNPJ já cadastrado em…** avisa que outro cliente tem o mesmo CNPJ. Pode ser outra pessoa da mesma empresa, com outro e-mail: confira antes de aprovar.
+- **+ Novo cliente:** cadastra quem já compra hoje, sem esperar o pedido. Preencha os dados, escolha a categoria e clique em **Cadastrar cliente**. O cliente já entra aprovado e recebe um e-mail de boas-vindas. No site, ele entra só com o e-mail, sem senha.
+- **Buscar:** acha o cliente pelo nome, pelo e-mail ou pelo CNPJ (com ou sem pontuação).
+- **Ficha do cliente:** clique no nome na lista. Dá para corrigir todos os dados, inclusive o e-mail e o CNPJ, e mudar a categoria. O cliente vê só os preços da categoria dele, sem saber que existem outras.
+
+![A ficha de um cliente, com os dados, a categoria de preço e os botões Bloquear acesso e Excluir cliente](guia-do-painel/19-ficha-do-cliente.png)
+
+- **Bloquear acesso:** o cliente não entra mais no site, e quem estava dentro sai na hora. Os dados ficam guardados, e **Desbloquear acesso** devolve tudo como estava.
+- **Excluir cliente…:** apaga o cadastro na hora, sem como desfazer.
+- **Se o e-mail não sair** (limite do dia ou serviço fora do ar), a ação vale do mesmo jeito, e a tela avisa: "O e-mail não foi enviado; avise o cliente pelo WhatsApp."
+- **Antes de a área do cliente entrar no ar no site,** os clientes ainda não conseguem entrar. Dá para cadastrar e organizar a lista antes. Enquanto os e-mails não estiverem ligados, a tela também avisa isso.
