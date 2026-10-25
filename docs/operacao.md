@@ -327,6 +327,8 @@ O D1 guarda um histórico automático de 7 dias (*Time Travel*, no plano grátis
 
 Depende de mexer no DNS de `pacce.com.br`. Até lá, aprovar, cadastrar e recusar funcionam, mas o cliente não recebe o aviso, e a tela Clientes diz isso.
 
+**Faça esta parte só quando a página `/entrar` do site estiver no ar (a fase 8b2).** Os e-mails de aprovação e de boas-vindas trazem o botão "Entrar no catálogo", que leva a essa página, e prometem um código para entrar: antes dela, o cliente clicaria num link que dá "página não encontrada".
+
 1. Crie uma conta em `resend.com` (plano Free: 3.000 e-mails por mês e 100 por dia). Confira nos termos se o plano grátis aceita uso comercial.
 2. **Domains** → **Add Domain** → `pacce.com.br`. Escolha a região mais perto do Brasil que aparecer na lista. Deixe desligados o rastreamento de aberturas e de cliques: os e-mails são avisos, e os links não devem passar por outro endereço.
 3. O Resend mostra os registros de DNS que pedir (em geral um MX e um TXT num subdomínio `send`, e um TXT `resend._domainkey`). Cadastre-os no DNS de `pacce.com.br` exatamente como aparecem. Eles não mexem no e-mail que a loja já usa. Se o domínio ainda não tiver um registro `_dmarc`, crie um TXT com nome `_dmarc` e valor `v=DMARC1; p=none;`.

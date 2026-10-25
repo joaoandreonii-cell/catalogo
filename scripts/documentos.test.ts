@@ -96,3 +96,15 @@ describe('docs/operacao.md, conferência final (2.9)', () => {
     expect(item).toContain('A mensagem ficou longa para ir direto no link. Ela já foi copiada: cole a mensagem na conversa do WhatsApp.');
   });
 });
+
+describe('docs/operacao.md, 11.2 (Resend)', () => {
+  it('manda ligar o Resend só depois que a página /entrar do site existir, porque os e-mails convidam o cliente para ela', () => {
+    const secao = ler('docs/operacao.md').split('### 11.2')[1] ?? '';
+    const antesDosPassos = secao.split('\n1. ')[0];
+    expect(antesDosPassos).toMatch(/só .*`\/entrar`/);
+    const aviso = ler('docs/guia-do-painel.md')
+      .split('\n')
+      .find((linha) => linha.startsWith('- **Antes de a área do cliente entrar no ar'));
+    expect(aviso).toContain('`/entrar`');
+  });
+});

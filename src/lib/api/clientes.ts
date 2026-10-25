@@ -81,7 +81,9 @@ export function manipularSalvarCliente(request: Request, deps: Dependencias): Pr
     const db = await banco(deps);
     const atual = await obterCliente(db, id);
     if (!atual) throw inexistente();
-    // A categoria de um pedido pendente só vem na aprovação.
+    // A categoria de um pedido pendente só vem na aprovação. A ficha de um pedido que virou cliente em outra tela ainda manda
+    // categoria nula: isso é "mudou em outra tela" (409), não uma categoria que a pessoa esqueceu de escolher.
+    if (atual.situacao !== 'pendente' && corpo.categoria === null) throw mudou();
     const categoria = atual.situacao === 'pendente' ? null : lerCategoria(corpo.categoria);
     const cliente = await alterarCliente(db, id, dados, categoria, deps.agora());
     if (!cliente) throw inexistente();

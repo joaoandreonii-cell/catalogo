@@ -143,4 +143,13 @@ describe('API da tela Clientes', () => {
     expect((await chamar('salvar', { dados: { ...CLIENTE_VALIDO, razaoSocial: 'x'.repeat(9000) }, categoria: 'lojista' })).status).toBe(413);
     expect(await chamar('excluir', [1])).toMatchObject({ status: 400, corpo: { mensagem: 'Pedido inválido.' } });
   });
+
+  it('a ficha de um pedido que virou cliente em outra aba manda categoria nula: 409 com a frase da outra tela, e nada muda', async () => {
+    const { chamar, pendente, banco } = await ambiente();
+    const { id } = await pendente();
+    await chamar('aprovar', { id, categoria: 'atacado' });
+    const r = await chamar('salvar', { id, dados: outroCliente({ contato: 'Ana Lima' }), categoria: null });
+    expect(r).toMatchObject({ status: 409, corpo: { erro: 'situacao-mudou', mensagem: 'Este cliente mudou em outra tela. Atualize a lista.' } });
+    expect(banco.ler<{ contato: string; categoria: string }>('SELECT contato, categoria FROM clientes WHERE id = ?', id)).toEqual([{ contato: 'João Lima', categoria: 'atacado' }]);
+  });
 });
