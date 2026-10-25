@@ -2,9 +2,15 @@ import { randomBytes } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
+import { lerDadosDoCliente } from '../../src/lib/clientes/dados';
 import type { Ambiente, Dependencias } from '../../src/lib/api/ambiente';
+import { prepararBanco } from '../../src/lib/api/banco';
+import { inserirCliente } from '../../src/lib/api/clientes-no-banco';
+import { URL_DO_RESEND } from '../../src/lib/api/email';
 import { tratarApi } from '../../src/lib/api/roteador';
 import { gerarHashSenha, ITERACOES_MINIMAS } from '../../src/lib/api/senha';
+import { criarD1Falso } from '../../src/lib/api/teste-d1';
+import { criarResendFalso, type ResendFalso } from '../../src/lib/api/teste-email';
 import { criarKvFalso } from '../../src/lib/api/teste-kv';
 import { criarGithubFalso, type ArquivosIniciais, type GithubFalso } from '../../src/lib/api/teste-github';
 import { servirEstatico } from '../servidor/estatico';
@@ -19,18 +25,27 @@ export type OpcoesDoServidor = {
   arquivos: ArquivosIniciais;
   /** Quanto o "build" demora para colocar uma publicação no ar em `/versao.json`. */
   atrasoDoBuildMs?: number;
-  /** Liga `/__teste/*` (ver o que há no repositório de mentira, baixar um arquivo dele e simular um commit de outra pessoa). */
+  /**
+   * Liga `/__teste/*`: ver o que há no repositório de mentira, baixar um arquivo dele, simular um commit de outra pessoa, ler
+   * a caixa de saída dos e-mails e criar um pedido de cadastro pendente (como se tivesse vindo do site).
+   */
   rotasDeTeste?: boolean;
 };
 
-export type ServidorDoPainel = { url: string; github: GithubFalso; fechar: () => Promise<void> };
+export type ServidorDoPainel = { url: string; github: GithubFalso; resend: ResendFalso; fechar: () => Promise<void> };
 
 const TOKEN = 'token-falso-do-servidor-local';
+const CHAVE_DO_RESEND = 'chave-falsa-do-servidor-local';
 
-/** A API de verdade (`src/lib/api`) atrás de um servidor Node, com o GitHub e o KV de mentira. Serve `out/` e simula o build em `/versao.json`. */
+/**
+ * A API de verdade (`src/lib/api`) atrás de um servidor Node, com o GitHub, o KV, o D1 e o Resend de mentira (os e-mails
+ * ficam numa caixa de saída em memória). Serve `out/` e simula o build em `/versao.json`.
+ */
 export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise<ServidorDoPainel> {
   const { atrasoDoBuildMs = 0, rotasDeTeste = false } = opcoes;
   const github = criarGithubFalso({ arquivos: opcoes.arquivos, token: TOKEN });
+  const resend = criarResendFalso(CHAVE_DO_RESEND);
+  const banco = criarD1Falso();
   const env: Ambiente = {
     ADMIN_SENHA_HASH: await gerarHashSenha(opcoes.senha, ITERACOES_MINIMAS),
     SESSAO_SEGREDO: randomBytes(32).toString('base64'),
@@ -39,12 +54,14 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     GITHUB_BRANCH: 'main',
     GITHUB_API_URL: 'https://github.invalid',
     LIMITES: criarKvFalso(),
+    DB: banco,
+    RESEND_API_KEY: CHAVE_DO_RESEND,
   };
   const config = JSON.parse(String(opcoes.arquivos['content/config.json'])) as { loja: Dependencias['loja'] };
   const deps: Dependencias = {
     env,
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
-    fetch: (url, init) => github.fetch(url, init),
+    fetch: (url, init) => (url === URL_DO_RESEND ? resend.fetch(url, init) : github.fetch(url, init)),
     agora: () => Date.now(),
     esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
   };
@@ -115,6 +132,15 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
         acompanharBuild();
         return await json(res, { sha });
       }
+      if (rotasDeTeste && pathname === '/__teste/emails') return await json(res, resend.enviados());
+      if (rotasDeTeste && pathname === '/__teste/cliente-pendente' && req.method === 'POST') {
+        // Um pedido de cadastro como o do site (fase 8b2), com o e-mail já confirmado: vai direto para o banco.
+        const dados = lerDadosDoCliente(await new Response(Readable.toWeb(req) as ReadableStream<Uint8Array>).json());
+        if (!dados) return await json(res, { erro: 'dados inválidos' }, 400);
+        await prepararBanco(banco);
+        const cliente = await inserirCliente(banco, { dados, situacao: 'pendente', categoria: null, emailConfirmado: true, agora: Date.now() });
+        return await json(res, { id: cliente.id });
+      }
       servirEstatico(opcoes.raiz, req, res);
     } catch (e) {
       console.error('Falha no servidor local:', e instanceof Error ? e.message : e);
@@ -127,6 +153,7 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
   return {
     url: `http://127.0.0.1:${port}`,
     github,
+    resend,
     fechar: () =>
       new Promise((resolver) => {
         servidor.closeAllConnections();

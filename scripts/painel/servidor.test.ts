@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CLIENTE_VALIDO } from '../../src/lib/clientes/teste-clientes';
 import { conteudoExemplo } from '../../src/lib/conteudo/exemplo';
 import { arquivosDeConteudo } from '../../src/lib/api/teste-github';
 import type { EstadoApi } from '../../src/lib/api/tipos';
@@ -142,5 +143,24 @@ describe('servidor local do painel', () => {
     const r = await fetch(`${url}/__teste/commit-externo`, { method: 'POST', body: JSON.stringify({ alteracoes: { 'content/config.json': '{"externo":1}' }, mensagem: 'De fora' }) });
     expect((await r.json()).sha).toBe(github.cabeca());
     expect(github.texto('content/config.json')).toBe('{"externo":1}');
+  });
+
+  it('a tela Clientes funciona sem conta nenhuma: o banco e a caixa de saída dos e-mails são de mentira', async () => {
+    const { url, chamar, entrar } = await subir({ rotasDeTeste: true });
+    const cookie = await entrar();
+    const pendente = await fetch(`${url}/__teste/cliente-pendente`, { method: 'POST', body: JSON.stringify(CLIENTE_VALIDO) });
+    const { id } = (await pendente.json()) as { id: number };
+    const aprovado = await chamar('/api/clientes/aprovar', { method: 'POST', cookie, body: JSON.stringify({ id, categoria: 'lojista' }) });
+    expect((await aprovado.json()).email).toBe('enviado');
+    const caixa = (await (await fetch(`${url}/__teste/emails`)).json()) as { to: string[]; reply_to: string; text: string }[];
+    expect(caixa.map((e) => [e.to, e.reply_to])).toEqual([[['compras@boavista.com.br'], 'pacce@pacce.com.br']]);
+    expect(caixa[0].text).toContain(`${url}/entrar`);
+    expect((await fetch(`${url}/__teste/cliente-pendente`, { method: 'POST', body: '{}' })).status).toBe(400);
+  });
+
+  it('a caixa de saída e o pedido pendente de teste ficam desligados por padrão', async () => {
+    const { url } = await subir();
+    expect((await fetch(`${url}/__teste/emails`)).status).toBe(404);
+    expect((await fetch(`${url}/__teste/cliente-pendente`, { method: 'POST', body: JSON.stringify(CLIENTE_VALIDO) })).status).toBe(404);
   });
 });

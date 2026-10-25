@@ -1,7 +1,10 @@
 import { conteudoExemplo } from '../conteudo/exemplo';
 import type { Ambiente, Dependencias, LojaDaApi } from './ambiente';
+import { URL_DO_RESEND } from './email';
 import { ITERACOES_MINIMAS, gerarHashSenha } from './senha';
 import { cookieDeSessao } from './sessao';
+import { criarD1Falso, type D1Falso } from './teste-d1';
+import { criarResendFalso, type ResendFalso } from './teste-email';
 import { arquivosDeConteudo, criarGithubFalso, type ArquivosIniciais, type GithubFalso } from './teste-github';
 import { criarKvFalso, type KvFalso } from './teste-kv';
 
@@ -13,6 +16,7 @@ export const TOKEN_DE_TESTE = 'token-falso-so-para-testes';
 export const REPO_DE_TESTE = 'loja/catalogo';
 export const INSTANTE_INICIAL = Date.UTC(2026, 9, 2, 15, 0, 0);
 export const LOJA_DE_TESTE: LojaDaApi = { nome: 'Loja de Teste', email: 'loja@loja.test', whatsapp: '554935552636' };
+export const CHAVE_DO_RESEND_DE_TESTE = 'chave-do-resend-so-para-testes';
 
 export type AmbienteDeTeste = {
   deps: Dependencias;
@@ -93,13 +97,20 @@ export function arquivosDoRepositorioDeTeste(): ArquivosIniciais {
   return { ...arquivosDeConteudo(conteudoExemplo()), 'src/app/page.tsx': 'codigo' };
 }
 
-/** Ambiente de teste ligado a um GitHub falso, que faz o papel da rede. */
+/**
+ * Ambiente de teste ligado a um GitHub e a um Resend falsos, que fazem o papel da rede, e a um D1 em memória (o banco dos
+ * clientes). `extras` com `DB: undefined` ou `RESEND_API_KEY: undefined` simula o que ainda não foi configurado.
+ */
 export async function criarAmbienteComGithub(
   arquivos: ArquivosIniciais = arquivosDoRepositorioDeTeste(),
   extras: Partial<Ambiente> = {},
-): Promise<AmbienteDeTeste & { github: GithubFalso }> {
+): Promise<AmbienteDeTeste & { github: GithubFalso; banco: D1Falso; resend: ResendFalso }> {
   let github!: GithubFalso;
-  const ambiente = await criarAmbienteDeTeste(extras, (url, init) => github.fetch(url, init));
+  const banco = criarD1Falso();
+  const resend = criarResendFalso(CHAVE_DO_RESEND_DE_TESTE);
+  const ambiente = await criarAmbienteDeTeste({ DB: banco, RESEND_API_KEY: CHAVE_DO_RESEND_DE_TESTE, ...extras }, (url, init) =>
+    url === URL_DO_RESEND ? resend.fetch(url, init) : github.fetch(url, init),
+  );
   github = criarGithubFalso({ arquivos, agora: ambiente.deps.agora });
-  return { ...ambiente, github };
+  return { ...ambiente, github, banco, resend };
 }

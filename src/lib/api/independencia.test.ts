@@ -29,14 +29,13 @@ function grafoDe(entrada: string, visitados = new Set<string>()): Set<string> {
 }
 
 const raiz = process.cwd();
-const funcoes = fs
-  .readdirSync(path.join(raiz, 'functions', 'api'))
+const funcoes = (fs.readdirSync(path.join(raiz, 'functions', 'api'), { recursive: true }) as string[])
   .filter((f) => f.endsWith('.ts'))
   .map((f) => path.join(raiz, 'functions', 'api', f));
 
 describe('a API roda nos Workers, sem Node', () => {
-  it('há 7 Pages Functions para conferir', () => {
-    expect(funcoes).toHaveLength(7);
+  it('há 13 Pages Functions para conferir (7 do painel e 6 da tela Clientes)', () => {
+    expect(funcoes).toHaveLength(13);
   });
 
   it.each(funcoes.map((f) => [path.basename(f), f]))('%s: nada do que ela carrega usa Node nem pacotes de fora', (_nome, entrada) => {

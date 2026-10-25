@@ -5,7 +5,7 @@ import { ROTAS, tratarApi } from './roteador';
 import { criarAmbienteComGithub, pedido } from './teste-api';
 
 describe('roteador da API', () => {
-  it('tem as 7 rotas do spec §10, com o método de cada uma', () => {
+  it('tem as 7 rotas do spec §10 e as 6 da tela Clientes, com o método de cada uma', () => {
     expect(Object.fromEntries(Object.entries(ROTAS).map(([nome, rota]) => [nome, rota.metodo]))).toEqual({
       login: 'POST',
       logout: 'POST',
@@ -14,7 +14,23 @@ describe('roteador da API', () => {
       publicar: 'POST',
       historico: 'GET',
       restaurar: 'POST',
+      'clientes/lista': 'GET',
+      'clientes/salvar': 'POST',
+      'clientes/aprovar': 'POST',
+      'clientes/recusar': 'POST',
+      'clientes/bloquear': 'POST',
+      'clientes/excluir': 'POST',
     });
+  });
+
+  it('despacha as rotas com pasta (clientes/…), e uma pasta sem rota dá 404', async () => {
+    const amb = await criarAmbienteComGithub();
+    const cookie = await amb.cookieAberto();
+    const r = await tratarApi(pedido('/api/clientes/lista/', { metodo: 'GET', cookie }), amb.deps);
+    expect([r.status, (await r.json()).clientes]).toEqual([200, []]);
+    for (const caminho of ['/api/clientes', '/api/clientes/nada', '/api/estado/lista', '/api/clientes/lista/x']) {
+      expect([caminho, (await tratarApi(pedido(caminho, { metodo: 'GET', cookie }), amb.deps)).status]).toEqual([caminho, 404]);
+    }
   });
 
   it('despacha pelo caminho e pelo método (com ou sem barra no fim)', async () => {
@@ -57,7 +73,7 @@ describe('roteador da API', () => {
 
 describe('adaptadores de functions/api', () => {
   const dir = path.join(process.cwd(), 'functions', 'api');
-  const arquivos = fs.readdirSync(dir).filter((f) => f.endsWith('.ts'));
+  const arquivos = (fs.readdirSync(dir, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.ts'));
 
   it('há um arquivo por rota, e só um', () => {
     expect(arquivos.map((a) => a.replace(/\.ts$/, '')).sort()).toEqual(Object.keys(ROTAS).sort());
