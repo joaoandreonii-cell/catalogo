@@ -37,6 +37,20 @@ test('um pedido de cadastro aparece no menu e na tela; aprovar como Lojista mand
   await request.post('/__teste/cliente-pendente', { data: PEDIDO });
   await entrarNoPainel(page, '/admin/clientes');
   await expect(clientesNoMenu(page)).toContainText('(1 aguardando aprovação)');
+
+  // No celular mais estreito, o número de pedidos fica no canto da aba, sem passar por cima do rótulo "Clientes" nem sair da aba.
+  const tamanho = page.viewportSize()!;
+  await page.setViewportSize({ width: 304, height: 700 });
+  const medidas = await clientesNoMenu(page).evaluate((link) => {
+    const selo = link.querySelector('[aria-hidden="true"]')!.getBoundingClientRect();
+    const rotulo = [...link.querySelectorAll('span')].find((s) => getComputedStyle(s).display !== 'none' && !s.hasAttribute('aria-hidden') && !s.classList.contains('sr-only'))!.getBoundingClientRect();
+    const aba = link.getBoundingClientRect();
+    return { folgaVertical: Math.floor(rotulo.top - selo.bottom), foraDaAba: selo.left < aba.left || selo.right > aba.right || selo.top < aba.top };
+  });
+  expect(medidas).toEqual({ folgaVertical: expect.any(Number), foraDaAba: false });
+  expect(medidas.folgaVertical).toBeGreaterThanOrEqual(0);
+  await page.setViewportSize(tamanho);
+
   const cartao = page.getByRole('article', { name: 'Pet Shop Ponta a Ponta Ltda' });
   await expect(cartao.getByText('Rua Fortunato Melotto, 297 - Centro - Capinzal/SC - CEP 89665-000')).toBeVisible();
   await semViolacoes(page);
