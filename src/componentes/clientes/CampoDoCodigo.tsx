@@ -22,7 +22,6 @@ export function CampoDoCodigo({ valor, aoMudar, erro, id = 'codigo' }: Props) {
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]{6}"
-        maxLength={7}
         aria-invalid={erro ? true : undefined}
         aria-describedby={erro ? `${id}-erro` : undefined}
         className={`${CAMPO} max-w-[14rem] text-center font-mono text-2xl tracking-[0.5em]`}

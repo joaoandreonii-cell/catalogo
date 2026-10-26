@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAVE_DO_TURNSTILE_DE_TESTE, TOKEN_DO_TURNSTILE_DE_TESTE } from '@/lib/clientes/turnstile';
 import { VerificacaoContraRobos } from './VerificacaoContraRobos';
@@ -16,6 +16,15 @@ describe('VerificacaoContraRobos', () => {
     expect(aoMudar).toHaveBeenCalledWith(TOKEN_DO_TURNSTILE_DE_TESTE);
     expect(container).toBeEmptyDOMElement();
     expect(document.head.querySelector('script')).toBeNull();
+  });
+
+  // Este fica antes do que carrega o script com sucesso: o módulo guarda a promessa do script que já carregou.
+  it('se o script não carrega (bloqueador de anúncios, rede), a tela diz o que fazer em vez de esperar para sempre', async () => {
+    const aoMudar = vi.fn();
+    render(<VerificacaoContraRobos chave="0x4AAAA" aoMudar={aoMudar} />);
+    document.head.querySelector('script')!.onerror?.(new Event('error'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar a verificação contra robôs. Desligue o bloqueador de anúncios para este site, recarregue a página ou fale com a loja pelo WhatsApp.');
+    expect(aoMudar).toHaveBeenCalledWith(null);
   });
 
   it('com a chave de verdade, carrega o script do Turnstile e desenha o widget, que entrega o token, em português', async () => {

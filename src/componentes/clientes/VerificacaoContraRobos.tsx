@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CHAVE_DO_TURNSTILE_DE_TESTE, TOKEN_DO_TURNSTILE_DE_TESTE } from '@/lib/clientes/turnstile';
 
 type Turnstile = {
@@ -46,6 +46,7 @@ type Props = {
  */
 export function VerificacaoContraRobos({ chave, aoMudar }: Props) {
   const alvo = useRef<HTMLDivElement>(null);
+  const [semScript, setSemScript] = useState(false);
   const aoMudarAtual = useRef(aoMudar);
   aoMudarAtual.current = aoMudar;
 
@@ -67,7 +68,11 @@ export function VerificacaoContraRobos({ chave, aoMudar }: Props) {
           'error-callback': () => aoMudarAtual.current(null),
         });
       },
-      () => aoMudarAtual.current(null),
+      () => {
+        if (!ativo) return;
+        setSemScript(true);
+        aoMudarAtual.current(null);
+      },
     );
     return () => {
       ativo = false;
@@ -76,5 +81,14 @@ export function VerificacaoContraRobos({ chave, aoMudar }: Props) {
   }, [chave]);
 
   if (chave === CHAVE_DO_TURNSTILE_DE_TESTE) return null;
-  return <div ref={alvo} className="min-h-[65px]" />;
+  return (
+    <>
+      <div ref={alvo} className="min-h-[65px]" />
+      {semScript && (
+        <p role="alert" className="text-sm text-erro">
+          Não foi possível carregar a verificação contra robôs. Desligue o bloqueador de anúncios para este site, recarregue a página ou fale com a loja pelo WhatsApp.
+        </p>
+      )}
+    </>
+  );
 }
