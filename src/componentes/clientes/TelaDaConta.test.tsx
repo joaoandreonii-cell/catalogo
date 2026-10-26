@@ -22,10 +22,10 @@ beforeEach(() => {
 });
 
 /** Um cliente que entrou pelo site: a API da tela usa o sinal de verdade do navegador. */
-async function entrou() {
+async function entrou(semRedeParaSair = false) {
   const site = await criarSiteDeTeste();
   const cliente = await site.cadastrar();
-  const api = criarApiDoSite(site.buscar);
+  const api = criarApiDoSite((entrada, init) => (semRedeParaSair && entrada.endsWith('/sair') ? Promise.reject(new Error('rede')) : site.buscar(entrada, init)));
   await api.pedirCodigo({ email: EMAIL, finalidade: 'entrar', turnstile: TOKEN_DO_TURNSTILE_DE_TESTE });
   await act(async () => void (await api.entrar(EMAIL, (await site.ultimoCodigo(EMAIL))!)));
   render(<TelaDaConta api={api} />);
@@ -93,5 +93,13 @@ describe('TelaDaConta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(empurrar).toHaveBeenCalledWith('/'));
     expect([site.banco.ler('SELECT * FROM sessoes'), armazemDoSinal.obter()]).toEqual([[], null]);
+  });
+
+  it('sem rede, "Sair" avisa e mantém a conta aberta: a sessão ainda vale', async () => {
+    const { site } = await entrou(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível sair agora. Confira a conexão e tente de novo.');
+    expect(empurrar).not.toHaveBeenCalled();
+    expect([site.banco.ler('SELECT * FROM sessoes').length, armazemDoSinal.obter()]).toEqual([1, { nome: 'Boa Vista Agro' }]);
   });
 });

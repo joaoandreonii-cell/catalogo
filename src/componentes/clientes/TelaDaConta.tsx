@@ -106,8 +106,9 @@ export function TelaDaConta({ api: apiDada }: { api?: ApiDoSite }) {
   async function sair() {
     try {
       await api.sair();
-    } catch {
-      armazemDoSinal.apagar();
+    } catch (falha) {
+      // Sem rede, a sessão continua valendo: avisa em vez de fingir que saiu. Um 401 é uma sessão que já tinha acabado.
+      if (!(falha instanceof ErroDaApi && falha.status === 401)) return setAviso({ texto: 'Não foi possível sair agora. Confira a conexão e tente de novo.', erro: true });
     }
     router.push('/');
   }

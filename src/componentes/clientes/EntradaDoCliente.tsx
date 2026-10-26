@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { criarApiDoSite, type ApiDoSite } from '@/lib/clientes/api-do-site';
 import { armazemDoSinal } from '@/lib/clientes/sinal';
+import { ErroDaApi } from '@/lib/painel/api';
 
 function Pessoa() {
   return (
@@ -29,6 +30,7 @@ export function EntradaDoCliente({ api, variante = 'barra' }: { api?: ApiDoSite;
   const caminho = usePathname();
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
+  const [semSair, setSemSair] = useState(false);
 
   useEffect(() => {
     if (menu.current) menu.current.open = false;
@@ -55,11 +57,13 @@ export function EntradaDoCliente({ api, variante = 'barra' }: { api?: ApiDoSite;
   }
 
   async function sair() {
+    setSemSair(false);
     try {
       await (api ?? criarApiDoSite()).sair();
-    } catch {
-      // Sem rede, o sinal some do mesmo jeito: o cookie da sessão vence sozinho, e a próxima chamada à API diz que é preciso entrar.
-      armazemDoSinal.apagar();
+    } catch (falha) {
+      // Sem rede, a sessão (cookie HttpOnly) continua valendo: o nome fica e a tela avisa, para ninguém achar que saiu. Um 401 é
+      // uma sessão que já tinha acabado, e aí sair é só voltar ao início.
+      if (!(falha instanceof ErroDaApi && falha.status === 401)) return setSemSair(true);
     }
     router.push('/');
   }
@@ -73,6 +77,11 @@ export function EntradaDoCliente({ api, variante = 'barra' }: { api?: ApiDoSite;
       <button type="button" onClick={() => void sair()} className={ITEM}>
         Sair
       </button>
+      {semSair && (
+        <p role="alert" className="px-4 py-2 text-xs text-papel">
+          Não foi possível sair agora. Confira a conexão e tente de novo.
+        </p>
+      )}
     </>
   );
   if (variante === 'menu') return opcoes;

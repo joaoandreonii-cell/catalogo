@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiDoSite } from '@/lib/clientes/api-do-site';
 import { armazemDoSinal } from '@/lib/clientes/sinal';
+import { ErroDaApi } from '@/lib/painel/api';
 import { EntradaDoCliente } from './EntradaDoCliente';
 
 const empurrar = vi.fn();
@@ -43,12 +44,24 @@ describe('EntradaDoCliente', () => {
     expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
   });
 
-  it('sem rede, "Sair" apaga o sinal do mesmo jeito', async () => {
+  it('sem rede, "Sair" avisa e mantém o nome: a sessão ainda vale, e a pessoa não acha que saiu', async () => {
     act(() => armazemDoSinal.gravar('Boa Vista Agro'));
     render(<EntradaDoCliente api={{ sair: () => Promise.reject(new Error('rede')) } as unknown as ApiDoSite} />);
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument());
-    expect(armazemDoSinal.obter()).toBeNull();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível sair agora. Confira a conexão e tente de novo.');
+    expect(armazemDoSinal.obter()).not.toBeNull();
+    expect(empurrar).not.toHaveBeenCalled();
+  });
+
+  it('"Sair" com a sessão já encerrada (401) volta ao início', async () => {
+    act(() => armazemDoSinal.gravar('Boa Vista Agro'));
+    const sair = vi.fn(async () => {
+      act(() => armazemDoSinal.apagar());
+      throw new ErroDaApi(401, 'nao-autenticado', 'Entre com o seu e-mail para continuar.');
+    });
+    render(<EntradaDoCliente api={{ sair } as unknown as ApiDoSite} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(empurrar).toHaveBeenCalledWith('/'));
   });
 
   it('no menu do celular, as mesmas opções viram itens: "Entrar", ou o nome com "Minha conta" e "Sair"', () => {
