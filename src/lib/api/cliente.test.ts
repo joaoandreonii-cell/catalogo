@@ -20,7 +20,7 @@ describe('pedir o código para entrar', () => {
     expect(amb.banco.ler<{ hmac: string }>('SELECT hmac FROM codigos')[0].hmac).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('pendente, bloqueado ou desconhecido: a mesma resposta, e nenhum e-mail nem código (não revela quem é cliente)', async () => {
+  it('pendente, bloqueado ou desconhecido: a mesma resposta e nenhum e-mail (não revela quem é cliente)', async () => {
     const amb = await criarAmbienteDoCliente();
     await amb.cadastrar('pendente');
     const bloqueado = await amb.cadastrar('ativo', outroCliente());
@@ -30,7 +30,37 @@ describe('pedir o código para entrar', () => {
       expect([email, r.status, r.corpo]).toEqual([email, 204, null]);
     }
     await amb.terminarAdiadas();
-    expect([amb.resend.enviados(), amb.banco.ler('SELECT * FROM codigos')]).toEqual([[], []]);
+    expect(amb.resend.enviados()).toEqual([]);
+  });
+
+  it('digitar um código errado dá a mesma resposta para o cliente ativo e para quem não é cliente (nada de oráculo)', async () => {
+    const amb = await criarAmbienteDoCliente();
+    await amb.cadastrar();
+    await amb.cadastrar('pendente', outroCliente());
+    const respostas = [];
+    for (const email of [EMAIL, 'joao@petexemplo.com.br', 'ninguem@nada.com.br']) {
+      await amb.pedirCodigo(email);
+      const r = await amb.chamar('entrar', { email, codigo: '000000' });
+      respostas.push([r.status, r.corpo]);
+    }
+    expect(respostas[0][0]).toBe(400);
+    expect(respostas[1]).toEqual(respostas[0]);
+    expect(respostas[2]).toEqual(respostas[0]);
+  });
+
+  it('o pedido faz as mesmas consultas ao banco para o cliente ativo, o pendente e o desconhecido (o tempo não revela)', async () => {
+    const amb = await criarAmbienteDoCliente();
+    await amb.cadastrar();
+    await amb.cadastrar('pendente', outroCliente());
+    await amb.pedirCodigo('aquecer@nada.com.br');
+    const consultas = [];
+    for (const email of [EMAIL, 'joao@petexemplo.com.br', 'ninguem@nada.com.br']) {
+      const antes = amb.banco.consultas();
+      await amb.pedirCodigo(email);
+      consultas.push(amb.banco.consultas() - antes);
+    }
+    expect(consultas[1]).toBe(consultas[0]);
+    expect(consultas[2]).toBe(consultas[0]);
   });
 
   it('sem a verificação contra robôs, 403 e nada é contado nem enviado', async () => {

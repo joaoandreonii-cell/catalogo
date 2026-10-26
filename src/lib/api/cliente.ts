@@ -74,8 +74,8 @@ async function conferirPedidoDeCodigo(request: Request, deps: Dependencias, db: 
 
 /**
  * `POST /api/cliente/codigo`: `{ email, finalidade, turnstile }` → 204 (spec §7.2 e §7.3).
- * - **entrar:** só um cliente ativo recebe o código, e a resposta é a mesma para qualquer e-mail (não revela quem é cliente).
- *   O e-mail sai depois da resposta, para o tempo dela também não revelar.
+ * - **entrar:** só um cliente ativo recebe o código, e a resposta é a mesma para qualquer e-mail (não revela quem é cliente): o código
+ *   é guardado para todos, e o e-mail sai depois da resposta, para o tempo dela também não revelar.
  * - **cadastro:** o código vai para qualquer e-mail; se o envio falhar, a resposta diz (502), para a pessoa tentar de novo.
  */
 export function manipularPedirCodigo(request: Request, deps: Dependencias): Promise<Response> {
@@ -91,10 +91,10 @@ export function manipularPedirCodigo(request: Request, deps: Dependencias): Prom
     const guardar = async () => guardarCodigo(db, email, finalidade, await hmacDoCodigo(deps.env.CLIENTE_SEGREDO!, finalidade, email, codigo), deps.agora());
     if (finalidade === 'entrar') {
       const cliente = await obterClientePorEmail(db, email);
-      if (cliente?.situacao === 'ativo') {
-        await guardar();
-        deps.adiar(enviarEmail(deps, emailDoCodigoDeAcesso(cliente.dados, codigo, contextoDoSite(request, deps))));
-      }
+      // O código é guardado para qualquer e-mail (quem não é cliente ativo tem um que ninguém recebe): digitar um código errado
+      // e o tempo do pedido são iguais para todos, e nada revela quem é cliente.
+      await guardar();
+      if (cliente?.situacao === 'ativo') deps.adiar(enviarEmail(deps, emailDoCodigoDeAcesso(cliente.dados, codigo, contextoDoSite(request, deps))));
       return respostaVazia(204);
     }
     await guardar();
