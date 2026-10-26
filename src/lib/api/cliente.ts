@@ -60,16 +60,18 @@ async function conferirPedidoDeCodigo(request: Request, deps: Dependencias, db: 
   }
   const agora = deps.agora();
   await faxinar(db, agora);
-  if ((await contarTentativas(db, `codigo-email:${email}`, agora - HORA_MS)) >= CODIGOS_POR_EMAIL_POR_HORA) {
+  // Anota o pedido ANTES de contar: pedidos ao mesmo tempo se enxergam, e só os 5 (ou 20) primeiros passam. Um pedido recusado
+  // também fica anotado, o que só estende um pouco o bloqueio de quem insiste.
+  await registrarTentativas(db, [`codigo-email:${email}`, `codigo-ip:${ip}`, ...(finalidade === 'cadastro' ? [`cadastro-ip:${ip}`] : [])], agora);
+  if ((await contarTentativas(db, `codigo-email:${email}`, agora - HORA_MS)) > CODIGOS_POR_EMAIL_POR_HORA) {
     throw muitos('Muitos códigos pedidos para este e-mail. Espere uma hora e peça de novo.');
   }
-  if ((await contarTentativas(db, `codigo-ip:${ip}`, agora - HORA_MS)) >= CODIGOS_POR_IP_POR_HORA) {
+  if ((await contarTentativas(db, `codigo-ip:${ip}`, agora - HORA_MS)) > CODIGOS_POR_IP_POR_HORA) {
     throw muitos('Muitos códigos pedidos desta conexão. Espere uma hora e peça de novo.');
   }
-  if (finalidade === 'cadastro' && (await contarTentativas(db, `cadastro-ip:${ip}`, agora - DIA_MS)) >= CADASTROS_POR_IP_POR_DIA) {
+  if (finalidade === 'cadastro' && (await contarTentativas(db, `cadastro-ip:${ip}`, agora - DIA_MS)) > CADASTROS_POR_IP_POR_DIA) {
     throw muitos('Muitos pedidos de cadastro desta conexão hoje. Tente amanhã ou fale com a loja pelo WhatsApp.');
   }
-  await registrarTentativas(db, [`codigo-email:${email}`, `codigo-ip:${ip}`, ...(finalidade === 'cadastro' ? [`cadastro-ip:${ip}`] : [])], agora);
 }
 
 /**

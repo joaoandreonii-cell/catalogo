@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLIENTE_VALIDO, outroCliente } from '../clientes/teste-clientes';
 import { DURACAO_DA_SESSAO_MS, VALIDADE_DO_CODIGO_MS } from './acesso-no-banco';
 import { mudarSituacao } from './clientes-no-banco';
+import { criarD1Falso } from './teste-d1';
 import { criarAmbienteDoCliente } from './teste-cliente';
 
 const EMAIL = 'compras@boavista.com.br';
@@ -185,6 +186,22 @@ describe('entrar com o código', () => {
     const r = await amb.chamar('entrar', { email: EMAIL, codigo });
     expect([r.status, r.corpo.erro]).toEqual([400, 'codigo-invalido']);
     expect(amb.banco.ler('SELECT * FROM sessoes')).toEqual([]);
+  });
+});
+
+describe('os limites com pedidos ao mesmo tempo (o D1 de verdade leva alguns milissegundos por consulta)', () => {
+  it('12 pedidos de código ao mesmo tempo para um e-mail: no máximo 5 passam', async () => {
+    const amb = await criarAmbienteDoCliente({ DB: criarD1Falso({ latencia: true }) });
+    await amb.cadastrar();
+    const respostas = await Promise.all(Array.from({ length: 12 }, () => amb.pedirCodigo(EMAIL)));
+    expect(respostas.filter((r) => r.status === 204).length).toBeLessThanOrEqual(5);
+    expect(respostas.filter((r) => r.status !== 204).every((r) => r.status === 429)).toBe(true);
+  });
+
+  it('25 pedidos ao mesmo tempo de uma conexão, para e-mails diferentes: no máximo 20 passam', async () => {
+    const amb = await criarAmbienteDoCliente({ DB: criarD1Falso({ latencia: true }) });
+    const respostas = await Promise.all(Array.from({ length: 25 }, (_, i) => amb.pedirCodigo(`pessoa${i}@x.com.br`, 'entrar', { ip: '1.2.3.4' })));
+    expect(respostas.filter((r) => r.status === 204).length).toBeLessThanOrEqual(20);
   });
 });
 
