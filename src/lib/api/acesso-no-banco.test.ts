@@ -79,6 +79,22 @@ describe('sessões do cliente', () => {
   });
 });
 
+describe('a sessão só nasce para um cliente ativo', () => {
+  it('se a loja bloqueou o cliente no meio da entrada, a sessão não é gravada (e não volta a valer no desbloqueio)', async () => {
+    const { db, cliente } = await comCliente();
+    await mudarSituacao(db, cliente.id, 'ativo', 'bloqueado', null, AGORA);
+    expect(await guardarSessao(db, 'hash-1', cliente.id, AGORA)).toBe(false);
+    expect(db.ler('SELECT * FROM sessoes')).toEqual([]);
+    await mudarSituacao(db, cliente.id, 'bloqueado', 'ativo', 'lojista', AGORA + 1);
+    expect(await clienteDaSessao(db, 'hash-1', AGORA + 2)).toBeNull();
+  });
+
+  it('para um cliente ativo, grava e diz que gravou', async () => {
+    const { db, cliente } = await comCliente();
+    expect(await guardarSessao(db, 'hash-1', cliente.id, AGORA)).toBe(true);
+  });
+});
+
 describe('códigos por e-mail', () => {
   it('o certo vale uma vez só; um código novo invalida o anterior', async () => {
     const { db } = await comCliente();

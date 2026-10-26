@@ -188,6 +188,27 @@ describe('entrar com o código', () => {
   });
 });
 
+describe('entrar de novo no mesmo navegador', () => {
+  it('a sessão antiga daquele cookie é apagada: não sobram sessões órfãs', async () => {
+    const amb = await criarAmbienteDoCliente();
+    await amb.cadastrar();
+    await amb.entrarComo(EMAIL);
+    const primeiro = amb.cookie();
+    await amb.entrarComo(EMAIL);
+    expect(amb.cookie()).not.toBe(primeiro);
+    expect(amb.banco.ler('SELECT * FROM sessoes')).toHaveLength(1);
+  });
+
+  it('a sessão de OUTRO navegador não é tocada', async () => {
+    const amb = await criarAmbienteDoCliente();
+    await amb.cadastrar();
+    await amb.entrarComo(EMAIL);
+    amb.trocarCookie('');
+    await amb.entrarComo(EMAIL);
+    expect(amb.banco.ler('SELECT * FROM sessoes')).toHaveLength(2);
+  });
+});
+
 describe('sair', () => {
   it('apaga a sessão no banco e o cookie; sem sessão, só apaga o cookie', async () => {
     const amb = await criarAmbienteDoCliente();

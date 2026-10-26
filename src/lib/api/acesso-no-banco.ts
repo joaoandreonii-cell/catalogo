@@ -20,9 +20,16 @@ export function iguaisEmTempoConstante(a: string, b: string): boolean {
   return diferenca === 0;
 }
 
-/** Guarda a sessão nova pelo hash do token: o token em si só existe no cookie do cliente. */
-export async function guardarSessao(db: BancoD1, hash: string, clienteId: number, agora: number): Promise<void> {
-  await db.prepare('INSERT INTO sessoes (hash, cliente_id, criada_em, expira_em) VALUES (?, ?, ?, ?)').bind(hash, clienteId, agora, agora + DURACAO_DA_SESSAO_MS).run();
+/**
+ * Guarda a sessão nova pelo hash do token: o token em si só existe no cookie do cliente. Só nasce para um cliente ativo, na mesma
+ * gravação: se a loja bloqueou nesse meio-tempo, nada é gravado (e a sessão não voltaria a valer no desbloqueio). Diz se gravou.
+ */
+export async function guardarSessao(db: BancoD1, hash: string, clienteId: number, agora: number): Promise<boolean> {
+  const r = await db
+    .prepare("INSERT INTO sessoes (hash, cliente_id, criada_em, expira_em) SELECT ?, id, ?, ? FROM clientes WHERE id = ? AND situacao = 'ativo'")
+    .bind(hash, agora, agora + DURACAO_DA_SESSAO_MS, clienteId)
+    .run();
+  return r.meta.changes > 0;
 }
 
 /**

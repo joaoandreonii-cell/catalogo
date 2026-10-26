@@ -122,11 +122,15 @@ export function manipularEntrar(request: Request, deps: Dependencias): Promise<R
     const db = await bancoDoCliente(deps, ['CLIENTE_SEGREDO']);
     const email = lerEmailDoPedido(corpo.email);
     await exigirCodigo(deps, db, email, 'entrar', corpo.codigo);
-    // O código só nasce para quem está ativo, mas a loja pode ter bloqueado o cliente nos 30 minutos de validade.
+    // Só quem está ativo entra, mas a loja pode ter bloqueado o cliente nos 30 minutos de validade (ou um instante antes da gravação).
     const cliente = await obterClientePorEmail(db, email);
-    if (cliente?.situacao !== 'ativo') throw new ErroApi(400, 'codigo-invalido', 'Este código não vale mais. Peça um código novo.');
+    const naoVale = () => new ErroApi(400, 'codigo-invalido', 'Este código não vale mais. Peça um código novo.');
+    if (cliente?.situacao !== 'ativo') throw naoVale();
     const token = novoTokenDeSessao();
-    await guardarSessao(db, await hashDoToken(token), cliente.id, deps.agora());
+    if (!(await guardarSessao(db, await hashDoToken(token), cliente.id, deps.agora()))) throw naoVale();
+    // Entrar de novo no mesmo navegador troca a sessão: a antiga daquele cookie não fica órfã por 6 meses.
+    const antigo = tokenDoCookie(request.headers.get('cookie'));
+    if (antigo) await apagarSessao(db, await hashDoToken(antigo));
     await confirmarEmail(db, cliente.id, deps.agora());
     const resposta: RespostaEntrar = { nome: nomeDeExibicao(cliente.dados) };
     return respostaJson(resposta, 200, { 'set-cookie': cookieDoCliente(token) });
