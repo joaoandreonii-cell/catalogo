@@ -139,3 +139,27 @@ describe('tentativas e faxina', () => {
     expect(db.ler<{ chave: string }>('SELECT chave FROM tentativas').map((t) => t.chave)).toEqual(['nova']);
   });
 });
+
+describe('códigos com pedidos ao mesmo tempo (o D1 de verdade leva alguns milissegundos por consulta)', () => {
+  async function comLatencia() {
+    const db = criarD1Falso({ latencia: true });
+    await prepararBanco(db);
+    return db;
+  }
+
+  it('palpites errados ao mesmo tempo contam todos: passadas as 5 tentativas, nem o certo vale', async () => {
+    const db = await comLatencia();
+    await guardarCodigo(db, EMAIL, 'entrar', 'certo', AGORA);
+    const palpites = [...Array.from({ length: 30 }, () => 'errado'), 'certo'];
+    const resultados = await Promise.all(palpites.map((p) => conferirCodigo(db, EMAIL, 'entrar', p, AGORA)));
+    expect(resultados).not.toContain('certo');
+    expect(resultados.filter((r) => r === 'errado').length).toBeLessThanOrEqual(4);
+  });
+
+  it('o mesmo código certo, enviado 3 vezes ao mesmo tempo, vale uma vez só', async () => {
+    const db = await comLatencia();
+    await guardarCodigo(db, EMAIL, 'entrar', 'certo', AGORA);
+    const resultados = await Promise.all([1, 2, 3].map(() => conferirCodigo(db, EMAIL, 'entrar', 'certo', AGORA)));
+    expect(resultados.filter((r) => r === 'certo')).toHaveLength(1);
+  });
+});

@@ -16,9 +16,11 @@ type ComandoFalso = ComandoD1 & { executar(): ResultadoD1 };
  * Um D1 em memória sobre o SQLite do Node (só para os testes e o painel local), com as regras do D1 de verdade que a API
  * sente: `undefined` num `bind` é recusado, booleano vira 0 ou 1, e um `batch` que falha no meio não grava nada.
  */
-export function criarD1Falso(): D1Falso {
+export function criarD1Falso(opcoes: { latencia?: boolean } = {}): D1Falso {
   const banco = new DatabaseSync(':memory:');
   let consultas = 0;
+  // O D1 de verdade leva alguns milissegundos por consulta, e requisições simultâneas se intercalam entre uma consulta e a seguinte.
+  const pausa = () => (opcoes.latencia ? new Promise<void>((resolver) => setTimeout(resolver, 1)) : Promise.resolve());
 
   const converter = (valores: ValorD1[]): SQLInputValue[] =>
     valores.map((valor, i) => {
@@ -40,9 +42,9 @@ export function criarD1Falso(): D1Falso {
   function conexao(): BancoD1 {
     const preparar = (sql: string, valores: ValorD1[] = []): ComandoFalso => ({
       bind: (...novos) => preparar(sql, novos),
-      first: async <T,>() => (executar(sql, valores).results[0] as T | undefined) ?? null,
-      all: async <T,>() => executar(sql, valores) as ResultadoD1<T>,
-      run: async () => executar(sql, valores),
+      first: async <T,>() => (await pausa(), (executar(sql, valores).results[0] as T | undefined) ?? null),
+      all: async <T,>() => (await pausa(), executar(sql, valores) as ResultadoD1<T>),
+      run: async () => (await pausa(), executar(sql, valores)),
       executar: () => executar(sql, valores),
     });
     return {

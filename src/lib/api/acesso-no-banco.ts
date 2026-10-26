@@ -51,32 +51,33 @@ export async function guardarCodigo(db: BancoD1, email: string, finalidade: Fina
 }
 
 /**
- * Confere o HMAC do código digitado. Certo apaga o código (ele vale uma vez só). Errado conta uma tentativa; a quinta errada
- * apaga o código, e é preciso pedir outro. Vencido ou nunca pedido é "inexistente".
+ * Confere o HMAC do código digitado. Cada palpite gasta uma tentativa ANTES de ser comparado, numa gravação só: pedidos ao mesmo
+ * tempo não passam de 5 palpites, e um código certo enviado várias vezes ao mesmo tempo vale uma vez só. Certo apaga o código; a
+ * quinta tentativa errada também apaga, e é preciso pedir outro. Vencido ou nunca pedido é "inexistente".
  */
 export async function conferirCodigo(db: BancoD1, email: string, finalidade: FinalidadeDoCodigo, hmac: string, agora: number): Promise<ConferenciaDoCodigo> {
-  const linha = await db
-    .prepare('SELECT hmac, tentativas, expira_em FROM codigos WHERE email = ? AND finalidade = ?')
-    .bind(email, finalidade)
-    .first<{ hmac: string; tentativas: number; expira_em: number }>();
   const apagar = () => db.prepare('DELETE FROM codigos WHERE email = ? AND finalidade = ?').bind(email, finalidade).run();
-  if (!linha || linha.expira_em <= agora) {
-    if (linha) await apagar();
-    return 'inexistente';
+  const gasta = await db
+    .prepare('UPDATE codigos SET tentativas = tentativas + 1 WHERE email = ? AND finalidade = ? AND tentativas < ? AND expira_em > ? RETURNING hmac, tentativas')
+    .bind(email, finalidade, MAXIMO_DE_TENTATIVAS_DO_CODIGO, agora)
+    .all<{ hmac: string; tentativas: number }>();
+  const linha = gasta.results[0];
+  if (!linha) {
+    // Sem tentativa para gastar: não há código, ele venceu ou as 5 tentativas já foram.
+    const atual = await db.prepare('SELECT tentativas, expira_em FROM codigos WHERE email = ? AND finalidade = ?').bind(email, finalidade).first<{ tentativas: number; expira_em: number }>();
+    if (!atual) return 'inexistente';
+    await apagar();
+    return atual.expira_em <= agora ? 'inexistente' : 'esgotado';
+  }
+  if (iguaisEmTempoConstante(linha.hmac, hmac)) {
+    // Quem apagou foi quem leva o "certo": um pedido que chegou junto, com o mesmo código, já não encontra a linha.
+    const apagado = await db.prepare('DELETE FROM codigos WHERE email = ? AND finalidade = ? AND hmac = ?').bind(email, finalidade, linha.hmac).run();
+    return apagado.meta.changes > 0 ? 'certo' : 'inexistente';
   }
   if (linha.tentativas >= MAXIMO_DE_TENTATIVAS_DO_CODIGO) {
     await apagar();
     return 'esgotado';
   }
-  if (iguaisEmTempoConstante(linha.hmac, hmac)) {
-    await apagar();
-    return 'certo';
-  }
-  if (linha.tentativas + 1 >= MAXIMO_DE_TENTATIVAS_DO_CODIGO) {
-    await apagar();
-    return 'esgotado';
-  }
-  await db.prepare('UPDATE codigos SET tentativas = tentativas + 1 WHERE email = ? AND finalidade = ?').bind(email, finalidade).run();
   return 'errado';
 }
 
