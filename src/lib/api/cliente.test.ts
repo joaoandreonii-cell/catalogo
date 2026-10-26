@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { outroCliente } from '../clientes/teste-clientes';
+import { CLIENTE_VALIDO, outroCliente } from '../clientes/teste-clientes';
 import { DURACAO_DA_SESSAO_MS, VALIDADE_DO_CODIGO_MS } from './acesso-no-banco';
 import { mudarSituacao } from './clientes-no-banco';
 import { criarAmbienteDoCliente } from './teste-cliente';
@@ -185,6 +185,20 @@ describe('entrar com o código', () => {
     const r = await amb.chamar('entrar', { email: EMAIL, codigo });
     expect([r.status, r.corpo.erro]).toEqual([400, 'codigo-invalido']);
     expect(amb.banco.ler('SELECT * FROM sessoes')).toEqual([]);
+  });
+});
+
+describe('a faxina também roda ao digitar o código', () => {
+  it('o que venceu é apagado ao entrar e ao pedir o cadastro, sem esperar outro pedido de código', async () => {
+    const amb = await criarAmbienteDoCliente();
+    await amb.cadastrar();
+    for (const [rota, corpo] of [['entrar', { email: EMAIL, codigo: '000000' }], ['cadastro', { dados: CLIENTE_VALIDO, codigo: '000000', aceite: true }]] as const) {
+      await amb.pedirCodigo(EMAIL);
+      amb.avancar(2 * 24 * HORA);
+      expect(amb.banco.ler('SELECT * FROM tentativas').length).toBeGreaterThan(0);
+      await amb.chamar(rota, corpo);
+      expect([rota, amb.banco.ler('SELECT * FROM tentativas')]).toEqual([rota, []]);
+    }
   });
 });
 

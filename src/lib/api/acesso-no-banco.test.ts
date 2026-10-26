@@ -62,6 +62,15 @@ describe('sessões do cliente', () => {
     expect([db.ler('SELECT * FROM sessoes'), db.ler('SELECT * FROM codigos')]).toEqual([[], []]);
   });
 
+  it('excluir o cliente apaga também a contagem de códigos pedidos para o e-mail dele (a Política diz "tudo é apagado")', async () => {
+    const { db, cliente } = await comCliente();
+    await registrarTentativas(db, [`codigo-email:${EMAIL}`, 'codigo-email:outro@x.com.br', 'codigo-ip:1.2.3.4'], AGORA);
+    expect(await apagarCliente(db, cliente.id, 'pendente')).toBe(false);
+    expect(db.ler('SELECT * FROM tentativas')).toHaveLength(3);
+    expect(await apagarCliente(db, cliente.id)).toBe(true);
+    expect(db.ler<{ chave: string }>('SELECT chave FROM tentativas').map((t) => t.chave).sort()).toEqual(['codigo-email:outro@x.com.br', 'codigo-ip:1.2.3.4']);
+  });
+
   it('recusar um pedido que já virou cliente não apaga nada dele', async () => {
     const { db, cliente } = await comCliente();
     await guardarSessao(db, 'hash-1', cliente.id, AGORA);

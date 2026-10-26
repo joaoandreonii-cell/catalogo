@@ -167,9 +167,11 @@ export async function apagarCliente(db: BancoD1, id: number, situacao: SituacaoD
   const resultados = await db.batch([
     db.prepare(`DELETE FROM sessoes WHERE cliente_id IN (${desteCliente.replace('{coluna}', 'id')})`).bind(id, situacao),
     db.prepare(`DELETE FROM codigos WHERE email IN (${desteCliente.replace('{coluna}', 'email')})`).bind(id, situacao),
+    // A contagem de códigos pedidos para o e-mail também sai: a Política diz que, ao excluir a conta, tudo é apagado.
+    db.prepare(`DELETE FROM tentativas WHERE chave IN (SELECT 'codigo-email:' || email FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2))`).bind(id, situacao),
     db.prepare('DELETE FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2)').bind(id, situacao),
   ]);
-  return resultados[2].meta.changes > 0;
+  return resultados[3].meta.changes > 0;
 }
 
 export { COLUNAS as COLUNAS_DO_CLIENTE, deLinha as clienteDaLinha, type Linha as LinhaDoCliente };

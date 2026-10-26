@@ -109,6 +109,8 @@ export function manipularPedirCodigo(request: Request, deps: Dependencias): Prom
 export async function exigirCodigo(deps: Dependencias, db: BancoD1, email: string, finalidade: FinalidadeDoCodigo, valor: unknown): Promise<void> {
   const codigo = lerCodigoDigitado(valor);
   if (!codigo) throw invalido('Digite os 6 números do código.');
+  // Quem só digita códigos também faz a faxina: o que venceu não espera por um novo pedido de código para ser apagado.
+  await faxinar(db, deps.agora());
   const resultado = await conferirCodigo(db, email, finalidade, await hmacDoCodigo(deps.env.CLIENTE_SEGREDO!, finalidade, email, codigo), deps.agora());
   if (resultado === 'errado') throw new ErroApi(400, 'codigo-incorreto', 'Código incorreto. Confira o e-mail e digite de novo.');
   if (resultado === 'esgotado') throw new ErroApi(400, 'codigo-invalido', 'Foram 5 tentativas erradas. Peça um código novo.');
