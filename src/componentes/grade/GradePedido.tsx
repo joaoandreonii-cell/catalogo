@@ -1,18 +1,23 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { AvisoDosPrecos } from '@/componentes/clientes/AvisoDosPrecos';
+import { useAreaDoCliente } from '@/componentes/clientes/useAreaDoCliente';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import { usePedido, usePedidoPersistente } from '@/componentes/pedido/usePedido';
 import { mostrarFotoDaVariante } from '@/componentes/produto/canalDaVariante';
 import { CHAVE_SEM_EIXOS } from '@/lib/grade/celulas';
 import { apenasValidas, definirQuantidade, linhaQueMudou, mesmasQuantidades, preencherLinha, totalDe, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
+import { armazemDaArea } from '@/lib/clientes/area-na-memoria';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { itemDoPedido, salvarItem } from '@/lib/pedido/pedido';
+import { precoDoValor, textoDoTotal, valorDaGrade } from '@/lib/pedido/valores';
 import { BarraGrade, type AvisoGrade } from './BarraGrade';
 import { ControleQuantidade } from './ControleQuantidade';
 import { ListaUmEixo } from './ListaUmEixo';
 import { PlanilhaGrade } from './PlanilhaGrade';
+import { PrecoUnitario } from './PrecoUnitario';
 import { SanfonaGrade } from './SanfonaGrade';
 import { useMidia } from './useMidia';
 
@@ -29,6 +34,9 @@ export function GradePedido({ visao, refDestacada }: Props) {
   const pedido = usePedido();
   const persistente = usePedidoPersistente();
   const planilha = useMidia(MIDIA_PLANILHA);
+  // Quem entrou vê os preços da categoria dele (vêm da memória da página, nunca do pedido guardado); o anônimo não vê nada.
+  const area = useAreaDoCliente();
+  const precos = area.estado === 'pronto' ? (Object.hasOwn(area.precos, visao.produtoId) ? area.precos[visao.produtoId] : {}) : undefined;
   const item = itemDoPedido(pedido, visao.produtoId);
   const salvas = useMemo(() => apenasValidas(item?.quantidades ?? {}, visao.celulas), [item, visao.celulas]);
   // null: a grade mostra o que está no pedido. Ao editar, vale o rascunho, até o botão principal gravar.
@@ -65,10 +73,12 @@ export function GradePedido({ visao, refDestacada }: Props) {
   else if (total === 0) botao = { rotulo: 'Remover do pedido', desabilitado: false };
   else botao = { rotulo: 'Atualizar pedido', desabilitado: mesmasQuantidades(quantidades, salvas) };
 
-  const forma = { visao, quantidades, refDestacada, aoMudar: mudar };
+  const forma = { visao, quantidades, refDestacada, aoMudar: mudar, precos };
+  const valor = precos && total > 0 ? textoDoTotal(valorDaGrade(visao, quantidades, precos)) : null;
 
   return (
     <div>
+      <AvisoDosPrecos area={area} aoTentar={() => void armazemDaArea.recarregar()} className="mb-3" />
       {visao.forma !== 'sem-eixos' && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
           {visao.forma === 'dois-eixos' && planilha && (
@@ -91,6 +101,11 @@ export function GradePedido({ visao, refDestacada }: Props) {
             valor={quantidades[CHAVE_SEM_EIXOS] ?? 0}
             aoMudar={(n) => mudar(definirQuantidade(quantidades, CHAVE_SEM_EIXOS, n))}
           />
+          {precos && (
+            <span className="font-mono text-xs text-cinza">
+              <PrecoUnitario centavos={precoDoValor(null, CHAVE_SEM_EIXOS, precos)} />
+            </span>
+          )}
         </div>
       )}
       {visao.forma === 'um-eixo' && <ListaUmEixo {...forma} />}
@@ -103,6 +118,7 @@ export function GradePedido({ visao, refDestacada }: Props) {
         aoConfirmar={gravar}
         aviso={aviso}
         persistente={persistente}
+        valor={valor}
       />
       <DialogoConfirmacao
         aberto={confirmandoLimpar}

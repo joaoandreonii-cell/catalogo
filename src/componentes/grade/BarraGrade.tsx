@@ -9,15 +9,24 @@ type Props = {
   aoConfirmar: () => void;
   aviso: AvisoGrade;
   persistente: boolean;
+  /** O valor em reais da grade, para quem entrou: "R$ 310,40" ou "R$ 144,00 + itens sob consulta". */
+  valor?: string | null;
 };
 
 /** Rodapé fixo da grade (spec §8.5): total sempre visível, o botão principal e o aviso depois de gravar. */
-export function BarraGrade({ total, rotuloBotao, desabilitado, aoConfirmar, aviso, persistente }: Props) {
+export function BarraGrade({ total, rotuloBotao, desabilitado, aoConfirmar, aviso, persistente, valor }: Props) {
   return (
     <div className="sticky bottom-0 z-20 -mx-4 mt-4 border-t-2 border-marinho bg-concreto px-4 py-3 sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p aria-live="polite" className="font-mono text-[11px] uppercase text-cinza">
           Total desta grade: <strong className="texto-secao font-sans text-2xl text-marinho">{total} un.</strong>
+          {valor && (
+            <>
+              {' '}
+              <span aria-hidden="true">·</span>{' '}
+              <strong className="texto-secao font-sans text-xl text-marinho">{valor}</strong>
+            </>
+          )}
         </p>
         <button
           type="button"

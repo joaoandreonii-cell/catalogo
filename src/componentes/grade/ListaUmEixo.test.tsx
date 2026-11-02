@@ -13,17 +13,31 @@ grade.indisponiveis = [];
 grade.principal!.valores[2] = { id: 'n-04', rotulo: 'Nº 04' }; // sem medida e sem ref
 const visao = visaoDaGrade(produtoExemplo({ grade }), conteudoExemplo().cores);
 
-function Lista({ refDestacada = null }: { refDestacada?: string | null }) {
+function Lista({ refDestacada = null, precos }: { refDestacada?: string | null; precos?: Record<string, number> }) {
   const [quantidades, setQuantidades] = useState<Quantidades>({});
   return (
     <>
-      <ListaUmEixo visao={visao} quantidades={quantidades} refDestacada={refDestacada} aoMudar={setQuantidades} />
+      <ListaUmEixo visao={visao} quantidades={quantidades} refDestacada={refDestacada} aoMudar={setQuantidades} precos={precos} />
       <output>{JSON.stringify(quantidades)}</output>
     </>
   );
 }
 
 describe('ListaUmEixo', () => {
+  it('para quem entrou, o preço fica ao lado da medida e da ref, e o tamanho sem preço diz "sob consulta"', () => {
+    render(<Lista precos={{ 'n-02': 780, 'n-03': 820 }} />);
+    const itens = within(screen.getByRole('list', { name: 'Tamanho' })).getAllByRole('listitem');
+    expect(itens[0]).toHaveTextContent('1,5 × 33 cm · Ref. 1593 · R$ 7,80/un.');
+    expect(itens[1]).toHaveTextContent('R$ 8,20/un.');
+    // O Nº 04 não tem medida nem ref nem preço: só "sob consulta".
+    expect(itens[2]).toHaveTextContent('Nº 04sob consulta');
+  });
+
+  it('sem os preços (visitante anônimo), nada de R$ nem "sob consulta"', () => {
+    render(<Lista />);
+    expect(document.body.textContent).not.toMatch(/R\$|sob consulta/);
+  });
+
   it('lista os valores com medida e ref, com um controle por valor', () => {
     render(<Lista />);
     const lista = screen.getByRole('list', { name: 'Tamanho' });

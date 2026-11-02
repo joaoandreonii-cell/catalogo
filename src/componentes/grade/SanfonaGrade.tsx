@@ -3,20 +3,24 @@
 import { useId, useState } from 'react';
 import { chaveCelula } from '@/lib/grade/celulas';
 import { definirQuantidade, totalDaColuna, type Quantidades } from '@/lib/grade/quantidades';
+import { precoDoValor, type PrecosDoProduto } from '@/lib/pedido/valores';
 import type { VisaoGrade } from '@/lib/grade/visao';
 import { Amostra } from './Amostra';
 import { ControleQuantidade } from './ControleQuantidade';
 import { Miniatura } from './Miniatura';
+import { PrecoUnitario } from './PrecoUnitario';
 
 type Props = {
   visao: VisaoGrade;
   quantidades: Quantidades;
   refDestacada: string | null;
   aoMudar: (quantidades: Quantidades) => void;
+  /** Os preços de quem entrou; sem eles (visitante anônimo), a sanfona é a de sempre. */
+  precos?: PrecosDoProduto;
 };
 
 /** Sanfona da grade com dois eixos (spec §8.5, tela < 900 px): uma faixa por valor secundário. */
-export function SanfonaGrade({ visao, quantidades, refDestacada, aoMudar }: Props) {
+export function SanfonaGrade({ visao, quantidades, refDestacada, aoMudar, precos }: Props) {
   const id = useId();
   // undefined: o lojista ainda não mexeu em nenhuma faixa. Fica aberta a primeira com itens, ou a primeira de todas.
   const [escolhida, setEscolhida] = useState<string | null | undefined>(undefined);
@@ -73,7 +77,17 @@ export function SanfonaGrade({ visao, quantidades, refDestacada, aoMudar }: Prop
                       {/* Com a miniatura, o nome fica com pelo menos 8rem: no celular, os botões descem para a linha de baixo. */}
                       <span className={`flex-1 ${comFotos ? 'min-w-32' : 'min-w-0'}`}>
                         <span className={`block text-sm font-bold ${disponivel ? 'text-marinho' : 'text-cinza'}`}>{p.rotulo}</span>
-                        {p.medida && <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">{p.medida}</span>}
+                        {(p.medida || precos) && (
+                          <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">
+                            {p.medida}
+                            {precos && (
+                              <>
+                                {p.medida ? ' · ' : ''}
+                                <PrecoUnitario centavos={precoDoValor(principal, p.id, precos)} />
+                              </>
+                            )}
+                          </span>
+                        )}
                       </span>
                       <div className="ml-auto">
                         {disponivel ? (

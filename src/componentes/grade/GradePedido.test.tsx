@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PrecosDoCliente } from '@/lib/api/tipos';
+import { armazemDaArea, type AreaDoCliente } from '@/lib/clientes/area-na-memoria';
+import { CLIENTE_VALIDO } from '@/lib/clientes/teste-clientes';
 import { definirLarguraDaJanela } from '@/componentes/comum/teste-janela';
 import { conteudoExemplo } from '@/lib/conteudo/exemplo';
 import { visaoDaGrade } from '@/lib/grade/visao';
@@ -8,6 +11,15 @@ import { armazemPedido } from '@/lib/pedido/armazem';
 import { salvarItem } from '@/lib/pedido/pedido';
 import { ouvirVariante } from '@/componentes/produto/canalDaVariante';
 import { GradePedido } from './GradePedido';
+
+// O que a página sabe de quem entrou vem da memória da página; aqui cada teste diz qual é a situação.
+const { area } = vi.hoisted(() => ({ area: { atual: { estado: 'anonimo' } as AreaDoCliente } }));
+vi.mock('@/componentes/clientes/useAreaDoCliente', () => ({ useAreaDoCliente: () => area.atual }));
+const pronto = (precos: PrecosDoCliente): AreaDoCliente => ({
+  estado: 'pronto',
+  precos,
+  conta: { nome: 'Boa Vista Agro', dados: CLIENTE_VALIDO, alteradoEm: '2026-10-02T15:00:00.000Z' },
+});
 
 const { cores, produtos } = conteudoExemplo();
 const cinto = visaoDaGrade(produtos.find((p) => p.id === 'cinto-teste')!, cores);
@@ -21,6 +33,7 @@ const noPedido = () => armazemPedido.obter().itens;
 
 describe('GradePedido', () => {
   beforeEach(() => {
+    area.atual = { estado: 'anonimo' };
     localStorage.clear();
     armazemPedido.esquecer();
     definirLarguraDaJanela(1024);
@@ -135,5 +148,93 @@ describe('GradePedido', () => {
     digitar('Nº 04, Preto', '2');
     parar();
     expect(pedidos).toEqual(['n-03', 'n-04']);
+  });
+});
+
+describe('GradePedido para quem entrou (preços)', () => {
+  const precos = { 'coleira-teste': { 'n-02': 780, 'n-03': 820 }, 'cinto-teste': { _: 8900 } };
+  const linhaDe = (rotulo: string) => screen.getByRole('rowheader', { name: rotulo }).closest('tr')!;
+  const barra = () => screen.getByText(/Total desta grade:/);
+
+  beforeEach(() => {
+    localStorage.clear();
+    armazemPedido.esquecer();
+    definirLarguraDaJanela(1024);
+    area.atual = pronto(precos);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('planilha: as colunas "Preço un." e "Valor", "sob consulta" no tamanho sem preço, e o valor na barra', () => {
+    render(<GradePedido visao={coleira} refDestacada={null} />);
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Tamanho', 'Medida', 'Preço un.', 'Preto', 'Azul', 'Sortidas', 'Total', 'Valor']);
+    expect(within(linhaDe('Nº 02')).getByText('R$ 7,80')).toBeInTheDocument();
+    expect(within(linhaDe('Nº 03')).getByText('R$ 8,20')).toBeInTheDocument();
+    expect(within(linhaDe('Nº 04')).getByText('sob consulta')).toBeInTheDocument();
+    expect(barra()).toHaveTextContent('Total desta grade: 0 un.');
+    digitar('Nº 02, Preto', '10');
+    digitar('Nº 03, Azul', '5');
+    expect(within(linhaDe('Nº 02')).getByText('R$ 78,00')).toBeInTheDocument();
+    expect(within(linhaDe('Nº 03')).getByText('R$ 41,00')).toBeInTheDocument();
+    expect(barra()).toHaveTextContent('Total desta grade: 15 un. · R$ 119,00');
+    digitar('Nº 04, Preto', '3');
+    expect(within(linhaDe('Nº 04')).getAllByText('sob consulta')).toHaveLength(2);
+    expect(barra()).toHaveTextContent('Total desta grade: 18 un. · R$ 119,00 + itens sob consulta');
+    expect(screen.getByRole('table').querySelector('tfoot')).toHaveTextContent('R$ 119,00 + itens sob consulta');
+  });
+
+  it('o preço nunca vai para o pedido guardado no navegador', () => {
+    render(<GradePedido visao={coleira} refDestacada={null} />);
+    digitar('Nº 02, Preto', '10');
+    fireEvent.click(botao('Adicionar ao pedido (10 un.)'));
+    expect(noPedido()).toEqual([{ produtoId: 'coleira-teste', nome: 'Coleira Teste', quantidades: { 'n-02|preto': 10 } }]);
+    expect(localStorage.getItem('ra-pedido-v1')).not.toMatch(/780|R\$|centavos|preco/i);
+  });
+
+  it('sanfona: o preço fica ao lado da medida de cada tamanho', () => {
+    definirLarguraDaJanela(600);
+    render(<GradePedido visao={coleira} refDestacada={null} />);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getAllByText('R$ 7,80/un.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('R$ 8,20/un.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('sob consulta').length).toBeGreaterThan(0);
+    digitar('Nº 03, Preto', '4');
+    expect(barra()).toHaveTextContent('Total desta grade: 4 un. · R$ 32,80');
+  });
+
+  it('sem eixos: o preço fica junto da quantidade, e o total vai na barra', () => {
+    render(<GradePedido visao={cinto} refDestacada={null} />);
+    expect(screen.getByText('R$ 89,00/un.')).toBeInTheDocument();
+    digitar('Quantidade', '6');
+    expect(barra()).toHaveTextContent('Total desta grade: 6 un. · R$ 534,00');
+  });
+
+  it('produto que a loja ainda não precificou fica todo "sob consulta"', () => {
+    area.atual = pronto({});
+    render(<GradePedido visao={cinto} refDestacada={null} />);
+    expect(screen.getByText('sob consulta')).toBeInTheDocument();
+    digitar('Quantidade', '6');
+    expect(barra()).toHaveTextContent('Total desta grade: 6 un. · sob consulta');
+  });
+
+  it('enquanto os preços chegam ou se não chegaram, a página diz, e segue sem valores', () => {
+    area.atual = { estado: 'carregando' };
+    const { rerender } = render(<GradePedido visao={cinto} refDestacada={null} />);
+    expect(screen.getByText('Carregando os seus preços…')).toBeInTheDocument();
+    area.atual = { estado: 'erro' };
+    const recarregar = vi.spyOn(armazemDaArea, 'recarregar').mockResolvedValue();
+    rerender(<GradePedido visao={cinto} refDestacada={null} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar os seus preços.');
+    fireEvent.click(botao('Tentar de novo'));
+    expect(recarregar).toHaveBeenCalledOnce();
+    expect(document.body.textContent).not.toContain('R$');
+  });
+
+  it('o visitante anônimo não vê preço nenhum: nem coluna, nem "sob consulta", nem R$', () => {
+    area.atual = { estado: 'anonimo' };
+    render(<GradePedido visao={coleira} refDestacada={null} />);
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Tamanho', 'Medida', 'Preto', 'Azul', 'Sortidas', 'Total']);
+    digitar('Nº 03, Azul', '5');
+    expect(document.body.textContent).not.toMatch(/R\$|sob consulta/);
+    expect(barra()).toHaveTextContent(/^Total desta grade: 5 un\.$/);
   });
 });

@@ -1,18 +1,22 @@
 import { chaveCelula } from '@/lib/grade/celulas';
+import { precoDoValor, type PrecosDoProduto } from '@/lib/pedido/valores';
 import { definirQuantidade, type Quantidades } from '@/lib/grade/quantidades';
 import type { VisaoGrade } from '@/lib/grade/visao';
 import { ControleQuantidade } from './ControleQuantidade';
 import { Miniatura } from './Miniatura';
+import { PrecoUnitario } from './PrecoUnitario';
 
 type Props = {
   visao: VisaoGrade;
   quantidades: Quantidades;
   refDestacada: string | null;
   aoMudar: (quantidades: Quantidades) => void;
+  /** Os preços de quem entrou; sem eles (visitante anônimo), a lista é a de sempre. */
+  precos?: PrecosDoProduto;
 };
 
 /** Grade com um eixo (spec §8.5): lista de valores com rótulo, medida, ref e "− campo +", e a miniatura da foto da variante. */
-export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar }: Props) {
+export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar, precos }: Props) {
   const { principal } = visao;
   if (!principal) return null;
   const comFotos = principal.valores.some((v) => v.foto);
@@ -32,7 +36,17 @@ export function ListaUmEixo({ visao, quantidades, refDestacada, aoMudar }: Props
             {/* Com a miniatura, o nome fica com pelo menos 8rem: no celular, os botões descem para a linha de baixo. */}
             <span className={`flex-1 ${comFotos ? 'min-w-32' : 'min-w-0'}`}>
               <span className="block text-sm font-bold text-marinho">{p.rotulo}</span>
-              {detalhes && <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">{detalhes}</span>}
+              {(detalhes || precos) && (
+                <span className="block font-mono text-[11px] text-cinza [overflow-wrap:anywhere]">
+                  {detalhes}
+                  {precos && (
+                    <>
+                      {detalhes ? ' · ' : ''}
+                      <PrecoUnitario centavos={precoDoValor(principal, p.id, precos)} />
+                    </>
+                  )}
+                </span>
+              )}
             </span>
             <div className="ml-auto">
               <ControleQuantidade
