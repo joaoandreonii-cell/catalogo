@@ -556,6 +556,58 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8b2 num protótipo,
   4. por último, a `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, que faz o "Entrar" aparecer.
 - **O `npm run conferir`** passa a 15 conferências. Com o banco ainda desligado, a nova passa dizendo "no ar, ainda sem o banco".
 
+### 7.14 Os detalhes decididos no plano da 8b3 (02/11/2026)
+
+Decisões do agente, tomadas ao montar e conferir o plano da 8b3 num protótipo, para o João conferir lendo. Nenhuma muda o que a spec já decidiu: são detalhes de construção.
+
+**Os preços nas Functions**
+
+- **O caminho de sempre, sem módulo gerado.** `Dependencias.precos` vem de `content/precos.json`, importado direto como o `config.json`. Conferido de novo com `wrangler pages functions build` (4.147.0): o conteúdo do arquivo entra no `index.js` do Worker. Um preço publicado no painel chega ao cliente no deploy da própria publicação (o **No ar ✓**), porque o site e as Functions saem juntos. O servidor local e os testes passam os preços deles.
+- **`GET /api/cliente/precos`** devolve `{ <id do produto>: { <id do valor do eixo principal, ou "_">: centavos } }`, só com os itens que têm preço na categoria do cliente. O que não tem preço fica de fora, e o site mostra "sob consulta".
+- **Sem sessão é 401 antes de tocar o banco.** Se o pedido não traz um cookie com a forma de um token, a resposta é 401 sem abrir o D1. O visitante anônimo nunca gasta uma consulta, e a 16ª conferência do site no ar passa com a área desligada. A resposta vem com `Cache-Control: private, no-store`.
+- **Produto inativo:** a resposta traz também os preços deles, porque a Function não tem o catálogo. O site só pergunta pelos produtos que existem, e um preço sozinho não identifica nada.
+
+**No navegador**
+
+- **Os preços e a conta chegam juntos, só na memória da página** (`area-na-memoria`): são duas chamadas ao mesmo tempo, e a página só mostra valores quando as duas voltam. Nada vai para o `localStorage` além do sinal com o nome, e um teste de guarda confere isso no código do site.
+- **Quando a busca se repete:**
+  - nas páginas de produto, o que já está na memória vale por 5 minutos;
+  - a página do pedido busca de novo sempre que abre, para a mensagem sair com os preços e os dados de agora, e mostra o que já tinha até o novo chegar;
+  - mudar a categoria na ficha vale na próxima vez que o cliente abre o pedido ou recarrega a página;
+  - bloquear derruba na hora: a próxima chamada dá 401, o sinal some e a página volta a ser a de quem não entrou.
+- **Se a busca falha,** a página diz "Não foi possível carregar os seus preços", com "Tentar de novo", e segue sem valores. O pedido volta ao formulário de sempre e sai sem valores, como o de quem não entrou. Se já havia preços na memória, uma falha de renovação mantém os que havia.
+- **Sair apaga tudo da memória,** e uma resposta que chega depois de sair não vale para quem entrar em seguida.
+
+**A página do produto**
+
+- **Planilha:** a coluna "Preço un." vem depois de "Medida", e a coluna "Valor" depois de "Total". O rodapé tem o total em reais.
+- **Sanfona e lista de um eixo:** "1,5 × 33 cm · Ref. 1593 · R$ 7,80/un.".
+- **Sem eixos:** o preço fica junto da quantidade.
+- **Barra fixa:** "Total desta grade: 31 un. · R$ 310,40".
+- **Eixo principal de cor** tem um preço só (§6.1), mostrado em cada linha da lista.
+- **"Sob consulta":** o tamanho sem preço diz "sob consulta". O total diz "R$ 144,00 + itens sob consulta", e, quando nenhum item tem preço, só "sob consulta".
+
+**O pedido e a mensagem**
+
+- **Cada linha** mostra "15 × R$ 9,60 = R$ 144,00" (na mensagem, "15 un. × …"), seguida do subtotal do produto e do total geral. Linha sem preço: "6 un. · preço sob consulta".
+- **"Dados da sua conta"** mostra razão social, nome fantasia, CNPJ, cidade/UF e contato (o endereço não vai na mensagem, então também não aparece aqui), com o link "Alterar em Minha conta". A única caixa para digitar é a das observações, que continua por pedido.
+- **Enquanto os preços chegam,** a coluna do formulário diz "Carregando os seus preços…" e ainda não oferece o envio.
+- **O que foi digitado antes de entrar** no formulário do lojista continua guardado e não se mistura com a conta: se o login acabar, o formulário volta como estava.
+- **A mensagem** segue o desenho da §7.7. Com cores, a conta de cada linha vem numa linha só dela, recuada. Sem cores, vem no fim da própria linha ("Couro (Ref. 1690): 6 un. × R$ 89,00 = R$ 534,00"). Sem eixos não há "Subtotal", como na mensagem de quem não entrou. Ela nunca diz a categoria.
+- **O clique que abre o WhatsApp continua sem esperar nada:** os preços e os dados já estão na memória, então a regra da mensagem longa (copiar e abrir o WhatsApp) é a mesma.
+
+**Detalhes de construção**
+
+- **As contas são funções puras** (`src/lib/pedido/valores.ts`, em centavos inteiros): servem ao site agora e à 8c depois, no servidor, para gravar o histórico.
+- **A formatação em reais** (`reaisComSimbolo`) repete a do painel, porque a guarda de isolamento dos preços não deixa o site importar nada de `lib/precos/`. Um teste amarra as duas.
+- **Mais guardas de vazamento:**
+  - nenhum arquivo do `out/` traz os preços da cópia fixa escritos como o site os escreve;
+  - o texto de cada PDF é lido de verdade e não tem "R$" nem os valores da cópia fixa;
+  - a resposta de preços não tem "lojista", "atacado" nem "categoria";
+  - a 16ª conferência confere o 401 sem sessão e o `no-store`.
+- **Nos testes ponta a ponta,** os clientes de preços são cadastrados pelo painel, cada um com o seu e-mail: um e-mail só pode pedir 5 códigos por hora (§7.6), e o cliente dos outros testes já usou os dele.
+- **Ligar a área e conferir** fica nas seções 11.4 e 11.5 de `docs/operacao.md`, com o guia do agente.
+
 ## 8. Fase 8c: histórico e repetir pedido
 
 - **O envio pelo WhatsApp não muda:** um toque, e a mensagem sai na hora, **sem número de pedido** (decisão do agente, depois da revisão).
@@ -657,6 +709,8 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8b2 num protótipo,
 18. "Repetir" pergunta antes de substituir um pedido em andamento e usa os preços de hoje.
 19. Há um pedido em montagem só, com ou sem login: entrar não esvazia o pedido, e "Sair" também não.
 20. A 8b foi dividida em 8b1 (clientes no painel), 8b2 (entrar e cadastro) e 8b3 (preços para o cliente), e o site público só muda quando a 8b3 for ligada. Os detalhes da 8b1 estão na §7.12 (24/10/2026).
+21. Os preços chegam ao cliente numa rota só, `GET /api/cliente/precos`, que sem sessão responde 401 antes de tocar o banco e nunca diz a categoria. No navegador ficam só na memória da página, e a página do pedido os busca de novo sempre que abre (§7.14).
+22. "Sob consulta" aparece no lugar do preço de quem não tem preço na categoria dele, e o total ganha "+ itens sob consulta". Se os preços não chegam, a página e o pedido seguem sem valores, como os de quem não entrou (§7.14).
 
 ## 13. O que fica com o construtor
 
