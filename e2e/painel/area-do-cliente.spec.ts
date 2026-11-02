@@ -41,9 +41,10 @@ async function semViolacoes(page: Page) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
 
-async function entrarNoSite(page: Page, request: APIRequestContext, email = EMAIL) {
+/** `abrirEntrar: false` entra pela página que já está aberta (o fluxo de quem chegou por um link do site, sem recarregar). */
+async function entrarNoSite(page: Page, request: APIRequestContext, email = EMAIL, abrirEntrar = true) {
   const caixaAntes = ((await (await request.get('/__teste/emails')).json()) as EmailNaCaixa[]).length;
-  await page.goto('/entrar');
+  if (abrirEntrar) await page.goto('/entrar');
   await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('heading', { name: 'Digite o código' })).toBeVisible();
@@ -289,4 +290,37 @@ test('Atacado: vê os preços de Atacado, o que só tem preço de Lojista fica "
   await expect(page.getByRole('heading', { name: 'Dados da loja', level: 2 })).toBeVisible();
   expect(await page.getByRole('main').innerText()).not.toMatch(/R\$|sob consulta/);
   await excluirPeloPainel(page, id);
+});
+
+test('sair em Minha conta e entrar como outra pessoa, só clicando no site (sem recarregar), não mostra os preços de quem saiu', async ({ page, request }) => {
+  const idLojista = await cadastrarPeloPainel(page, 'Loja Troca Um Ltda', 'troca-lojista@ponta-a-ponta-cliente.test', 'lojista');
+  const idAtacado = await cadastrarPeloPainel(page, 'Loja Troca Dois Ltda', 'troca-atacado@ponta-a-ponta-cliente.test', 'atacado');
+  const cinto = page.getByRole('main').getByText('R$ 95,00/un.');
+  const irParaOCinto = async () => {
+    await page.getByRole('banner').locator('a[href="/"]').first().click();
+    await page.locator('a[href="/p/cinto-para-eletricista-em-couro-cromo"]').first().click();
+    await expect(page).toHaveURL(/\/p\/cinto-para-eletricista-em-couro-cromo/);
+  };
+
+  // A (Lojista) entra e vê o preço dele no cinto sem eixos (R$ 95,00 de Lojista; o Atacado ainda não tem preço neste produto).
+  await entrarNoSite(page, request, 'troca-lojista@ponta-a-ponta-cliente.test');
+  await irParaOCinto();
+  await expect(cinto).toBeVisible();
+
+  // Vai a Minha conta (a página sem a área) e sai: ninguém está olhando os preços enquanto a pessoa muda.
+  await page.getByRole('banner').getByLabel(/^Conta de /).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Minha conta' }).click();
+  await expect(page).toHaveURL(/\/conta$/);
+  await page.getByRole('main').getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  // B (Atacado) entra pelo "Entrar" do cabeçalho, sempre sem recarregar a página, e abre o mesmo produto.
+  await page.getByRole('banner').getByRole('link', { name: 'Entrar' }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await entrarNoSite(page, request, 'troca-atacado@ponta-a-ponta-cliente.test', false);
+  await irParaOCinto();
+  await expect(page.getByRole('main').getByText('sob consulta')).toBeVisible();
+  await expect(cinto).toHaveCount(0);
+  await excluirPeloPainel(page, idLojista);
+  await excluirPeloPainel(page, idAtacado);
 });

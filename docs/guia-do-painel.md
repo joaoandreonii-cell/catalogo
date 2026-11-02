@@ -199,5 +199,5 @@ Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o q
 - **Bloquear acesso:** o cliente não entra mais no site, e quem estava dentro sai na hora. Os dados ficam guardados, e **Desbloquear acesso** devolve tudo como estava.
 - **Excluir cliente…:** apaga o cadastro na hora, sem como desfazer.
 - **Se o e-mail não sair** (limite do dia ou serviço fora do ar), a ação vale do mesmo jeito, e a tela avisa: "O e-mail não foi enviado; avise o cliente pelo WhatsApp."
-- **Mudar a categoria** vale na próxima vez que o cliente abrir o pedido ou recarregar a página. **Bloquear** tira os preços na hora.
+- **Mudar a categoria** vale na próxima vez que o cliente abrir o pedido ou recarregar a página. **Bloquear** tira os preços na próxima vez que o cliente abrir o pedido ou recarregar a página (o acesso ao site acaba na hora).
 - **Antes de a área do cliente entrar no ar no site,** os clientes ainda não conseguem entrar. Dá para cadastrar e organizar a lista antes. Os e-mails levam o cliente à página `/entrar`, que só existe no site com a área do cliente: por isso o Resend só se liga depois dela (seção 11.2 da Operação). Enquanto os e-mails não estiverem ligados, a tela também avisa isso.

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mudarSituacao } from '../api/clientes-no-banco';
 import { PRECOS_DE_TESTE } from '../api/teste-api';
 import { criarApiDoSite } from './api-do-site';
-import { criarArmazemDaArea, VALIDADE_NA_MEMORIA_MS } from './area-na-memoria';
+import { criarArmazemDaArea, TEMPO_LIMITE_MS, VALIDADE_NA_MEMORIA_MS } from './area-na-memoria';
 import { outroCliente } from './teste-clientes';
 import { criarSiteDeTeste } from './teste-site';
 
@@ -125,6 +125,65 @@ describe('a área do cliente na memória da página', () => {
     // A resposta de quem saiu chega quando outra pessoa já entrou: não vale para ela.
     await aCaminho;
     expect(armazem.obter()).toEqual({ estado: 'carregando' });
+  });
+
+  it('sair e entrar como outra pessoa sem nenhuma tela olhando entre as duas: a memória não entrega os dados de quem saiu', async () => {
+    const { armazem, site } = await entrou();
+    await armazem.carregar();
+    expect(armazem.obter().estado).toBe('pronto');
+    // Em "Minha conta" nenhuma tela usa a área: ninguém assina nem chama `obter` enquanto A sai e B entra.
+    await site.api.sair();
+    await site.cadastrar('ativo', outroCliente({ email: 'outro@x.com.br' }), 'atacado');
+    await site.entrarNoSite('outro@x.com.br');
+    expect(armazem.obter()).toEqual({ estado: 'carregando' });
+    await armazem.carregar();
+    expect(armazem.obter()).toMatchObject({ estado: 'pronto', precos: { 'coleira-teste': { 'n-02': 690 } }, conta: { dados: { razaoSocial: 'Pet Shop Exemplo Ltda' } } });
+  });
+
+  it('o sinal regravado (outra aba, ou a conta salva) faz a memória buscar de novo, em vez de manter a conta velha', async () => {
+    const { armazem, site, chamadas } = await entrou();
+    await armazem.carregar();
+    expect(chamadas).toHaveLength(2);
+    site.sinal.gravar('Boa Vista Agro');
+    expect(armazem.obter()).toEqual({ estado: 'carregando' });
+    await armazem.carregar();
+    expect([armazem.obter().estado, chamadas]).toEqual(['pronto', expect.arrayContaining(['/api/cliente/conta'])]);
+    expect(chamadas).toHaveLength(4);
+  });
+
+  it('o que chega com o sinal trocado não vale para a nova pessoa, e quem está olhando a página recebe a busca dela', async () => {
+    const { armazem, site } = await entrou();
+    const ouvinte = vi.fn();
+    const cancelar = armazem.assinar(ouvinte);
+    const aCaminho = armazem.carregar();
+    site.sinal.gravar('Boa Vista Agro');
+    await aCaminho;
+    await vi.waitFor(() => expect(armazem.obter().estado).toBe('pronto'), { timeout: 10_000 });
+    cancelar();
+  });
+
+  it('sem resposta da rede, depois do tempo limite é "erro" (e "tentar de novo" volta a buscar)', async () => {
+    const site = await criarSiteDeTeste();
+    await site.cadastrar();
+    await site.entrarNoSite();
+    let parado = true;
+    const buscar = (entrada: string, init?: RequestInit) => (parado ? new Promise<Response>(() => {}) : site.buscar(entrada, init));
+    const armazem = criarArmazemDaArea({ api: criarApiDoSite(buscar, site.sinal), sinal: site.sinal });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const busca = armazem.carregar();
+      expect(armazem.obter()).toEqual({ estado: 'carregando' });
+      await vi.advanceTimersByTimeAsync(TEMPO_LIMITE_MS - 1);
+      expect(armazem.obter()).toEqual({ estado: 'carregando' });
+      await vi.advanceTimersByTimeAsync(1);
+      await busca;
+      expect(armazem.obter()).toEqual({ estado: 'erro' });
+    } finally {
+      vi.useRealTimers();
+    }
+    parado = false;
+    await armazem.recarregar();
+    expect(armazem.obter().estado).toBe('pronto');
   });
 
   it('avisa quem assina quando entra, sai ou termina de carregar', async () => {
