@@ -170,6 +170,19 @@ const CONFERENCIAS: [string, Conferir][] = [
     },
   ],
   [
+    'Preços só para quem entrou',
+    async ({ pedir }) => {
+      // GET /api/cliente/precos (fase 8b3): sem a sessão do cliente é 401, sem cache e sem preço, com a área ligada ou não. Um 404 ou um
+      // HTML aqui quer dizer que a Function não subiu.
+      const r = await pedir('/api/cliente/precos');
+      const corpo = (await r.json().catch(() => null)) as { erro?: string } | null;
+      if (!corpo) return [`respondeu ${r.status} sem JSON: a rota dos preços não está no ar (confira functions/api/cliente/precos.ts)`];
+      if (r.status !== 401 || corpo.erro !== 'nao-autenticado') return [`respondeu ${r.status} (${corpo.erro ?? 'sem código'}), esperado 401 nao-autenticado`];
+      const erros = cache(r, 'no-store');
+      return erros.length > 0 ? erros : 'os preços só saem com a sessão do cliente (401 sem ela, sem cache)';
+    },
+  ],
+  [
     'Variáveis do painel na Cloudflare',
     async ({ pedir }) => {
       // Sem Origin, o login para antes de olhar a senha e o KV: 403 se as variáveis existem, 500 dizendo quais faltam se não.

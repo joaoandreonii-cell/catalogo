@@ -28,6 +28,7 @@ function siteCerto(): Record<string, Resposta> {
     'GET /sitemap.xml': { cabecalhos: { 'content-type': 'application/xml' }, corpo: `<urlset><url><loc>${BASE}/</loc></url></urlset>` },
     'GET /api/estado': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
     'GET /api/cliente/conta': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com o seu e-mail para continuar.' }) },
+    'GET /api/cliente/precos': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com o seu e-mail para continuar.' }) },
     'GET /api/clientes/lista': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
     'POST /api/login': { status: 403, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'origem-invalida', mensagem: 'Requisição de outra origem.' }) },
   };
@@ -72,6 +73,7 @@ describe('conferirSite', () => {
       'API (Pages Functions)',
       'API da tela Clientes',
       'API da área do cliente',
+      'Preços só para quem entrou',
       'Variáveis do painel na Cloudflare',
     ]);
     expect(lista.find((c) => c.item === 'API da tela Clientes')?.detalhe).toBe('a lista dos clientes só abre com a sessão do painel (401 sem ela)');
@@ -85,6 +87,23 @@ describe('conferirSite', () => {
     });
     expect(falhas(lista)).toEqual(['Preços fora do site público: /content/precos.json respondeu 200, esperado 404']);
     expect((await conferir()).find((c) => c.item === 'Preços fora do site público')?.detalhe).toBe('precos.json não é servido (404)');
+  });
+
+  it('os preços do cliente respondendo sem sessão (200), com cache, ou uma rota que não subiu (HTML) falham, dizendo o que viu', async () => {
+    const aberta = await conferir((site) => {
+      site['GET /api/cliente/precos'] = { status: 200, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: '{"coleira":{"n-02":780}}' };
+    });
+    expect(falhas(aberta)).toEqual(['Preços só para quem entrou: respondeu 200 (sem código), esperado 401 nao-autenticado']);
+    const comCache = await conferir((site) => {
+      site['GET /api/cliente/precos'] = { status: 401, cabecalhos: JSON_, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'x' }) };
+    });
+    expect(falhas(comCache)).toHaveLength(1);
+    expect(falhas(comCache)[0]).toMatch(/^Preços só para quem entrou: /);
+    const semFuncao = await conferir((site) => {
+      delete site['GET /api/cliente/precos'];
+    });
+    expect(falhas(semFuncao)[0]).toMatch(/^Preços só para quem entrou: respondeu 404 sem JSON: a rota dos preços não está no ar/);
+    expect((await conferir()).find((c) => c.item === 'Preços só para quem entrou')?.detalhe).toBe('os preços só saem com a sessão do cliente (401 sem ela, sem cache)');
   });
 
   it('a área do cliente sem o banco ligado ainda conta como no ar (as Functions respondem dizendo o que falta)', async () => {
