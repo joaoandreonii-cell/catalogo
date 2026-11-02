@@ -3,8 +3,8 @@ import { CHAVE_SEM_EIXOS, chaveCelula } from '../grade/celulas';
 import type { ItemPedido, Pedido } from './pedido';
 
 export type CelulaResumo = { rotulo: string; quantidade: number };
-/** Uma linha do item no pedido e na mensagem: um valor principal, ou "Quantidade" sem eixos. */
-export type LinhaResumo = { rotulo: string; ref: string | null; celulas: CelulaResumo[]; quantidade: number };
+/** Uma linha do item no pedido e na mensagem: um valor principal (`chave` é o id dele), ou "Quantidade" sem eixos (`chave` "_"). */
+export type LinhaResumo = { chave: string; rotulo: string; ref: string | null; celulas: CelulaResumo[]; quantidade: number };
 export type ResumoItem = { produto: ProdutoIndice; linhas: LinhaResumo[]; total: number; semEixos: boolean };
 
 /** As células preenchidas de um item, na ordem dos eixos (spec §8.7). Null se nenhuma célula vale. */
@@ -15,19 +15,19 @@ export function resumirItem(item: ItemPedido, produto: ProdutoIndice): ResumoIte
   const linhas: LinhaResumo[] = [];
   if (!principal) {
     const n = quantidade(CHAVE_SEM_EIXOS);
-    if (n > 0) linhas.push({ rotulo: 'Quantidade', ref: null, celulas: [], quantidade: n });
+    if (n > 0) linhas.push({ chave: CHAVE_SEM_EIXOS, rotulo: 'Quantidade', ref: null, celulas: [], quantidade: n });
   } else {
     for (const p of principal.valores) {
       if (!secundario) {
         const n = quantidade(chaveCelula(p.id, null));
-        if (n > 0) linhas.push({ rotulo: p.rotulo, ref: p.ref, celulas: [], quantidade: n });
+        if (n > 0) linhas.push({ chave: p.id, rotulo: p.rotulo, ref: p.ref, celulas: [], quantidade: n });
         continue;
       }
       const celulas = secundario.valores
         .map((s) => ({ rotulo: s.rotulo, quantidade: quantidade(chaveCelula(p.id, s.id)) }))
         .filter((c) => c.quantidade > 0);
       if (celulas.length > 0) {
-        linhas.push({ rotulo: p.rotulo, ref: p.ref, celulas, quantidade: celulas.reduce((total, c) => total + c.quantidade, 0) });
+        linhas.push({ chave: p.id, rotulo: p.rotulo, ref: p.ref, celulas, quantidade: celulas.reduce((total, c) => total + c.quantidade, 0) });
       }
     }
   }
