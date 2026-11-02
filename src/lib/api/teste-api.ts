@@ -1,5 +1,5 @@
 import { conteudoExemplo } from '../conteudo/exemplo';
-import type { Ambiente, Dependencias, LojaDaApi } from './ambiente';
+import type { Ambiente, Dependencias, LojaDaApi, TabelaDePrecos } from './ambiente';
 import { URL_DO_RESEND } from './email';
 import { ITERACOES_MINIMAS, gerarHashSenha } from './senha';
 import { cookieDeSessao } from './sessao';
@@ -18,6 +18,11 @@ export const TOKEN_DE_TESTE = 'token-falso-so-para-testes';
 export const REPO_DE_TESTE = 'loja/catalogo';
 export const INSTANTE_INICIAL = Date.UTC(2026, 9, 2, 15, 0, 0);
 export const LOJA_DE_TESTE: LojaDaApi = { nome: 'Loja de Teste', email: 'loja@loja.test', whatsapp: '554935552636' };
+/** Os preços de mentira dos testes: o Nº 03 da coleira só tem preço de Lojista, e o cinto (sem eixos) tem os dois. */
+export const PRECOS_DE_TESTE: TabelaDePrecos = {
+  'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 }, 'n-03': { lojista: 820 } },
+  'cinto-teste': { _: { lojista: 8900, atacado: 7900 } },
+};
 export const CHAVE_DO_RESEND_DE_TESTE = 'chave-do-resend-so-para-testes';
 export const SEGREDO_DO_CLIENTE_DE_TESTE = 'segredo-dos-codigos-so-para-testes-0123456789';
 export const SEGREDO_DO_TURNSTILE_DE_TESTE = 'segredo-do-turnstile-so-para-testes';
@@ -55,6 +60,7 @@ export async function criarAmbienteDeTeste(
   const deps: Dependencias = {
     env,
     loja: LOJA_DE_TESTE,
+    precos: PRECOS_DE_TESTE,
     fetch: rede,
     agora: () => agora,
     esperar: async (ms) => {

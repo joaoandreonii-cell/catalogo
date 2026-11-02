@@ -6,6 +6,7 @@ import {
   manipularExcluirConta,
   manipularPedirCadastro,
   manipularPedirCodigo,
+  manipularPrecos,
   manipularSairDoCliente,
   manipularSalvarDados,
 } from './cliente';
@@ -52,6 +53,7 @@ export const ROTAS = {
   'cliente/cadastro': { metodo: 'POST', tratar: manipularPedirCadastro },
   'cliente/conta': { metodo: 'GET', tratar: manipularConta },
   'cliente/dados': { metodo: 'POST', tratar: manipularSalvarDados },
+  'cliente/precos': { metodo: 'GET', tratar: manipularPrecos },
   'cliente/excluir': { metodo: 'POST', tratar: manipularExcluirConta },
 } as const satisfies Record<string, Rota>;
 

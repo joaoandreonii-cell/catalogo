@@ -1,4 +1,6 @@
 import config from '../../../content/config.json';
+import precosDoDeploy from '../../../content/precos.json';
+import type { CategoriaDePreco } from '../precos/categorias';
 
 /** Armazém chave-valor no formato do Workers KV (só o que a API usa). */
 export interface ArmazemChaveValor {
@@ -51,12 +53,17 @@ export type Ambiente = {
 /** O que a API sabe da loja (Configurações do painel): o nome e os contatos que os e-mails dos clientes mostram. */
 export type LojaDaApi = { nome: string; email: string; whatsapp: string };
 
+/** O `precos` do `content/precos.json`: `{ produto: { valor do eixo principal ou "_": { lojista?, atacado? } } }`, em centavos. */
+export type TabelaDePrecos = Record<string, Record<string, Partial<Record<CategoriaDePreco, number>>>>;
+
 export type FetchApi = (entrada: string, init?: RequestInit & { duplex?: 'half' }) => Promise<Response>;
 
 /** Tudo o que os tratadores da API pedem de fora, para os testes trocarem relógio, espera e rede. */
 export type Dependencias = {
   env: Ambiente;
   loja: LojaDaApi;
+  /** Os preços das duas categorias (fase 8b3). Só `GET /api/cliente/precos` os lê, e só devolve os da categoria de quem pede. */
+  precos: TabelaDePrecos;
   fetch: FetchApi;
   /** Milissegundos desde 1970. */
   agora: () => number;
@@ -77,6 +84,8 @@ export function dependenciasPadrao(env: Ambiente, waitUntil?: (tarefa: Promise<u
     env,
     // O deploy empacota o `content/config.json` junto com as Functions: uma mudança em Configurações chega aqui no deploy seguinte.
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
+    // O mesmo vale para os preços: o deploy empacota o `content/precos.json`, e um preço publicado no painel chega aqui no deploy seguinte.
+    precos: precosDoDeploy.precos,
     // Uma seta, e não `fetch` solto: nos Workers, chamar `deps.fetch(...)` com `this` trocado dá "Illegal invocation".
     fetch: (entrada, init) => fetch(entrada, init),
     agora: () => Date.now(),

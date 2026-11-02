@@ -8,9 +8,10 @@ import { alterarCliente, apagarCliente, confirmarEmail, inserirCliente, obterCli
 import { lerJson } from './corpo';
 import { enviarEmail } from './email';
 import { emailDeNovoPedido, emailDoCodigoDeAcesso, emailDoCodigoDoCadastro, type ContextoDoEmail } from './emails-de-clientes';
+import { precosDaCategoria } from './precos-do-cliente';
 import { exigirAmbiente, exigirJson, exigirOrigem, ipDoCliente } from './protecao';
 import { comTratamento, ErroApi, respostaJson, respostaVazia } from './respostas';
-import { cookieDeSaidaDoCliente, cookieDoCliente, exigirSessaoDoCliente, tokenDoCookie } from './sessao-do-cliente';
+import { cookieDeSaidaDoCliente, cookieDoCliente, exigirSessaoDoCliente, semSessaoDoCliente, tokenDoCookie } from './sessao-do-cliente';
 import type { ClienteDoPainel, ContaDoCliente, RespostaEntrar } from './tipos';
 import { conferirTurnstile } from './turnstile';
 
@@ -186,6 +187,21 @@ export function manipularConta(request: Request, deps: Dependencias): Promise<Re
     const db = await bancoDoCliente(deps);
     const { cliente } = await exigirSessaoDoCliente(request, deps, db);
     return respostaJson(contaDe(cliente));
+  });
+}
+
+/**
+ * `GET /api/cliente/precos`: os preços da categoria do cliente da sessão, só os centavos, sem o nome nem o id dela (spec da fase 8,
+ * §7.1 e §7.7). Sem cookie com a forma de um token é 401 antes de tocar o banco: o visitante anônimo nunca gasta uma consulta.
+ * `private, no-store`: nenhum cache, do navegador ou da Cloudflare, guarda uma resposta que depende de quem pede.
+ */
+export function manipularPrecos(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    if (!tokenDoCookie(request.headers.get('cookie'))) throw semSessaoDoCliente();
+    const db = await bancoDoCliente(deps);
+    const { cliente } = await exigirSessaoDoCliente(request, deps, db);
+    if (!cliente.categoria) throw semSessaoDoCliente();
+    return respostaJson(precosDaCategoria(deps.precos, cliente.categoria), 200, { 'cache-control': 'private, no-store' });
   });
 }
 

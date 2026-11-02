@@ -132,3 +132,8 @@ export type PedidoDeCadastro = { dados: DadosDoCliente; codigo: string; aceite: 
 export type ContaDoCliente = { nome: string; dados: DadosDoCliente; alteradoEm: string };
 /** `POST /api/cliente/dados`: os dados novos (o e-mail e o CNPJ ficam como estão) e a versão que a tela abriu. */
 export type PedidoSalvarDados = { dados: DadosDoCliente; alteradoEm: string };
+/**
+ * `GET /api/cliente/precos` (fase 8b3): `{ <id do produto>: { <id do valor do eixo principal, ou "_">: centavos } }` só com os
+ * preços da categoria de quem pede. Sem o nome nem o id da categoria: o cliente não sabe que existem duas.
+ */
+export type PrecosDoCliente = Record<string, Record<string, number>>;

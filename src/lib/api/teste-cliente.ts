@@ -1,6 +1,7 @@
 import { CLIENTE_VALIDO } from '../clientes/teste-clientes';
 import { TOKEN_DO_TURNSTILE_DE_TESTE } from '../clientes/turnstile';
 import type { DadosDoCliente } from '../clientes/dados';
+import type { CategoriaDePreco } from '../precos/categorias';
 import type { Ambiente } from './ambiente';
 import { prepararBanco } from './banco';
 import { inserirCliente } from './clientes-no-banco';
@@ -24,9 +25,9 @@ export async function criarAmbienteDoCliente(extras: Partial<Ambiente> = {}) {
     const texto = await r.text();
     return { status: r.status, cabecalhos: r.headers, corpo: texto ? JSON.parse(texto) : null };
   };
-  const cadastrar = async (situacao: SituacaoDoCliente = 'ativo', dados: DadosDoCliente = CLIENTE_VALIDO) => {
+  const cadastrar = async (situacao: SituacaoDoCliente = 'ativo', dados: DadosDoCliente = CLIENTE_VALIDO, categoria: CategoriaDePreco = 'lojista') => {
     await prepararBanco(amb.banco);
-    return inserirCliente(amb.banco, { dados, situacao, categoria: situacao === 'pendente' ? null : 'lojista', emailConfirmado: false, agora: amb.deps.agora() });
+    return inserirCliente(amb.banco, { dados, situacao, categoria: situacao === 'pendente' ? null : categoria, emailConfirmado: false, agora: amb.deps.agora() });
   };
   /** O último código que chegou ao e-mail (o número do assunto), depois de terminar os envios adiados. */
   const ultimoCodigo = async (email: string) => {

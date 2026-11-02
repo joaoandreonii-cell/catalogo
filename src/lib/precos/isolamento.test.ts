@@ -17,6 +17,8 @@ const PODEM_LER = [
   'scripts/conferir/conferir.ts',
   // Monta uma planilha de exemplo para a captura do guia do painel (fora do build do site).
   'scripts/guia/capturar.ts',
+  // O servidor local dos testes ponta a ponta faz o papel das Functions: entrega a elas os preços do `content/precos.json`.
+  'scripts/painel/servidor.ts',
 ];
 
 function codigo(pasta: string): string[] {

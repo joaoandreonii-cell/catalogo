@@ -64,9 +64,14 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     TURNSTILE_SECRET: SEGREDO_DO_TURNSTILE,
   };
   const config = JSON.parse(String(opcoes.arquivos['content/config.json'])) as { loja: Dependencias['loja'] };
+  // Como no deploy: os preços são os do `content/precos.json` de quando o servidor subiu (publicar pelo painel não os muda aqui).
+  const precos = opcoes.arquivos['content/precos.json']
+    ? (JSON.parse(String(opcoes.arquivos['content/precos.json'])) as { precos: Dependencias['precos'] }).precos
+    : {};
   const deps: Dependencias = {
     env,
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
+    precos,
     fetch: (url, init) => {
       if (url === URL_DO_RESEND) return resend.fetch(url, init);
       if (url === URL_DO_TURNSTILE) return turnstile.fetch(url, init);

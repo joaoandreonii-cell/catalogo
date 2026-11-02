@@ -176,6 +176,30 @@ describe('servidor local do painel', () => {
     expect(entrada.headers.getSetCookie()[0]).toMatch(/^pc_cliente=/);
   });
 
+  it('os preços do cliente são os do content/precos.json de quando o servidor subiu, e sem o arquivo a resposta é vazia', async () => {
+    const precos = JSON.stringify({ precos: { 'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 } } } });
+    for (const [arquivos, esperado] of [
+      [{ ...arquivosDeConteudo(conteudoExemplo()), 'content/precos.json': precos }, { 'coleira-teste': { 'n-02': 780 } }],
+      [arquivosDeConteudo(conteudoExemplo()), {}],
+    ] as const) {
+      const { url, chamar, entrar } = await subir({ rotasDeTeste: true, arquivos });
+      const cookie = await entrar();
+      await chamar('/api/clientes/salvar', { method: 'POST', cookie, body: JSON.stringify({ dados: CLIENTE_VALIDO, categoria: 'lojista' }) });
+      await chamar('/api/cliente/codigo', { method: 'POST', body: JSON.stringify({ email: 'compras@boavista.com.br', finalidade: 'entrar', turnstile: TOKEN_DO_TURNSTILE_DE_TESTE }) });
+      let codigo: string | undefined;
+      for (let i = 0; i < 50 && !codigo; i++) {
+        const caixa = (await (await fetch(`${url}/__teste/emails`)).json()) as { subject: string }[];
+        codigo = caixa.find((e) => e.subject.startsWith('Seu código de acesso'))?.subject.slice(-7).replace(' ', '');
+        if (!codigo) await new Promise((resolver) => setTimeout(resolver, 20));
+      }
+      const entrada = await chamar('/api/cliente/entrar', { method: 'POST', body: JSON.stringify({ email: 'compras@boavista.com.br', codigo }) });
+      const resposta = await chamar('/api/cliente/precos', { cookie: entrada.headers.getSetCookie()[0].split(';')[0] });
+      expect([resposta.status, await resposta.json()]).toEqual([200, esperado]);
+      await servidor?.fechar();
+      servidor = null;
+    }
+  });
+
   it('a caixa de saída e o pedido pendente de teste ficam desligados por padrão', async () => {
     const { url } = await subir();
     expect((await fetch(`${url}/__teste/emails`)).status).toBe(404);
