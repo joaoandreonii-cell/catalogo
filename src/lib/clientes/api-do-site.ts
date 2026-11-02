@@ -1,4 +1,4 @@
-import type { ContaDoCliente, PedidoDeCadastro, PedidoDeCodigo, RespostaEntrar } from '../api/tipos';
+import type { ContaDoCliente, PedidoDeCadastro, PedidoDeCodigo, PrecosDoCliente, RespostaEntrar } from '../api/tipos';
 import type { DadosDoCliente } from './dados';
 import { ErroDaApi, lerJsonDaApi, pedirNaApi, type Buscar } from '../painel/api';
 import { armazemDoSinal, type ArmazemDoSinal } from './sinal';
@@ -12,6 +12,8 @@ export type ApiDoSite = {
   sair(): Promise<void>;
   pedirCadastro(pedido: PedidoDeCadastro): Promise<void>;
   conta(): Promise<ContaDoCliente>;
+  /** Os preços da categoria de quem entrou, só os centavos (fase 8b3). Guardá-los é com `area-na-memoria.ts`, e só na memória. */
+  precos(): Promise<PrecosDoCliente>;
   salvarDados(dados: DadosDoCliente, alteradoEm: string): Promise<ContaDoCliente>;
   excluirConta(): Promise<void>;
 };
@@ -45,6 +47,7 @@ export function criarApiDoSite(buscar: Buscar = (entrada, init) => fetch(entrada
       await pedir('POST', 'cadastro', pedido);
     },
     conta: async () => lerJsonDaApi<ContaDoCliente>(await pedir('GET', 'conta')),
+    precos: async () => lerJsonDaApi<PrecosDoCliente>(await pedir('GET', 'precos')),
     async salvarDados(dados, alteradoEm) {
       const conta = await lerJsonDaApi<ContaDoCliente>(await pedir('POST', 'dados', { dados, alteradoEm }));
       sinal.gravar(conta.nome);

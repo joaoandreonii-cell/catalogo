@@ -3,6 +3,7 @@ import { criarAmbienteDoCliente } from '../api/teste-cliente';
 import { ORIGEM_DE_TESTE } from '../api/teste-api';
 import { criarApiDoSite } from './api-do-site';
 import { criarArmazemDoSinal } from './sinal';
+import { TOKEN_DO_TURNSTILE_DE_TESTE } from './turnstile';
 
 /**
  * Só para os testes das páginas do cliente: a API de verdade sobre o banco e o Resend de mentira, um "navegador" que guarda o
@@ -27,5 +28,11 @@ export async function criarSiteDeTeste(extras: Parameters<typeof criarAmbienteDo
     removeItem: (chave: string) => void guardado.delete(chave),
   } as Storage;
   const sinal = criarArmazemDoSinal(() => armazenamento);
-  return { ...amb, buscar, sinal, api: criarApiDoSite(buscar, sinal), cookieDoNavegador: () => cookie };
+  const api = criarApiDoSite(buscar, sinal);
+  /** Pede o código, lê no e-mail e entra pela API do site: o cookie e o sinal ficam no "navegador". */
+  const entrarNoSite = async (email = 'compras@boavista.com.br') => {
+    await api.pedirCodigo({ email, finalidade: 'entrar', turnstile: TOKEN_DO_TURNSTILE_DE_TESTE });
+    return api.entrar(email, (await amb.ultimoCodigo(email))!);
+  };
+  return { ...amb, buscar, sinal, api, entrarNoSite, armazenamento, cookieDoNavegador: () => cookie };
 }
