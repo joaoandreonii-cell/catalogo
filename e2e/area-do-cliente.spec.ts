@@ -22,6 +22,18 @@ test('o visitante anônimo não faz nenhuma chamada à API, nem na página do pr
   expect(chamadas).toEqual([]);
 });
 
+test('o visitante anônimo não vê preço nenhum, nem "sob consulta", nem a coluna de preços (produto com grade, sem eixos e pedido)', async ({ page }) => {
+  for (const caminho of ['/p/coleira-dupla-de-polipropileno', '/p/cinto-para-carpinteiro-couro-cromo', '/p/cinto-para-eletricista-em-couro-cromo', '/pedido']) {
+    await page.goto(caminho);
+    await expect(page.getByRole('main')).toBeVisible();
+    // Espera hidratar: a página do produto carrega a grade; a do pedido, o aviso de pedido vazio.
+    await expect(page.getByRole('link', { name: /^Pedido/ }).first()).toBeVisible();
+    const texto = await page.locator('body').innerText();
+    expect(texto, caminho).not.toMatch(/R\$|sob consulta|Preço un\./);
+    expect(await page.getByRole('columnheader', { name: 'Valor' }).count(), caminho).toBe(0);
+  }
+});
+
 test('"Entrar" leva a /entrar, voltando para a página de onde saiu', async ({ page }) => {
   await page.goto('/p/coleira-dupla-de-polipropileno');
   await (await acesso(page)).getByRole('link', { name: 'Entrar' }).filter({ visible: true }).click();
