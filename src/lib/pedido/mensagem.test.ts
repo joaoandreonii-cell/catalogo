@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { PrecosDoCliente } from '../api/tipos';
 import { conteudoExemplo } from '../conteudo/exemplo';
 import { gerarCatalogo } from '../conteudo/indice';
 import { lojistaVazio, type DadosLojista } from './lojista';
-import { dataHora, montarMensagem } from './mensagem';
+import { dataHora, montarMensagem, montarMensagemDoCliente } from './mensagem';
 import { pedidoVazio, type ItemPedido, type Pedido } from './pedido';
 import { resumirPedido, textoLinha } from './resumo';
+import { valorizarPedido } from './valores';
 import { cabeNoLink, LIMITE_MENSAGEM_WHATSAPP, linkWhatsApp } from './whatsapp';
 
 /** Catálogo de exemplo com as três formas: cinto sem eixos, bainha com um eixo e coleira com dois. */
@@ -149,5 +151,59 @@ describe('WhatsApp', () => {
     expect(LIMITE_MENSAGEM_WHATSAPP).toBe(3000);
     expect(cabeNoLink('a'.repeat(3000))).toBe(true);
     expect(cabeNoLink('a'.repeat(3001))).toBe(false);
+  });
+});
+
+describe('montarMensagemDoCliente', () => {
+  const conta = { razaoSocial: 'Pet Shop Exemplo Ltda', nomeFantasia: 'Pet Exemplo', cnpj: '11222333000181', cidade: 'Chapecó', uf: 'SC', contato: 'Maria Souza' };
+  // O Nº 04 da coleira fica sem preço.
+  const precos: PrecosDoCliente = { 'coleira-teste': { 'n-03': 820 }, 'cinto-teste': { _: 8900 }, 'bainha-teste': { '10': 1500, '12': 1800 } };
+  const mensagem = (itens: ItemPedido[], tabela = precos, extras: Partial<Parameters<typeof montarMensagemDoCliente>[0]> = {}) => {
+    const valorizado = valorizarPedido(resumirPedido(comItens(...itens), produtos()), tabela);
+    return montarMensagemDoCliente({ nomeLoja: 'Pacce Coleiras', conta, observacoes: 'entregar junto com o pedido anterior', itens: valorizado.itens, total: valorizado.total, agora, ...extras });
+  };
+
+  it('traz os dados da conta, o valor de cada linha, o subtotal de cada produto e o total em reais', () => {
+    const sortidas: ItemPedido = { produtoId: 'coleira-teste', nome: 'Coleira Teste', quantidades: { 'n-03|sortidas': 20, 'n-03|preto': 10 } };
+    expect(mensagem([sortidas, cinto, bainha])).toBe(
+      [
+        '*PEDIDO · Pacce Coleiras*',
+        'Gerado em 01/10/2026 14:32 pelo catálogo online',
+        'Loja: Pet Shop Exemplo Ltda (Pet Exemplo) · CNPJ 11.222.333/0001-81',
+        'Cidade: Chapecó/SC · Contato: Maria Souza',
+        '',
+        '*1) Coleira Teste*',
+        'Nº 03 (Ref. 1594): Preto 10 · Sortidas 20',
+        '  30 un. × R$ 8,20 = R$ 246,00',
+        'Subtotal: 30 un. · R$ 246,00',
+        '',
+        '*2) Cinto Teste* (Ref. 1727)',
+        'Quantidade: 6 un. × R$ 89,00 = R$ 534,00',
+        '',
+        '*3) Bainha Teste* (Ref. 23)',
+        '10": 4 un. × R$ 15,00 = R$ 60,00',
+        '12" (Ref. 2312): 2 un. × R$ 18,00 = R$ 36,00',
+        'Subtotal: 6 un. · R$ 96,00',
+        '',
+        '*Total: 42 un. em 3 produtos · R$ 876,00*',
+        'Obs.: entregar junto com o pedido anterior',
+      ].join('\n'),
+    );
+  });
+
+  it('item sem preço diz "preço sob consulta", e o total "+ itens sob consulta"', () => {
+    const texto = mensagem([coleira, cinto]);
+    expect(texto).toContain(
+      ['Nº 03 (Ref. 1594): Preto 10 · Azul 5', '  15 un. × R$ 8,20 = R$ 123,00', 'Nº 04 (Ref. 1595): Azul 6', '  6 un. · preço sob consulta', 'Subtotal: 21 un. · R$ 123,00 + itens sob consulta'].join('\n'),
+    );
+    expect(texto).toContain('*Total: 27 un. em 2 produtos · R$ 657,00 + itens sob consulta*');
+    expect(mensagem([coleira], {})).toContain('*Total: 21 un. em 1 produto · sob consulta*');
+    expect(mensagem([bainha], { 'bainha-teste': { '10': 1500 } })).toContain('12" (Ref. 2312): 2 un. · preço sob consulta');
+  });
+
+  it('sem nome fantasia, CNPJ e observações, essas partes não aparecem; nunca diz a categoria', () => {
+    const texto = mensagem([cinto], precos, { conta: { ...conta, nomeFantasia: ' ', cnpj: '' }, observacoes: '  ' });
+    expect(texto).toContain('Loja: Pet Shop Exemplo Ltda\n');
+    expect(texto).not.toMatch(/CNPJ|Obs\.|lojista|atacado|categoria/i);
   });
 });

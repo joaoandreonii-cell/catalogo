@@ -45,9 +45,14 @@ export function resumirPedido(pedido: Pedido, produtos: readonly ProdutoIndice[]
   });
 }
 
+/** "Nº 05 (Ref. 1596)", "Nº 08" ou "Quantidade": o começo da linha, antes dos dois pontos. */
+export function cabecaDaLinha(linha: LinhaResumo): string {
+  return linha.ref ? `${linha.rotulo} (Ref. ${linha.ref})` : linha.rotulo;
+}
+
 /** "Nº 05 (Ref. 1596): Preto 10 · Vermelho 5", "Nº 08: 4 un." ou "Quantidade: 6 un." */
 export function textoLinha(linha: LinhaResumo): string {
-  const cabeca = linha.ref ? `${linha.rotulo} (Ref. ${linha.ref})` : linha.rotulo;
+  const cabeca = cabecaDaLinha(linha);
   const corpo =
     linha.celulas.length > 0 ? linha.celulas.map((c) => `${c.rotulo} ${c.quantidade}`).join(' · ') : `${linha.quantidade} un.`;
   return `${cabeca}: ${corpo}`;
