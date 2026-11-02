@@ -315,7 +315,7 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 
 ## 11. Área do cliente
 
-A área do cliente (fase 8 da spec) entra no ar em partes. Desde a fase 8b2, o site já tem as páginas de entrar, de pedir cadastro e de Minha conta, mas elas só aparecem depois do último passo da seção 11.4. Até lá, o site público continua igual.
+A área do cliente (fase 8 da spec) entra no ar em partes. Desde a fase 8b2, o site já tem as páginas de entrar, de pedir cadastro e de Minha conta; desde a 8b3, o cliente que entra vê os preços da categoria dele na página do produto, no pedido e na mensagem do WhatsApp. Tudo isso só aparece depois do último passo da seção 11.4. Até lá, o site público continua igual, e nenhum preço sai do servidor.
 
 ### 11.1 Banco dos clientes (D1)
 
@@ -383,6 +383,28 @@ A ordem importa: cada passo depende do anterior, e o último é o que faz o "Ent
 4. Bloqueie no painel: Minha conta volta para Entrar. Desbloqueie.
 5. Exclua a conta em Minha conta.
 6. Rode o `npm run conferir`: tudo certo.
+7. Faça a conferência dos preços (seção 11.5).
+
+### 11.5 Conferir os preços para o cliente
+
+Faça com um e-mail seu e o WhatsApp da loja. **O pedido de teste chega de verdade à loja:** avise quem atende que é um teste.
+
+**Antes:** na tela **Preços**, o produto de teste precisa ter preço nas duas categorias, e um tamanho sem preço em alguma delas (para ver o "sob consulta"). Os preços chegam ao cliente junto com a publicação: um preço publicado agora só aparece para o cliente depois do **No ar ✓**, porque o site e o servidor dos preços são publicados juntos.
+
+1. Peça cadastro em `/cadastro` com o seu e-mail e aprove no painel como **Lojista** (passos 1 e 2 da conferência da seção 11.4).
+2. Entre em `/entrar` e abra o produto de teste:
+   - a planilha (ou a lista, ou a sanfona no celular) mostra o preço de cada tamanho;
+   - ao digitar quantidades, aparecem o valor de cada linha e o total em reais na barra de baixo;
+   - um tamanho sem preço diz "sob consulta", e o total ganha "+ itens sob consulta".
+3. Adicione ao pedido e abra o **Pedido**: "Dados da sua conta" mostra os dados do cadastro, e cada produto mostra "quantidade × preço = valor", o subtotal e o total.
+4. Toque em **Enviar pelo WhatsApp**: a mensagem sai com os dados da conta e os valores. Ela não diz "Lojista" nem "Atacado".
+5. No painel, na ficha do cliente, mude a categoria para **Atacado** e salve. Abra o pedido de novo: os preços são os de Atacado.
+6. **Bloqueie** o cliente: o site volta a ser o de quem não entrou, sem nenhum valor. **Desbloqueie**, entre de novo e **exclua** o cliente de teste.
+
+**O que o agente confere por fora,** sem precisar de você:
+- o `npm run conferir`: 16 de 16, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente);
+- a página anônima não faz nenhuma chamada a `/api`, e nenhum arquivo do site nem o PDF tem preço;
+- o PageSpeed das páginas públicas continua com 90 ou mais em desempenho e acessibilidade.
 
 ## 12. Incidente com dados de clientes
 

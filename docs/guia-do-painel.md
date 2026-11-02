@@ -160,7 +160,7 @@ O painel funciona no celular: o menu fica embaixo, e a pré-visualização abre 
 
 ## 15. Preços
 
-Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacado**. Os preços nunca aparecem no site público nem no PDF: quando a área do cliente entrar no ar, cada cliente vai ver só os da categoria dele.
+Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacado**. Os preços nunca aparecem no site público nem no PDF: só o cliente que entrou (seção 16) vê os da categoria dele, na página do produto, no pedido e na mensagem do WhatsApp. Um tamanho sem preço aparece como "sob consulta".
 
 ![A tela Preços, com a busca, o filtro "Só sem preço", o botão de reajuste e um preço mudado, realçado, com o publicado riscado embaixo](guia-do-painel/15-precos.png)
 
@@ -177,7 +177,7 @@ Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacad
 ![A janela Importar planilha, com três preços que mudam, os que ficam iguais e o aviso de uma linha ignorada](guia-do-painel/17-importar.png)
 
 - **Descartar alterações dos preços:** volta todos os preços aos publicados.
-- Os preços são publicados com o botão **Publicar**, como os produtos, e ficam no **Histórico** (dá para desfazer). Excluir um produto, ou um tamanho, tira o preço dele na mesma publicação.
+- Os preços são publicados com o botão **Publicar**, como os produtos, e ficam no **Histórico** (dá para desfazer). Eles chegam ao cliente junto com a publicação: quando aparecer **No ar ✓**, o cliente que abrir ou recarregar a página já vê os valores novos. Excluir um produto, ou um tamanho, tira o preço dele na mesma publicação.
 
 ## 16. Clientes
 
@@ -199,4 +199,5 @@ Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o q
 - **Bloquear acesso:** o cliente não entra mais no site, e quem estava dentro sai na hora. Os dados ficam guardados, e **Desbloquear acesso** devolve tudo como estava.
 - **Excluir cliente…:** apaga o cadastro na hora, sem como desfazer.
 - **Se o e-mail não sair** (limite do dia ou serviço fora do ar), a ação vale do mesmo jeito, e a tela avisa: "O e-mail não foi enviado; avise o cliente pelo WhatsApp."
+- **Mudar a categoria** vale na próxima vez que o cliente abrir o pedido ou recarregar a página. **Bloquear** tira os preços na hora.
 - **Antes de a área do cliente entrar no ar no site,** os clientes ainda não conseguem entrar. Dá para cadastrar e organizar a lista antes. Os e-mails levam o cliente à página `/entrar`, que só existe no site com a área do cliente: por isso o Resend só se liga depois dela (seção 11.2 da Operação). Enquanto os e-mails não estiverem ligados, a tela também avisa isso.
