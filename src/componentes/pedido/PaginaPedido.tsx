@@ -2,12 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { AvisoDosPrecos } from '@/componentes/clientes/AvisoDosPrecos';
+import { useAreaDoCliente } from '@/componentes/clientes/useAreaDoCliente';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
 import { carregarIndice } from '@/lib/busca/carregar-indice';
 import type { ProdutoIndice } from '@/lib/conteudo/indice';
+import { armazemDaArea } from '@/lib/clientes/area-na-memoria';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { removerItem } from '@/lib/pedido/pedido';
 import { resumirPedido, type ResumoItem } from '@/lib/pedido/resumo';
+import { textoDoTotal, valorizarPedido } from '@/lib/pedido/valores';
 import { plural } from '@/lib/texto/plural';
 import { EnvioPedido } from './EnvioPedido';
 import { ItemDoPedido } from './ItemDoPedido';
@@ -25,6 +29,8 @@ export function PaginaPedido({ whatsapp, nomeLoja, hrefMontar }: Props) {
   const hidratado = useHidratado();
   const pedido = usePedido();
   const persistente = usePedidoPersistente();
+  // A página do pedido renova os preços e a conta sempre que abre: a mensagem sai com os valores e os dados de agora.
+  const area = useAreaDoCliente({ renovar: true });
   const [catalogo, setCatalogo] = useState<Catalogo>({ tipo: 'carregando' });
   const [removendo, setRemovendo] = useState<ResumoItem | null>(null);
   const temItens = pedido.itens.length > 0;
@@ -74,6 +80,7 @@ export function PaginaPedido({ whatsapp, nomeLoja, hrefMontar }: Props) {
 
   const itens = resumirPedido(pedido, catalogo.produtos);
   const unidades = itens.reduce((total, item) => total + item.total, 0);
+  const valorizado = area.estado === 'pronto' ? valorizarPedido(itens, area.precos) : null;
 
   return (
     <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
@@ -83,19 +90,37 @@ export function PaginaPedido({ whatsapp, nomeLoja, hrefMontar }: Props) {
         </h2>
         {avisoMemoria}
         <ol className="mt-4 border-t-2 border-marinho">
-          {itens.map((resumo) => (
-            <ItemDoPedido key={resumo.produto.id} resumo={resumo} aoRemover={() => setRemovendo(resumo)} />
+          {itens.map((resumo, i) => (
+            <ItemDoPedido key={resumo.produto.id} resumo={resumo} aoRemover={() => setRemovendo(resumo)} valorizado={valorizado?.itens[i]} />
           ))}
         </ol>
         <p className="mt-4 font-mono text-sm uppercase text-marinho">
           {itens.length} {plural(itens.length, 'produto', 'produtos')} · {unidades} un.
         </p>
+        {valorizado && (
+          <p className="mt-1 font-mono text-sm uppercase text-marinho">
+            Total: <strong className="texto-secao font-sans text-2xl">{textoDoTotal(valorizado.total)}</strong>
+          </p>
+        )}
       </section>
       <section aria-labelledby="pedido-dados" className="border-t-2 border-marinho bg-cartao p-4 sm:p-6">
         <h2 id="pedido-dados" className="texto-secao mb-4 text-2xl text-marinho">
-          Dados da loja
+          {valorizado ? 'Dados da sua conta' : 'Dados da loja'}
         </h2>
-        <EnvioPedido itens={itens} lojista={pedido.lojista} whatsapp={whatsapp} nomeLoja={nomeLoja} />
+        {area.estado === 'carregando' ? (
+          <AvisoDosPrecos area={area} aoTentar={() => void armazemDaArea.recarregar()} />
+        ) : (
+          <>
+            <AvisoDosPrecos area={area} aoTentar={() => void armazemDaArea.recarregar()} className="mb-4" />
+            <EnvioPedido
+              itens={itens}
+              lojista={pedido.lojista}
+              whatsapp={whatsapp}
+              nomeLoja={nomeLoja}
+              cliente={area.estado === 'pronto' && valorizado ? { conta: area.conta.dados, itens: valorizado.itens, total: valorizado.total } : undefined}
+            />
+          </>
+        )}
       </section>
       <DialogoConfirmacao
         aberto={removendo !== null}

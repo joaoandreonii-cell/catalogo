@@ -5,7 +5,9 @@ import { conteudoExemplo } from '@/lib/conteudo/exemplo';
 import { gerarCatalogo } from '@/lib/conteudo/indice';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { salvarItem } from '@/lib/pedido/pedido';
+import { CLIENTE_VALIDO } from '@/lib/clientes/teste-clientes';
 import { resumirPedido } from '@/lib/pedido/resumo';
+import { valorizarPedido } from '@/lib/pedido/valores';
 import { linkWhatsApp } from '@/lib/pedido/whatsapp';
 import { EnvioPedido } from './EnvioPedido';
 import { usePedido } from './usePedido';
@@ -13,10 +15,12 @@ import { usePedido } from './usePedido';
 const produtos = gerarCatalogo(conteudoExemplo(), '2026-10-01T12:00:00.000Z').produtos;
 const WHATSAPP = '554935552636';
 
-function Envio({ limiteMensagem }: { limiteMensagem?: number }) {
+function Envio({ limiteMensagem, comPrecos = false }: { limiteMensagem?: number; comPrecos?: boolean }) {
   const pedido = usePedido();
+  const valorizado = valorizarPedido(resumirPedido(pedido, produtos), { 'cinto-teste': { _: 8900 } });
   return (
     <EnvioPedido
+      cliente={comPrecos ? { conta: CLIENTE_VALIDO, itens: valorizado.itens, total: valorizado.total } : undefined}
       itens={resumirPedido(pedido, produtos)}
       lojista={pedido.lojista}
       whatsapp={WHATSAPP}
@@ -115,6 +119,36 @@ describe('EnvioPedido', () => {
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Sim, limpar pedido' }));
     expect(armazemPedido.obter().itens).toEqual([]);
     expect(armazemPedido.obter().lojista.loja).toBe('Pet Shop Exemplo Ltda');
+  });
+
+  it('de quem entrou: sem formulário nem erros, abre o WhatsApp com os dados da conta e os valores', () => {
+    render(<Envio comPrecos />);
+    expect(screen.queryByRole('textbox', { name: 'Nome da loja ou razão social' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar pelo WhatsApp' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    const link = linkWhatsApp(
+      WHATSAPP,
+      [
+        '*PEDIDO · Pacce Coleiras*',
+        'Gerado em 01/10/2026 14:32 pelo catálogo online',
+        'Loja: Agropecuária Boa Vista Ltda (Boa Vista Agro) · CNPJ 11.222.333/0001-81',
+        'Cidade: Capinzal/SC · Contato: Maria Souza',
+        '',
+        '*1) Cinto Teste* (Ref. 1727)',
+        'Quantidade: 6 un. × R$ 89,00 = R$ 534,00',
+        '',
+        '*Total: 6 un. em 1 produto · R$ 534,00*',
+      ].join('\n'),
+    );
+    expect(abrir).toHaveBeenCalledWith(link, '_blank', 'noopener');
+  });
+
+  it('de quem entrou, a mensagem longa também é copiada e o WhatsApp abre sem texto', async () => {
+    render(<Envio comPrecos limiteMensagem={50} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar pelo WhatsApp' }));
+    expect(abrir).toHaveBeenCalledWith(linkWhatsApp(WHATSAPP), '_blank', 'noopener');
+    expect(escrever).toHaveBeenCalledOnce();
+    expect(String(escrever.mock.calls[0][0])).toContain('*Total: 6 un. em 1 produto · R$ 534,00*');
   });
 
   it('"Não, manter" fecha a pergunta e mantém o pedido', () => {

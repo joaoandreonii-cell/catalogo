@@ -2,20 +2,28 @@
 
 import { useState, type FormEvent } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
+import type { DadosDoCliente } from '@/lib/clientes/dados';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { CAMPOS_LOJISTA, validarLojista, type CampoLojista, type DadosLojista } from '@/lib/pedido/lojista';
-import { montarMensagem } from '@/lib/pedido/mensagem';
+import { montarMensagem, montarMensagemDoCliente } from '@/lib/pedido/mensagem';
 import { definirLojista, limparItens } from '@/lib/pedido/pedido';
 import type { ResumoItem } from '@/lib/pedido/resumo';
+import type { ItemValorizado, Total } from '@/lib/pedido/valores';
 import { cabeNoLink, LIMITE_MENSAGEM_WHATSAPP, linkWhatsApp } from '@/lib/pedido/whatsapp';
 import { copiarTexto } from './copiarTexto';
-import { FormularioLojista } from './FormularioLojista';
+import { DadosDaConta } from './DadosDaConta';
+import { CampoObservacoes, FormularioLojista } from './FormularioLojista';
 
 type Props = {
   itens: ResumoItem[];
   lojista: DadosLojista;
   whatsapp: string;
   nomeLoja: string;
+  /**
+   * Quem entrou (spec da fase 8, §7.7): os dados da conta no lugar do formulário, e a mensagem com os valores. Sem isto, é o pedido
+   * de sempre. Tudo já está na memória da página: o clique que abre o WhatsApp não espera nada.
+   */
+  cliente?: { conta: DadosDoCliente; itens: readonly ItemValorizado[]; total: Total };
   /** Só para testes: troca o LIMITE_MENSAGEM_WHATSAPP. */
   limiteMensagem?: number;
 };
@@ -43,12 +51,13 @@ function TextoParaCopiar({ mensagem }: { mensagem: string }) {
 }
 
 /** Formulário do lojista e envio (spec §8.7): WhatsApp, cópia, "Limpar pedido" e "Conseguiu enviar?". */
-export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, limiteMensagem = LIMITE_MENSAGEM_WHATSAPP }: Props) {
+export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, cliente, limiteMensagem = LIMITE_MENSAGEM_WHATSAPP }: Props) {
   const [tentou, setTentou] = useState(false);
   const [envio, setEnvio] = useState<Envio | null>(null);
   const [copia, setCopia] = useState<Copia>(null);
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
-  const erros = tentou ? validarLojista(lojista) : {};
+  // Os dados de quem entrou vêm da conta, já validados no cadastro: não há o que conferir (as observações têm limite na caixa).
+  const erros = tentou && !cliente ? validarLojista(lojista) : {};
   const temErros = Object.keys(erros).length > 0;
 
   function mudarCampo(campo: CampoLojista, valor: string) {
@@ -57,6 +66,9 @@ export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, limiteMensagem
 
   /** Valida e monta a mensagem. Com erro, foca o primeiro campo inválido e devolve null. */
   function prepararMensagem(): string | null {
+    if (cliente) {
+      return montarMensagemDoCliente({ nomeLoja, conta: cliente.conta, observacoes: lojista.observacoes, itens: cliente.itens, total: cliente.total, agora: new Date() });
+    }
     setTentou(true);
     const encontrados = validarLojista(lojista);
     const primeiro = CAMPOS_LOJISTA.find((campo) => encontrados[campo]);
@@ -100,7 +112,14 @@ export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, limiteMensagem
 
   return (
     <form noValidate onSubmit={enviar}>
-      <FormularioLojista dados={lojista} erros={erros} aoMudar={mudarCampo} />
+      {cliente ? (
+        <div className="grid gap-4">
+          <DadosDaConta conta={cliente.conta} />
+          <CampoObservacoes valor={lojista.observacoes} aoMudar={(valor) => mudarCampo('observacoes', valor)} />
+        </div>
+      ) : (
+        <FormularioLojista dados={lojista} erros={erros} aoMudar={mudarCampo} />
+      )}
       <div className="mt-6 flex flex-wrap gap-2">
         <button
           type="submit"

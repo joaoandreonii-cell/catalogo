@@ -17,6 +17,37 @@ const EXEMPLOS_LOJISTA: Partial<Record<CampoLojista, string>> = {
   observacoes: 'Ex.: prazo de entrega, transportadora, forma de pagamento',
 };
 
+/** As observações do pedido (spec §8.7): valem por pedido, com ou sem login. O pedido de quem entrou só tem este campo. */
+export function CampoObservacoes({ valor, erro, aoMudar }: { valor: string; erro?: string; aoMudar: (valor: string) => void }) {
+  return (
+    <div>
+      <label htmlFor="lojista-observacoes" className={ROTULO}>
+        Observações (opcional)
+      </label>
+      <textarea
+        id="lojista-observacoes"
+        name="observacoes"
+        value={valor}
+        placeholder={EXEMPLOS_LOJISTA.observacoes}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={['lojista-observacoes-contador', erro ? 'lojista-observacoes-erro' : null].filter(Boolean).join(' ')}
+        onChange={(e) => aoMudar(e.target.value)}
+        rows={3}
+        maxLength={LIMITE_OBSERVACOES}
+        className={`${CAMPO} py-2`}
+      />
+      <p id="lojista-observacoes-contador" className="mt-1 text-right font-mono text-[11px] text-cinza">
+        {valor.length}/{LIMITE_OBSERVACOES}
+      </p>
+      {erro && (
+        <p id="lojista-observacoes-erro" className="mt-1 text-sm text-erro">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Campos do lojista (spec §8.7). Os ids `lojista-<campo>` recebem o foco quando há erro. */
 export function FormularioLojista({ dados, erros, aoMudar }: Props) {
   function ligar(campo: CampoLojista, descricao?: string) {
@@ -96,21 +127,7 @@ export function FormularioLojista({ dados, erros, aoMudar }: Props) {
         <input {...ligar('comprador')} type="text" required autoComplete="name" className={CAMPO} />
         {erro('comprador')}
       </div>
-      <div>
-        <label htmlFor="lojista-observacoes" className={ROTULO}>
-          Observações (opcional)
-        </label>
-        <textarea
-          {...ligar('observacoes', 'lojista-observacoes-contador')}
-          rows={3}
-          maxLength={LIMITE_OBSERVACOES}
-          className={`${CAMPO} py-2`}
-        />
-        <p id="lojista-observacoes-contador" className="mt-1 text-right font-mono text-[11px] text-cinza">
-          {dados.observacoes.length}/{LIMITE_OBSERVACOES}
-        </p>
-        {erro('observacoes')}
-      </div>
+      <CampoObservacoes valor={dados.observacoes} erro={erros.observacoes} aoMudar={(valor) => aoMudar('observacoes', valor)} />
     </div>
   );
 }
