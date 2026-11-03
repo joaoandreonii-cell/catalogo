@@ -3,7 +3,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PedidoGravado, PedidoParaGravar } from '@/lib/api/tipos';
 import { ErroDaApi } from '@/lib/painel/api';
+import { armazemPedido } from '@/lib/pedido/armazem';
 import { criarArmazemDeEnvios } from '@/lib/pedido/envios';
+import { salvarItem } from '@/lib/pedido/pedido';
 import { AvisoDoHistorico } from './AvisoDoHistorico';
 
 const EMAIL = 'compras@boavista.com.br';
@@ -79,6 +81,24 @@ describe('AvisoDoHistorico', () => {
     mostrar();
     expect(await screen.findByText('Um pedido enviado em 03/11/2026 14:32 não pôde ser guardado no seu histórico: os produtos dele saíram do catálogo.')).toBeInTheDocument();
     expect(envios.pendentes(EMAIL, DEPOIS)).toEqual([]);
+  });
+
+  it('uma nova tentativa que dá certo com o pedido já vazio esquece o envio gravado: o mesmo pedido refeito depois é outro pedido', async () => {
+    armazemPedido.esquecer();
+    const primeiro = envios.registrar(EMAIL, [CINTO], '', ENVIADO);
+    mostrar();
+    await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.');
+    expect(envios.registrar(EMAIL, [CINTO], '', DEPOIS).identificador).not.toBe(primeiro.identificador);
+  });
+
+  it('com um pedido em montagem, o envio gravado fica (reenviar o mesmo pedido, depois de "Não, manter", grava por cima)', async () => {
+    armazemPedido.esquecer();
+    armazemPedido.atualizar((p) => salvarItem(p, { produtoId: 'cinto-teste', nome: 'Cinto Teste', quantidades: { _: 6 } }));
+    const primeiro = envios.registrar(EMAIL, [CINTO], '', ENVIADO);
+    mostrar();
+    await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.');
+    expect(envios.registrar(EMAIL, [CINTO], '', DEPOIS).identificador).toBe(primeiro.identificador);
+    armazemPedido.esquecer();
   });
 
   it('só tenta o que é da conta que entrou', async () => {

@@ -100,6 +100,17 @@ describe('o que o site lembra dos envios para o histórico', () => {
     expect(envios.pendentes(EMAIL, AGORA)).toEqual([]);
   });
 
+  it('o envio já gravado também vence em 24 horas: o mesmo pedido refeito dias depois é outro pedido (e não grava por cima do antigo)', () => {
+    const { envios, texto } = criar();
+    const antigo = envios.registrar(EMAIL, [COLEIRA], '', AGORA);
+    envios.marcarGravado(antigo.identificador);
+    expect(envios.registrar(EMAIL, [COLEIRA], '', AGORA + VALIDADE_DO_ENVIO_PENDENTE_MS - 1000).identificador).toBe(antigo.identificador);
+    envios.marcarGravado(antigo.identificador);
+    const semana = envios.registrar(EMAIL, [COLEIRA], '', AGORA + 7 * VALIDADE_DO_ENVIO_PENDENTE_MS);
+    expect(semana.identificador).not.toBe(antigo.identificador);
+    expect(texto()).not.toContain(antigo.identificador);
+  });
+
   it(`guarda no máximo ${MAXIMO_DE_ENVIOS} envios pendentes, os mais novos`, () => {
     const { envios } = criar();
     const feitos = Array.from({ length: MAXIMO_DE_ENVIOS + 2 }, (_, i) => envios.registrar(EMAIL, [{ produtoId: 'cinto-teste', quantidades: { _: i + 1 } }], '', AGORA + i));

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AVISO, BOTAO_SECUNDARIO, ERRO } from '@/componentes/clientes/classes';
+import { armazemPedido } from '@/lib/pedido/armazem';
 import type { ArmazemDeEnvios, EnvioSalvo } from '@/lib/pedido/envios';
 import { tentarPendentes, type ResultadoDasTentativas } from '@/lib/pedido/gravar-no-historico';
 import { dataHoraCurta } from '@/lib/texto/datas';
@@ -45,7 +46,12 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
     if (pendentes.length === 0) return;
     setEstado({ tipo: 'tentando', pendentes });
     const resultado = await tentarPendentes({ api, envios, email, agora: agora() });
-    if (resultado.gravados.length > 0) aoGravar?.();
+    if (resultado.gravados.length > 0) {
+      // O pedido já foi limpo enquanto a gravação esperava (a pessoa tocou em "Sim, limpar pedido"): o que acabou de entrar não precisa
+      // mais evitar duplicar, e o mesmo pedido refeito depois será outro pedido, não uma regravação deste.
+      if (armazemPedido.obter().itens.length === 0) envios.esquecerGravados();
+      aoGravar?.();
+    }
     if (vivo.current) setEstado({ tipo: 'resultado', resultado });
   }, [api, envios, email, aoGravar, agora]);
 

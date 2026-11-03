@@ -12,7 +12,7 @@ export const MAXIMO_DE_ENVIOS = 5;
  * nunca preço nem valor (o servidor os calcula), e as observações enquanto o envio não entra no histórico.
  * - `pendente`: a gravação no histórico ainda não deu certo; vale tentar de novo por 24 horas.
  * - `gravado`: deu certo. Fica só para reenviar o mesmo pedido (por exemplo, depois de "Não, manter") com o mesmo identificador e não
- *   duplicar o histórico, até o pedido mudar ou ser limpo.
+ *   duplicar o histórico, até o pedido mudar, ser limpo ou passarem 24 horas (um pedido igual feito dias depois é outro pedido).
  */
 export type EnvioSalvo = {
   identificador: string;
@@ -97,7 +97,7 @@ function lerEnvios(texto: string | null): EnvioSalvo[] {
   });
 }
 
-const venceu = (envio: EnvioSalvo, agora: number) => envio.estado === 'pendente' && agora - envio.enviadoEm >= VALIDADE_DO_ENVIO_PENDENTE_MS;
+const venceu = (envio: EnvioSalvo, agora: number) => agora - envio.enviadoEm >= VALIDADE_DO_ENVIO_PENDENTE_MS;
 
 export function criarArmazemDeEnvios(obterArmazenamento: () => Storage | null, gerarIdentificador: () => string = novoIdentificador): ArmazemDeEnvios {
   /** Sem localStorage (modo privado, cota cheia), os envios vivem só nesta página. */
