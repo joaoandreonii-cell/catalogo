@@ -1,5 +1,6 @@
 import { normalizar } from '../busca/normalizar';
 import type { Conteudo } from '../conteudo/esquemas';
+import { plural } from '../texto/plural';
 import { CATEGORIAS_DE_PRECO, type CategoriaDePreco, type PrecoDoItem, type Precos } from './esquema';
 import { itensDePreco, type ItemDePreco } from './itens';
 
@@ -41,6 +42,32 @@ export function podarPrecos(precos: Precos, c: Conteudo): Precos {
 /** O item não tem preço em pelo menos uma das categorias. */
 export function faltaPreco(precos: Precos, produtoId: string, chave: string): boolean {
   return CATEGORIAS_DE_PRECO.some((categoria) => precoDe(precos, produtoId, chave, categoria) === undefined);
+}
+
+/**
+ * Os itens com o preço de Atacado maior que o de Lojista, na ordem de `itens`. Quase sempre é engano (o Atacado costuma ser o
+ * menor), então a tela avisa; não impede de publicar. Só conta quem tem os dois preços e eles são diferentes.
+ */
+export function atacadoMaiorQueLojista(precos: Precos, itens: readonly ItemDePreco[]): ItemDePreco[] {
+  return itens.filter((item) => {
+    const lojista = precoDe(precos, item.produtoId, item.chave, 'lojista');
+    const atacado = precoDe(precos, item.produtoId, item.chave, 'atacado');
+    return lojista !== undefined && atacado !== undefined && atacado > lojista;
+  });
+}
+
+/** Quantos itens o aviso nomeia; os outros entram na conta ("e mais 2") e ficam marcados na tela Preços. */
+const NOMES_NO_AVISO = 3;
+
+/**
+ * A frase do aviso, para a tela Preços e para o diálogo de publicar: "2 itens estão com o preço de Atacado maior que o de
+ * Lojista: Cinto Teste; Coleira Teste, Nº 02." O produto e, se o item tem tamanho ou variante, o rótulo.
+ */
+export function textoDoAtacadoMaior(itens: readonly ItemDePreco[]): string {
+  const nomes = itens.slice(0, NOMES_NO_AVISO).map((i) => (i.rotulo ? `${i.produto}, ${i.rotulo}` : i.produto));
+  const demais = itens.length - nomes.length;
+  const quais = `${nomes.join('; ')}${demais > 0 ? ` e mais ${demais}` : ''}`;
+  return `${itens.length} ${plural(itens.length, 'item está', 'itens estão')} com o preço de Atacado maior que o de Lojista: ${quais}.`;
 }
 
 /** A lista que a tela mostra: a busca acha pelo nome do produto (sem acento, sem maiúscula) ou pela REF; o filtro deixa só os itens sem algum preço. */
