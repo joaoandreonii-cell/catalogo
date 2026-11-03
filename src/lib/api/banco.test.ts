@@ -25,13 +25,13 @@ describe('prepararBanco', () => {
     expect(db.consultas()).toBe(depois);
     await prepararBanco(db.outraConexao());
     expect(db.consultas()).toBe(depois + 2);
-    expect(versoes(db)).toEqual([1, 2]);
+    expect(versoes(db)).toEqual([1, 2, 3]);
   });
 
   it('duas requisições ao mesmo tempo num banco vazio: as duas seguem, e a versão é aplicada uma vez só', async () => {
     const db = criarD1Falso();
     await Promise.all([prepararBanco(db), prepararBanco(db.outraConexao())]);
-    expect(versoes(db)).toEqual([1, 2]);
+    expect(versoes(db)).toEqual([1, 2, 3]);
   });
 
   it('a tabela de clientes recusa situação desconhecida, categoria desconhecida, cliente aprovado sem categoria e e-mail repetido', async () => {
@@ -67,5 +67,22 @@ describe('prepararBanco', () => {
     await codigo('cadastro');
     await expect(codigo('entrar')).rejects.toThrow('UNIQUE');
     await expect(codigo('outra')).rejects.toThrow('CHECK');
+  });
+
+  it('a versão 3 cria os pedidos: o número nunca volta, e o identificador é um só por cliente', async () => {
+    const db = criarD1Falso();
+    await prepararBanco(db);
+    await db.prepare(inserir('ativo', 'lojista')).run();
+    await db.prepare(inserir('ativo', 'atacado', 'c@d.com')).run();
+    const pedido = (cliente: number, identificador: string) =>
+      db
+        .prepare('INSERT INTO pedidos (cliente_id, identificador, enviado_em, unidades, total_centavos, sem_preco, copia) VALUES (?, ?, 0, 1, NULL, 1, ?)')
+        .bind(cliente, identificador, '{}')
+        .run();
+    expect((await pedido(1, 'aaaa')).meta.last_row_id).toBe(1);
+    await expect(pedido(1, 'aaaa')).rejects.toThrow('UNIQUE');
+    expect((await pedido(2, 'aaaa')).meta.last_row_id).toBe(2);
+    await db.prepare('DELETE FROM pedidos').run();
+    expect((await pedido(1, 'bbbb')).meta.last_row_id).toBe(3);
   });
 });

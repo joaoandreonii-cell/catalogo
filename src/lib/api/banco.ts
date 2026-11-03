@@ -55,6 +55,23 @@ export const MIGRACOES: readonly (readonly string[])[] = [
     )`,
     'CREATE INDEX tentativas_por_chave ON tentativas (chave, instante)',
   ],
+  // Versão 3 (fase 8c): a cópia de cada pedido que o cliente mandou, para o histórico dele (spec da fase 8, §8). O número é da loja
+  // inteira e nunca volta (AUTOINCREMENT); o identificador, gerado no navegador, é um só por cliente: reenviar o mesmo pedido não
+  // duplica. `unidades` e o total ficam em colunas para a lista não ler a cópia inteira.
+  [
+    `CREATE TABLE pedidos (
+      numero INTEGER PRIMARY KEY AUTOINCREMENT,
+      cliente_id INTEGER NOT NULL REFERENCES clientes (id) ON DELETE CASCADE,
+      identificador TEXT NOT NULL,
+      enviado_em INTEGER NOT NULL,
+      unidades INTEGER NOT NULL,
+      total_centavos INTEGER,
+      sem_preco INTEGER NOT NULL,
+      copia TEXT NOT NULL,
+      UNIQUE (cliente_id, identificador)
+    )`,
+    'CREATE INDEX pedidos_por_cliente ON pedidos (cliente_id, numero)',
+  ],
 ];
 
 /** Os bancos já conferidos nesta instância da Function: a conferência custa duas consultas, e só a primeira requisição paga. */

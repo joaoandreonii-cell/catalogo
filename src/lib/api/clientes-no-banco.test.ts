@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CLIENTE_VALIDO, outroCliente } from '../clientes/teste-clientes';
 import { prepararBanco } from './banco';
 import { alterarCliente, apagarCliente, inserirCliente, listarClientes, mudarSituacao, obterCliente, type NovoCliente } from './clientes-no-banco';
+import { gravarPedido } from './pedidos-no-banco';
 import { ErroApi } from './respostas';
 import { criarD1Falso } from './teste-d1';
 
@@ -111,5 +112,21 @@ describe('clientes no banco', () => {
     await inserirCliente(db, ativo({ situacao: 'pendente', categoria: null }));
     expect(await apagarCliente(db, 2, 'pendente')).toBe(true);
     expect(await listarClientes(db)).toEqual([]);
+  });
+
+  it('apagar leva junto os pedidos do cliente (spec da fase 8, §7.9), e só os dele, mesmo sem o ON DELETE CASCADE', async () => {
+    const db = await banco();
+    // A exclusão é explícita: não depende de o banco fazer a cascata (o SQLite do Node faz; a fidelidade do D1 de verdade, não foi conferida).
+    await db.prepare('PRAGMA foreign_keys = OFF').run();
+    await inserirCliente(db, ativo());
+    await inserirCliente(db, ativo({ dados: outroCliente() }));
+    const copia = { versao: 1 as const, itens: [], unidades: 1, total: { centavos: 100, semPreco: false }, observacoes: '' };
+    await gravarPedido(db, { clienteId: 1, identificador: 'aaaaaaaaaaaaaaaa', enviadoEm: AGORA, copia });
+    await gravarPedido(db, { clienteId: 2, identificador: 'bbbbbbbbbbbbbbbb', enviadoEm: AGORA, copia });
+    // Recusar só apaga um pedido de cadastro pendente: um cliente ativo, e os pedidos dele, ficam.
+    expect(await apagarCliente(db, 1, 'pendente')).toBe(false);
+    expect(db.ler('SELECT cliente_id FROM pedidos ORDER BY cliente_id')).toEqual([{ cliente_id: 1 }, { cliente_id: 2 }]);
+    expect(await apagarCliente(db, 1)).toBe(true);
+    expect(db.ler('SELECT cliente_id FROM pedidos')).toEqual([{ cliente_id: 2 }]);
   });
 });

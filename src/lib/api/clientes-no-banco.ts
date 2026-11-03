@@ -159,19 +159,20 @@ export async function mudarSituacao(
 }
 
 /**
- * Apaga o cliente na hora, com as sessões e os códigos dele, numa transação (spec da fase 8, §7.9); com `situacao`, só se ele
- * ainda estiver nela (recusar só apaga um pedido que continua pendente). `false` quando nada foi apagado.
+ * Apaga o cliente na hora, com as sessões, os códigos e os pedidos dele, numa transação (spec da fase 8, §7.9 e §8); com `situacao`,
+ * só se ele ainda estiver nela (recusar só apaga um pedido que continua pendente). `false` quando nada foi apagado.
  */
 export async function apagarCliente(db: BancoD1, id: number, situacao: SituacaoDoCliente | null = null): Promise<boolean> {
   const desteCliente = 'SELECT {coluna} FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2)';
   const resultados = await db.batch([
+    db.prepare(`DELETE FROM pedidos WHERE cliente_id IN (${desteCliente.replace('{coluna}', 'id')})`).bind(id, situacao),
     db.prepare(`DELETE FROM sessoes WHERE cliente_id IN (${desteCliente.replace('{coluna}', 'id')})`).bind(id, situacao),
     db.prepare(`DELETE FROM codigos WHERE email IN (${desteCliente.replace('{coluna}', 'email')})`).bind(id, situacao),
     // A contagem de códigos pedidos para o e-mail também sai: a Política diz que, ao excluir a conta, tudo é apagado.
     db.prepare(`DELETE FROM tentativas WHERE chave IN (SELECT 'codigo-email:' || email FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2))`).bind(id, situacao),
     db.prepare('DELETE FROM clientes WHERE id = ?1 AND (?2 IS NULL OR situacao = ?2)').bind(id, situacao),
   ]);
-  return resultados[3].meta.changes > 0;
+  return resultados.at(-1)!.meta.changes > 0;
 }
 
 export { COLUNAS as COLUNAS_DO_CLIENTE, deLinha as clienteDaLinha, type Linha as LinhaDoCliente };

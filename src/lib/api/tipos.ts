@@ -1,6 +1,8 @@
 /** Contratos da API do painel (spec §10), compartilhados entre as Pages Functions e o painel. */
 
 import type { DadosDoCliente } from '../clientes/dados';
+import type { CopiaDoPedido } from '../pedido/copia';
+import type { Total } from '../pedido/valores';
 import type { CategoriaDePreco } from '../precos/categorias';
 import type { ResultadoDoEnvio } from './email';
 
@@ -137,3 +139,26 @@ export type PedidoSalvarDados = { dados: DadosDoCliente; alteradoEm: string };
  * preços da categoria de quem pede. Sem o nome nem o id da categoria: o cliente não sabe que existem duas.
  */
 export type PrecosDoCliente = Record<string, Record<string, number>>;
+
+/**
+ * `POST /api/cliente/pedidos` (fase 8c): o pedido que a pessoa acabou de mandar pelo WhatsApp, para o histórico dela. O servidor
+ * confere os itens contra o catálogo e calcula os valores com os preços da categoria do cliente: do navegador vem só o que a
+ * pessoa montou.
+ */
+export type PedidoParaGravar = {
+  /** Gerado no navegador (letras, números e hífen): o mesmo identificador nunca grava duas vezes. */
+  identificador: string;
+  /** Quando a pessoa tocou em enviar, em milissegundos desde 1970. */
+  enviadoEm: number;
+  itens: { produtoId: string; quantidades: Record<string, number> }[];
+  observacoes: string;
+};
+export type PedidoGravado = { numero: number };
+/** Uma linha de "Seus pedidos". `enviadoEm` é ISO 8601. */
+export type ResumoDoPedido = { numero: number; enviadoEm: string; unidades: number; total: Total };
+/** `GET /api/cliente/historico`: 20 pedidos por página, do mais novo para o mais antigo. */
+export type PaginaDePedidos = { pedidos: ResumoDoPedido[]; pagina: number; paginas: number; total: number };
+/** `GET /api/cliente/pedido`: a cópia do pedido como foi enviada. */
+export type PedidoDoHistorico = { numero: number; enviadoEm: string; copia: CopiaDoPedido };
+/** Na lista de clientes do painel: quantos pedidos o cliente tem e o último. Quem nunca pediu fica de fora. */
+export type PedidosDoCliente = { quantidade: number; ultimo: { numero: number; enviadoEm: string } };
