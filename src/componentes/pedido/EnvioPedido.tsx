@@ -22,8 +22,9 @@ type Props = {
   /**
    * Quem entrou (spec da fase 8, §7.7): os dados da conta no lugar do formulário, e a mensagem com os valores. Sem isto, é o pedido
    * de sempre. Tudo já está na memória da página: o clique que abre o WhatsApp não espera nada.
+   * `aoEnviar` grava a cópia do pedido no histórico (fase 8c). Roda no mesmo clique, logo depois de abrir o WhatsApp, e não espera.
    */
-  cliente?: { conta: DadosDoCliente; itens: readonly ItemValorizado[]; total: Total };
+  cliente?: { conta: DadosDoCliente; itens: readonly ItemValorizado[]; total: Total; aoEnviar?: () => void };
   /** Só para testes: troca o LIMITE_MENSAGEM_WHATSAPP. */
   limiteMensagem?: number;
 };
@@ -88,12 +89,14 @@ export function EnvioPedido({ itens, lojista, whatsapp, nomeLoja, cliente, limit
     if (cabeNoLink(mensagem, limiteMensagem)) {
       const link = linkWhatsApp(whatsapp, mensagem);
       window.open(link, '_blank', 'noopener');
+      cliente?.aoEnviar?.();
       setEnvio({ link, mensagem, copia: 'nao-precisa' });
       return;
     }
     const link = linkWhatsApp(whatsapp);
     const copiando = copiarTexto(mensagem);
     window.open(link, '_blank', 'noopener');
+    cliente?.aoEnviar?.();
     setEnvio({ link, mensagem, copia: 'copiando' });
     copiando.then(
       () => setEnvio((atual) => (atual ? { ...atual, copia: 'copiada' } : atual)),

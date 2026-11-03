@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PedidoGravado, PedidoParaGravar } from '@/lib/api/tipos';
+import { ErroDaApi } from '@/lib/painel/api';
+import { criarArmazemDeEnvios } from '@/lib/pedido/envios';
+import { AvisoDoHistorico } from './AvisoDoHistorico';
+
+const EMAIL = 'compras@boavista.com.br';
+// 17:32 em UTC é 14:32 em Capinzal.
+const ENVIADO = Date.UTC(2026, 10, 3, 17, 32);
+const DEPOIS = ENVIADO + 3_600_000;
+const CINTO = { produtoId: 'cinto-teste', quantidades: { _: 6 } };
+
+function armazem() {
+  const guardado = new Map<string, string>();
+  const storage = { getItem: (c: string) => guardado.get(c) ?? null, setItem: (c: string, v: string) => void guardado.set(c, v), removeItem: (c: string) => void guardado.delete(c) } as Storage;
+  let n = 0;
+  return criarArmazemDeEnvios(() => storage, () => `identificador-${String(++n).padStart(4, '0')}-0000`);
+}
+
+type Gravar = (pedido: PedidoParaGravar) => Promise<PedidoGravado>;
+const erro = (status: number, codigo: ErroDaApi['codigo'] = 'interno') => new ErroDaApi(status, codigo, 'não deu');
+
+describe('AvisoDoHistorico', () => {
+  let envios: ReturnType<typeof armazem>;
+  const gravarPedido = vi.fn<Gravar>();
+  const aoGravar = vi.fn();
+  const mostrar = (email = EMAIL) => render(<AvisoDoHistorico email={email} api={{ gravarPedido }} envios={envios} aoGravar={aoGravar} agora={() => DEPOIS} />);
+
+  beforeEach(() => {
+    envios = armazem();
+    gravarPedido.mockReset().mockResolvedValue({ numero: 1 });
+    aoGravar.mockReset();
+  });
+
+  it('sem nenhum envio pendente, não mostra nada e não chama a API', async () => {
+    const { container } = mostrar();
+    await Promise.resolve();
+    expect(container).toBeEmptyDOMElement();
+    expect(gravarPedido).not.toHaveBeenCalled();
+  });
+
+  it('avisa do pedido que não entrou, tenta de novo com o mesmo identificador e diz quando entrou', async () => {
+    envios.registrar(EMAIL, [CINTO], 'obs', ENVIADO);
+    mostrar();
+    expect(screen.getByRole('status')).toHaveTextContent('Um pedido enviado em 03/11/2026 14:32 não entrou no seu histórico. Tentando de novo…');
+    expect(await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.')).toBeInTheDocument();
+    expect(gravarPedido).toHaveBeenCalledWith({ identificador: 'identificador-0001-0000', enviadoEm: ENVIADO, itens: [CINTO], observacoes: 'obs' });
+    expect(aoGravar).toHaveBeenCalledOnce();
+    expect(envios.pendentes(EMAIL, DEPOIS)).toEqual([]);
+  });
+
+  it('se a nova tentativa falha, diz que tenta de novo na próxima vez, e "Tentar agora" repete', async () => {
+    envios.registrar(EMAIL, [CINTO], '', ENVIADO);
+    gravarPedido.mockRejectedValueOnce(erro(0, 'rede'));
+    mostrar();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Um pedido enviado em 03/11/2026 14:32 não entrou no seu histórico. Vamos tentar de novo na próxima vez que você abrir esta página.',
+    );
+    expect(aoGravar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar agora' }));
+    expect(await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tentar agora' })).toBeNull();
+    expect(aoGravar).toHaveBeenCalledOnce();
+  });
+
+  it('vários pedidos: diz quantos e quando foram enviados', async () => {
+    envios.registrar(EMAIL, [CINTO], '', ENVIADO);
+    envios.registrar(EMAIL, [{ ...CINTO, quantidades: { _: 7 } }], '', ENVIADO + 60_000);
+    gravarPedido.mockRejectedValue(erro(500));
+    mostrar();
+    expect(await screen.findByRole('alert')).toHaveTextContent('2 pedidos enviados (03/11/2026 14:32 e 03/11/2026 14:33) não entraram no seu histórico.');
+  });
+
+  it('um pedido que o servidor recusa (os produtos saíram do catálogo) é descartado, com a explicação', async () => {
+    envios.registrar(EMAIL, [CINTO], '', ENVIADO);
+    gravarPedido.mockRejectedValue(erro(400, 'pedido-invalido'));
+    mostrar();
+    expect(await screen.findByText('Um pedido enviado em 03/11/2026 14:32 não pôde ser guardado no seu histórico: os produtos dele saíram do catálogo.')).toBeInTheDocument();
+    expect(envios.pendentes(EMAIL, DEPOIS)).toEqual([]);
+  });
+
+  it('só tenta o que é da conta que entrou', async () => {
+    envios.registrar('outro@loja.com.br', [CINTO], '', ENVIADO);
+    const { container } = mostrar();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(gravarPedido).not.toHaveBeenCalled();
+  });
+});

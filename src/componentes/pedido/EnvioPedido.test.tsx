@@ -15,12 +15,15 @@ import { usePedido } from './usePedido';
 const produtos = gerarCatalogo(conteudoExemplo(), '2026-10-01T12:00:00.000Z').produtos;
 const WHATSAPP = '554935552636';
 
+/** O que a página do pedido faz para gravar no histórico depois do envio (fase 8c). */
+const aoEnviar = vi.fn();
+
 function Envio({ limiteMensagem, comPrecos = false }: { limiteMensagem?: number; comPrecos?: boolean }) {
   const pedido = usePedido();
   const valorizado = valorizarPedido(resumirPedido(pedido, produtos), { 'cinto-teste': { _: 8900 } });
   return (
     <EnvioPedido
-      cliente={comPrecos ? { conta: CLIENTE_VALIDO, itens: valorizado.itens, total: valorizado.total } : undefined}
+      cliente={comPrecos ? { conta: CLIENTE_VALIDO, itens: valorizado.itens, total: valorizado.total, aoEnviar } : undefined}
       itens={resumirPedido(pedido, produtos)}
       lojista={pedido.lojista}
       whatsapp={WHATSAPP}
@@ -61,6 +64,7 @@ describe('EnvioPedido', () => {
     armazemPedido.esquecer();
     armazemPedido.atualizar((p) => salvarItem(p, { produtoId: 'cinto-teste', nome: 'Cinto Teste', quantidades: { _: 6 } }));
     abrir.mockReset().mockReturnValue(null);
+    aoEnviar.mockReset();
     vi.spyOn(window, 'open').mockImplementation(abrir);
     escrever.mockReset().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: escrever } });
@@ -149,6 +153,26 @@ describe('EnvioPedido', () => {
     expect(abrir).toHaveBeenCalledWith(linkWhatsApp(WHATSAPP), '_blank', 'noopener');
     expect(escrever).toHaveBeenCalledOnce();
     expect(String(escrever.mock.calls[0][0])).toContain('*Total: 6 un. em 1 produto · R$ 534,00*');
+  });
+
+  it('de quem entrou: grava no histórico uma vez, no mesmo clique, depois de abrir o WhatsApp (mensagem curta ou longa)', () => {
+    const { unmount } = render(<Envio comPrecos />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar pelo WhatsApp' }));
+    expect(aoEnviar).toHaveBeenCalledOnce();
+    expect(abrir.mock.invocationCallOrder[0]).toBeLessThan(aoEnviar.mock.invocationCallOrder[0]);
+    unmount();
+    aoEnviar.mockReset();
+    abrir.mockClear();
+    render(<Envio comPrecos limiteMensagem={50} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar pelo WhatsApp' }));
+    expect(aoEnviar).toHaveBeenCalledOnce();
+    expect(abrir.mock.invocationCallOrder[0]).toBeLessThan(aoEnviar.mock.invocationCallOrder[0]);
+  });
+
+  it('só o envio pelo WhatsApp grava no histórico: "Copiar pedido" não grava', () => {
+    render(<Envio comPrecos />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar pedido' }));
+    expect(aoEnviar).not.toHaveBeenCalled();
   });
 
   it('"Não, manter" fecha a pergunta e mantém o pedido', () => {

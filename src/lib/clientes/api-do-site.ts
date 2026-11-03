@@ -1,6 +1,7 @@
 import type { ContaDoCliente, PaginaDePedidos, PedidoDeCadastro, PedidoDeCodigo, PedidoDoHistorico, PedidoGravado, PedidoParaGravar, PrecosDoCliente, RespostaEntrar } from '../api/tipos';
 import type { DadosDoCliente } from './dados';
 import { ErroDaApi, lerJsonDaApi, pedirNaApi, type Buscar } from '../painel/api';
+import { armazemDeEnvios, type ArmazemDeEnvios } from '../pedido/envios';
 import { armazemDoSinal, type ArmazemDoSinal } from './sinal';
 
 export { ErroDaApi };
@@ -29,8 +30,13 @@ export type ApiDoSite = {
 
 /**
  * Entrar grava o sinal no navegador; sair, excluir e qualquer 401 o apagam (a sessão acabou em outro lugar, ou a loja bloqueou).
+ * Sair e excluir a conta também esquecem os envios para o histórico (fase 8c); um 401 não: a pessoa entra de novo e eles ainda valem.
  */
-export function criarApiDoSite(buscar: Buscar = (entrada, init) => fetch(entrada, init), sinal: ArmazemDoSinal = armazemDoSinal): ApiDoSite {
+export function criarApiDoSite(
+  buscar: Buscar = (entrada, init) => fetch(entrada, init),
+  sinal: ArmazemDoSinal = armazemDoSinal,
+  envios: ArmazemDeEnvios = armazemDeEnvios,
+): ApiDoSite {
   async function pedir(metodo: 'GET' | 'POST', rota: string, corpo?: unknown, opcoes?: { keepalive?: boolean }): Promise<Response> {
     try {
       return await pedirNaApi(buscar, metodo, `/api/cliente/${rota}`, corpo, opcoes);
@@ -49,8 +55,15 @@ export function criarApiDoSite(buscar: Buscar = (entrada, init) => fetch(entrada
       return resposta;
     },
     async sair() {
-      await pedir('POST', 'sair', {});
+      try {
+        await pedir('POST', 'sair', {});
+      } catch (e) {
+        // A sessão já tinha acabado (401): a pessoa quis sair, então nada do que ela mandou fica no navegador.
+        if (e instanceof ErroDaApi && e.status === 401) envios.apagarTudo();
+        throw e;
+      }
       sinal.apagar();
+      envios.apagarTudo();
     },
     async pedirCadastro(pedido) {
       await pedir('POST', 'cadastro', pedido);
@@ -65,6 +78,7 @@ export function criarApiDoSite(buscar: Buscar = (entrada, init) => fetch(entrada
     async excluirConta() {
       await pedir('POST', 'excluir', {});
       sinal.apagar();
+      envios.apagarTudo();
     },
     gravarPedido: async (pedido, opcoes) => lerJsonDaApi<PedidoGravado>(await pedir('POST', 'pedidos', pedido, opcoes)),
     historico: async (pagina = 1) => lerJsonDaApi<PaginaDePedidos>(await pedir('GET', `historico?pagina=${pagina}`)),

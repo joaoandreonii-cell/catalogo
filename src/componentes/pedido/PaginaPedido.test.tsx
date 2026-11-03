@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrecosDoCliente } from '@/lib/api/tipos';
 import { limparCacheIndice } from '@/lib/busca/carregar-indice';
@@ -8,6 +8,7 @@ import { CLIENTE_VALIDO } from '@/lib/clientes/teste-clientes';
 import { conteudoExemplo } from '@/lib/conteudo/exemplo';
 import { gerarCatalogo } from '@/lib/conteudo/indice';
 import { armazemPedido } from '@/lib/pedido/armazem';
+import { criarArmazemDeEnvios } from '@/lib/pedido/envios';
 import { definirLojista, salvarItem } from '@/lib/pedido/pedido';
 import { PaginaPedido } from './PaginaPedido';
 
@@ -174,6 +175,86 @@ describe('PaginaPedido para quem entrou', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Dados da loja' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Nome da loja ou razão social' })).toHaveValue('Loja digitada sem entrar');
     expect(document.body.textContent).not.toMatch(/R\$|sob consulta/);
+  });
+
+  describe('o histórico (fase 8c)', () => {
+    const IDENTIFICADOR = /^[A-Za-z0-9-]{16,64}$/;
+    const gravarPedido = vi.fn();
+    let envios: ReturnType<typeof criarArmazemDeEnvios>;
+    const comHistorico = () => <PaginaPedido whatsapp="554935552636" nomeLoja="Pacce Coleiras" hrefMontar="/linha/profissional" api={{ gravarPedido }} envios={envios} />;
+    const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar pelo WhatsApp' }));
+
+    beforeEach(() => {
+      envios = criarArmazemDeEnvios(() => localStorage);
+      gravarPedido.mockReset().mockResolvedValue({ numero: 1 });
+    });
+
+    it('enviar grava o pedido no histórico logo depois de abrir o WhatsApp: produtos, quantidades e observações, sem preço nem categoria', async () => {
+      comPedido();
+      render(comHistorico());
+      await screen.findByRole('heading', { level: 3, name: 'Coleira Teste' });
+      digitar('Observações (opcional)', 'entregar na terça');
+      enviar();
+      expect(abrir).toHaveBeenCalledOnce();
+      expect(gravarPedido).toHaveBeenCalledOnce();
+      expect(abrir.mock.invocationCallOrder[0]).toBeLessThan(gravarPedido.mock.invocationCallOrder[0]);
+      const [pedido, opcoes] = gravarPedido.mock.calls[0];
+      expect(opcoes).toEqual({ keepalive: true });
+      expect(pedido.identificador).toMatch(IDENTIFICADOR);
+      expect(pedido.itens).toEqual([
+        { produtoId: 'coleira-teste', quantidades: { 'n-04|azul': 6, 'n-03|azul': 10 } },
+        { produtoId: 'cinto-teste', quantidades: { _: 6 } },
+      ]);
+      expect(pedido.observacoes).toBe('entregar na terça');
+      expect(JSON.stringify(pedido)).not.toMatch(/R\$|preco|valor|total|centavos|categoria|lojista|atacado/i);
+      // O clique não espera a gravação: o pedido continua na tela e a pergunta "Conseguiu enviar?" aparece na hora.
+      expect(screen.getByRole('dialog', { name: 'Conseguiu enviar?' })).toBeInTheDocument();
+    });
+
+    it('enviar de novo o mesmo pedido ("Não, manter") grava com o mesmo identificador; mudar o pedido dá outro', async () => {
+      comPedido();
+      render(comHistorico());
+      await screen.findByRole('heading', { level: 3, name: 'Coleira Teste' });
+      enviar();
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Conseguiu enviar?' })).getByRole('button', { name: 'Não, manter' }));
+      enviar();
+      act(() => void armazemPedido.atualizar((p) => salvarItem(p, { produtoId: 'cinto-teste', nome: 'Cinto Teste', quantidades: { _: 7 } })));
+      enviar();
+      const ids = gravarPedido.mock.calls.map(([pedido]) => pedido.identificador);
+      expect(ids[0]).toBe(ids[1]);
+      expect(ids[2]).not.toBe(ids[0]);
+    });
+
+    it('quem não entrou não grava nada nem chama a API ao enviar', async () => {
+      area.atual = { estado: 'anonimo' };
+      comPedido();
+      armazemPedido.atualizar((p) => definirLojista(p, { loja: 'Pet Shop Exemplo Ltda', cidade: 'Chapecó', uf: 'SC', comprador: 'Maria' }));
+      render(comHistorico());
+      await screen.findByRole('heading', { level: 3, name: 'Coleira Teste' });
+      enviar();
+      expect(abrir).toHaveBeenCalledOnce();
+      expect(gravarPedido).not.toHaveBeenCalled();
+      expect(localStorage.getItem('pc-envios-v1')).toBeNull();
+    });
+
+    it('um envio que não entrou no histórico é avisado e tentado de novo ao abrir a página, até com o pedido vazio', async () => {
+      envios.registrar('compras@boavista.com.br', [{ produtoId: 'cinto-teste', quantidades: { _: 6 } }], 'obs', Date.now() - 3_600_000);
+      render(comHistorico());
+      expect(screen.getByText('Seu pedido está vazio.')).toBeInTheDocument();
+      expect(await screen.findByText(/entrou no seu histórico\.$/)).toBeInTheDocument();
+      expect(gravarPedido).toHaveBeenCalledOnce();
+    });
+
+    it('esvaziar o pedido esquece o que já foi gravado (o próximo pedido nunca reaproveita o identificador)', async () => {
+      comPedido();
+      render(comHistorico());
+      await screen.findByRole('heading', { level: 3, name: 'Coleira Teste' });
+      enviar();
+      await waitFor(() => expect(localStorage.getItem('pc-envios-v1')).toContain('"gravado"'));
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Conseguiu enviar?' })).getByRole('button', { name: 'Sim, limpar pedido' }));
+      await screen.findByText('Seu pedido está vazio.');
+      expect(localStorage.getItem('pc-envios-v1')).toBeNull();
+    });
   });
 
   it('enquanto os preços chegam, a página diz e ainda não oferece o envio; se não chegarem, oferece tentar de novo e o formulário de sempre', async () => {

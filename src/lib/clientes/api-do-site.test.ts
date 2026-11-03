@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mudarSituacao } from '../api/clientes-no-banco';
+import { criarArmazemDeEnvios } from '../pedido/envios';
 import { TOKEN_DO_TURNSTILE_DE_TESTE } from './turnstile';
 import { criarApiDoSite, ErroDaApi } from './api-do-site';
 import { criarSiteDeTeste } from './teste-site';
@@ -47,6 +48,28 @@ describe('a API do cliente no site', () => {
     expect([detalhe.numero, detalhe.copia.observacoes, detalhe.copia.itens[0].quantidades]).toEqual([1, 'obs', { _: 6 }]);
     expect(((await api.pedido(2).catch((e: unknown) => e)) as ErroDaApi).status).toBe(404);
     expect((await api.historico(99)).pagina).toBe(1);
+  });
+
+  it('sair e excluir a conta apagam os envios que o navegador lembrava; um 401 não (a pessoa entra de novo e o envio ainda vale)', async () => {
+    const site = await criarSiteDeTeste();
+    const cliente = await site.cadastrar();
+    await site.entrarNoSite(EMAIL);
+    const envios = criarArmazemDeEnvios(() => site.armazenamento);
+    const api = criarApiDoSite(site.buscar, site.sinal, envios);
+    const lembrar = () => envios.registrar(EMAIL, [{ produtoId: 'cinto-teste', quantidades: { _: 6 } }], '', site.deps.agora());
+    const pendentes = () => envios.pendentes(EMAIL, site.deps.agora()).length;
+    lembrar();
+    await mudarSituacao(site.banco, cliente.id, 'ativo', 'bloqueado', null, site.deps.agora());
+    await api.conta().catch(() => {});
+    expect([site.sinal.obter(), pendentes()]).toEqual([null, 1]);
+    await mudarSituacao(site.banco, cliente.id, 'bloqueado', 'ativo', null, site.deps.agora());
+    await site.entrarNoSite(EMAIL);
+    await api.sair();
+    expect(pendentes()).toBe(0);
+    lembrar();
+    await site.entrarNoSite(EMAIL);
+    await api.excluirConta();
+    expect(pendentes()).toBe(0);
   });
 
   it('o 401 de qualquer rota de pedidos também apaga o sinal', async () => {

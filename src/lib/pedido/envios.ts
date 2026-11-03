@@ -148,7 +148,10 @@ export function criarArmazemDeEnvios(obterArmazenamento: () => Storage | null, g
       gravar(ler().filter((envio) => envio.identificador !== identificador));
     },
     esquecerGravados() {
-      gravar(ler().filter((envio) => envio.estado === 'pendente'));
+      const todos = ler();
+      const pendentes = todos.filter((envio) => envio.estado === 'pendente');
+      // Sem nada gravado para esquecer, nem escreve: toda abertura do pedido vazio passa por aqui.
+      if (pendentes.length !== todos.length) gravar(pendentes);
     },
     apagarTudo() {
       gravar([]);
