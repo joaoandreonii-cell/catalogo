@@ -115,6 +115,21 @@ describe('TelaDePrecos (spec da fase 8, §6.2)', () => {
     expect(screen.queryByText('Atacado maior que o Lojista. Confira.')).not.toBeInTheDocument();
   });
 
+  it('a nota da linha é a descrição dos dois campos do tamanho, para o leitor de tela dizer o aviso ao confirmar o preço; ela some com a nota', async () => {
+    const { campo } = await abrir();
+    const atacado = campo('Coleira Teste, Nº 02, preço Atacado');
+    const lojista = campo('Coleira Teste, Nº 02, preço Lojista');
+    expect(atacado).not.toHaveAccessibleDescription(/Atacado maior que o Lojista/);
+    fireEvent.change(atacado, { target: { value: '8,10' } });
+    fireEvent.keyDown(atacado, { key: 'Enter' });
+    expect(atacado).toHaveAccessibleDescription(/Atacado maior que o Lojista\. Confira\./);
+    expect(lojista).toHaveAccessibleDescription(/Atacado maior que o Lojista\. Confira\./);
+    expect(campo('Coleira Teste, Nº 03, preço Atacado')).not.toHaveAccessibleDescription(/Atacado maior/);
+    fireEvent.change(atacado, { target: { value: '7,80' } });
+    fireEvent.keyDown(atacado, { key: 'Enter' });
+    expect(atacado).not.toHaveAccessibleDescription(/Atacado maior que o Lojista/);
+  });
+
   it('o aviso no topo nomeia os 3 primeiros itens e conta os outros; cada linha continua marcada', async () => {
     const { campo } = await abrir();
     fireEvent.paste(campo('Cinto Teste, preço único, preço Lojista'), { clipboardData: { getData: () => '1,00\n1,00\n1,00\n1,00\n1,00' } });

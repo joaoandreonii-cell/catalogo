@@ -93,6 +93,13 @@ describe('textoDoAtacadoMaior', () => {
     expect(textoDoAtacadoMaior([nome('cinto-teste', ITEM_UNICO)])).toBe('1 item está com o preço de Atacado maior que o de Lojista: Cinto Teste.');
   });
 
+  it('um produto inativo (que não aparece no site) é dito "inativo", para ninguém estranhar o aviso', () => {
+    expect(textoDoAtacadoMaior([{ ...nome('cinto-teste', ITEM_UNICO), ativo: false }])).toBe('1 item está com o preço de Atacado maior que o de Lojista: Cinto Teste (inativo).');
+    expect(textoDoAtacadoMaior([{ ...nome('coleira-teste', 'n-02'), ativo: false }, nome('cinto-teste', ITEM_UNICO)])).toBe(
+      '2 itens estão com o preço de Atacado maior que o de Lojista: Coleira Teste, Nº 02 (inativo); Cinto Teste.',
+    );
+  });
+
   it('nomeia os 3 primeiros e conta os outros', () => {
     expect(textoDoAtacadoMaior(itens)).toBe(
       '5 itens estão com o preço de Atacado maior que o de Lojista: Cinto Teste; Bainha Teste; Coleira Teste, Nº 02 e mais 2.',

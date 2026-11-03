@@ -64,7 +64,8 @@ const NOMES_NO_AVISO = 3;
  * Lojista: Cinto Teste; Coleira Teste, Nº 02." O produto e, se o item tem tamanho ou variante, o rótulo.
  */
 export function textoDoAtacadoMaior(itens: readonly ItemDePreco[]): string {
-  const nomes = itens.slice(0, NOMES_NO_AVISO).map((i) => (i.rotulo ? `${i.produto}, ${i.rotulo}` : i.produto));
+  // Um produto inativo não aparece no site: a frase diz, como a planilha, para ninguém estranhar o aviso de um produto que não vê.
+  const nomes = itens.slice(0, NOMES_NO_AVISO).map((i) => `${i.rotulo ? `${i.produto}, ${i.rotulo}` : i.produto}${i.ativo ? '' : ' (inativo)'}`);
   const demais = itens.length - nomes.length;
   const quais = `${nomes.join('; ')}${demais > 0 ? ` e mais ${demais}` : ''}`;
   return `${itens.length} ${plural(itens.length, 'item está', 'itens estão')} com o preço de Atacado maior que o de Lojista: ${quais}.`;

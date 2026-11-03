@@ -173,6 +173,32 @@ describe('servidor local do painel', () => {
     expect((await enviar({ clienteId: 'x' })).status).toBe(400);
   });
 
+  it('/__teste/pedido-do-cliente recusa com 400 o que não faz sentido, em vez de usar "agora" em silêncio, dar 500 ou deixar a lista de clientes quebrada', async () => {
+    const { url, chamar, entrar } = await subir({ rotasDeTeste: true });
+    const cookie = await entrar();
+    const salvo = await chamar('/api/clientes/salvar', { method: 'POST', cookie, body: JSON.stringify({ dados: CLIENTE_VALIDO, categoria: 'lojista' }) });
+    const { id } = (await salvo.json()).cliente as { id: number };
+    const enviar = (corpo: string) => fetch(`${url}/__teste/pedido-do-cliente`, { method: 'POST', body: corpo });
+    const recusados = [
+      'isto não é JSON',
+      '',
+      'null',
+      '[]',
+      JSON.stringify({ clienteId: id + 100 }),
+      JSON.stringify({ clienteId: -1 }),
+      JSON.stringify({ clienteId: 0 }),
+      JSON.stringify({ clienteId: id, enviadoEm: '2026-01-01' }),
+      JSON.stringify({ clienteId: id, enviadoEm: -5 }),
+      JSON.stringify({ clienteId: id, enviadoEm: 1.5 }),
+      JSON.stringify({ clienteId: id, enviadoEm: 1e300 }),
+    ];
+    for (const corpo of recusados) expect([corpo, (await enviar(corpo)).status]).toEqual([corpo, 400]);
+    // Nada disso gravou pedido, e a lista de clientes continua inteira.
+    const lista = await chamar('/api/clientes/lista', { cookie });
+    expect(lista.status).toBe(200);
+    expect(((await lista.json()) as { pedidos: Record<string, unknown> }).pedidos[String(id)]).toBeUndefined();
+  });
+
   it('o cliente entra sem conta nenhuma: o Turnstile de mentira aceita o token da página de teste e o código cai na caixa de saída', async () => {
     const { url, chamar, entrar } = await subir({ rotasDeTeste: true });
     const cookie = await entrar();

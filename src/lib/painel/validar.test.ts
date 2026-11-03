@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { conteudoExemplo, produtoExemplo } from '../conteudo/exemplo';
 import type { Produto } from '../conteudo/esquemas';
-import { definirGlobal, definirProduto, excluirProduto, guardarFoto, rascunhoVazio } from './rascunho';
+import { comPreco } from '../precos/operacoes';
+import { editarPrecos } from './globais';
+import { definirGlobal, definirProduto, excluirProduto, guardarFoto, precosMudam, rascunhoVazio } from './rascunho';
 import { baseDeConteudo } from './teste-painel';
 import { temErro, validarTrabalho } from './validar';
 
@@ -206,6 +208,18 @@ describe('validarTrabalho', () => {
 
     it('quando o rascunho corrige os preços, o aviso some', () => {
       const r = mudarPrecos({ precos: { 'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 }, 'n-03': { lojista: 840, atacado: 800 } } } });
+      expect(validarTrabalho(baseComPrecos, r)).toEqual([]);
+    });
+
+    it('um preço digitado num produto novo e que depois foi excluído não faz o aviso aparecer: os preços não entram na publicação', () => {
+      // O preço órfão fica no rascunho (para desfazer a exclusão), mas `precos.json` não muda e não vai no commit.
+      const novo = produtoExemplo({ id: 'produto-novo', nome: 'Produto Novo' });
+      let r = definirProduto(rascunhoVazio(baseComPrecos), baseComPrecos, { ...coleira, nome: 'Coleira Nova' });
+      r = definirProduto(r, baseComPrecos, novo);
+      r = editarPrecos((p) => comPreco(p, 'produto-novo', '_', 'lojista', 100))(r, baseComPrecos);
+      r = excluirProduto(r, baseComPrecos, 'produto-novo');
+      expect(r.globais.precos).toBeDefined();
+      expect(precosMudam(baseComPrecos, r)).toBe(false);
       expect(validarTrabalho(baseComPrecos, r)).toEqual([]);
     });
   });

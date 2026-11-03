@@ -129,6 +129,16 @@ describe('docs/operacao.md, 11.4 (ligar a área do cliente)', () => {
   });
 });
 
+describe('o guia do painel e as capturas da tela Clientes (fase 8d)', () => {
+  it('a legenda da captura da lista não promete o "Último pedido" em todos os clientes (a captura mostra só o primeiro)', () => {
+    const legenda = ler('docs/guia-do-painel.md')
+      .split('\n')
+      .find((linha) => linha.includes('guia-do-painel/18-clientes.png'));
+    expect(legenda).toContain('último pedido');
+    expect(legenda).not.toContain('cada um');
+  });
+});
+
 describe('o histórico de pedidos nos documentos (fase 8c)', () => {
   it('a operação (11.6) e o guia dizem que só "Enviar pelo WhatsApp" guarda o pedido: "Copiar pedido" não grava', () => {
     const secao = ler('docs/operacao.md').split('### 11.6')[1]?.split('## 12.')[0] ?? '';

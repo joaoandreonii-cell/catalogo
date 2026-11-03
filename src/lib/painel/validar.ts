@@ -8,7 +8,7 @@ import { itensDePreco } from '../precos/itens';
 import { atacadoMaiorQueLojista, textoDoAtacadoMaior } from '../precos/operacoes';
 import type { Base } from './base';
 import { avisosDePdf } from './limites-pdf';
-import { caminhoDaFoto, conteudoDeTrabalho, itensAlterados, precosDeTrabalho, type ItemAlterado, type Rascunho } from './rascunho';
+import { caminhoDaFoto, conteudoDeTrabalho, itensAlterados, precosDeTrabalho, precosMudam, type ItemAlterado, type Rascunho } from './rascunho';
 
 /** Um problema do que vai ser publicado, escrito para a pessoa e com o link da tela onde se corrige (spec §12). */
 export type ProblemaDoPainel = { nivel: 'erro' | 'aviso'; onde: string; mensagem: string; href: string };
@@ -140,9 +140,13 @@ function problemasDeLimiteDaApi(itens: ItemAlterado[], r: Rascunho, c: Conteudo,
   return achados;
 }
 
-/** O aviso de Atacado maior que Lojista (um só, que nomeia os primeiros itens): só quando o rascunho mexe nos preços, como os avisos do PDF. */
+/**
+ * O aviso de Atacado maior que Lojista (um só, que nomeia os primeiros itens): só quando o rascunho mexe nos preços, como os avisos do PDF.
+ * `globais.precos` sozinho não basta: um preço digitado num produto novo e excluído depois fica no rascunho (para desfazer), mas
+ * `precos.json` não muda e não vai na publicação.
+ */
 function avisoDosPrecos(base: Base, r: Rascunho, c: Conteudo): ProblemaDoPainel[] {
-  if (r.globais.precos === undefined) return [];
+  if (r.globais.precos === undefined || !precosMudam(base, r)) return [];
   const itens = atacadoMaiorQueLojista(precosDeTrabalho(base, r), itensDePreco(c));
   return itens.length === 0 ? [] : [{ nivel: 'aviso', onde: 'Preços', mensagem: textoDoAtacadoMaior(itens), href: '/admin/precos' }];
 }

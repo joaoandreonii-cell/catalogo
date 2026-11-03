@@ -232,10 +232,11 @@ export function TelaDePrecos() {
                       publicado={precoDe(base.precos, item.produtoId, item.chave, categoria)}
                       aoConfirmar={(centavos) => trocar(item, categoria, centavos)}
                       aoColar={(valores) => colar(indice, categoria, valores)}
+                      notaId={atacadoMaiorNaTela.has(chaveDoItem(item)) ? `preco-${item.produtoId}-${item.chave}-atacado-maior` : undefined}
                     />
                   ))}
                   {atacadoMaiorNaTela.has(chaveDoItem(item)) && (
-                    <p className="col-span-2 mt-1 border-l-4 border-marinho bg-amarelo-claro px-2 py-1 text-xs text-marinho sm:col-span-3">
+                    <p id={`preco-${item.produtoId}-${item.chave}-atacado-maior`} className="col-span-2 mt-1 border-l-4 border-marinho bg-amarelo-claro px-2 py-1 text-xs text-marinho sm:col-span-3">
                       Atacado maior que o Lojista. Confira.
                     </p>
                   )}

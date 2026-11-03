@@ -8,7 +8,7 @@ import type { ProdutoIndice } from '../../src/lib/conteudo/indice';
 import { lerDadosDoCliente } from '../../src/lib/clientes/dados';
 import type { Ambiente, Dependencias } from '../../src/lib/api/ambiente';
 import { prepararBanco } from '../../src/lib/api/banco';
-import { inserirCliente } from '../../src/lib/api/clientes-no-banco';
+import { inserirCliente, obterCliente } from '../../src/lib/api/clientes-no-banco';
 import { URL_DO_RESEND } from '../../src/lib/api/email';
 import { gravarPedido } from '../../src/lib/api/pedidos-no-banco';
 import { tratarApi } from '../../src/lib/api/roteador';
@@ -169,10 +169,22 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
       }
       if (rotasDeTeste && pathname === '/__teste/pedido-do-cliente' && req.method === 'POST') {
         // Um pedido que o cliente mandou pelo site (fase 8c), gravado direto no banco: as capturas da tela Clientes mostram o "Último pedido".
-        const corpo = (await new Response(Readable.toWeb(req) as ReadableStream<Uint8Array>).json()) as { clienteId?: unknown; enviadoEm?: unknown };
-        if (typeof corpo.clienteId !== 'number' || !Number.isInteger(corpo.clienteId)) return await json(res, { erro: 'clienteId inválido' }, 400);
-        const enviadoEm = typeof corpo.enviadoEm === 'number' ? corpo.enviadoEm : Date.now();
+        const texto = await new Response(Readable.toWeb(req) as ReadableStream<Uint8Array>).text();
+        let corpo: { clienteId?: unknown; enviadoEm?: unknown } | null = null;
+        try {
+          const lido: unknown = JSON.parse(texto);
+          if (typeof lido === 'object' && lido !== null && !Array.isArray(lido)) corpo = lido;
+        } catch {
+          // fica null: 400 abaixo
+        }
+        if (corpo === null) return await json(res, { erro: 'o corpo tem de ser um objeto JSON' }, 400);
+        if (typeof corpo.clienteId !== 'number' || !Number.isSafeInteger(corpo.clienteId) || corpo.clienteId < 1) return await json(res, { erro: 'clienteId inválido' }, 400);
+        // `enviadoEm` fora do que uma data aceita (texto, negativo, quebrado, absurdo) vira 400, e não "agora" em silêncio nem uma lista de clientes que quebra.
+        if (corpo.enviadoEm !== undefined && (typeof corpo.enviadoEm !== 'number' || !Number.isSafeInteger(corpo.enviadoEm) || corpo.enviadoEm < 1 || Number.isNaN(new Date(corpo.enviadoEm).getTime())))
+          return await json(res, { erro: 'enviadoEm inválido' }, 400);
+        const enviadoEm = corpo.enviadoEm ?? Date.now();
         await prepararBanco(banco);
+        if ((await obterCliente(banco, corpo.clienteId)) === null) return await json(res, { erro: 'cliente inexistente' }, 400);
         const copia: CopiaDoPedido = { versao: VERSAO_DA_COPIA, itens: [], unidades: 1, total: { centavos: 100, semPreco: false }, observacoes: '' };
         const numero = await gravarPedido(banco, { clienteId: corpo.clienteId, identificador: `pedido-de-teste-${++pedidosDeTeste}-${enviadoEm}`, enviadoEm, copia });
         return await json(res, { numero });

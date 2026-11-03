@@ -187,7 +187,7 @@ Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacad
 
 Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o que você faz nela vale na hora, sem **Publicar**: os clientes ficam num banco de dados à parte, e não no catálogo. Por isso eles também não aparecem no **Histórico**.
 
-![A tela Clientes, com um pedido de cadastro aguardando aprovação, o aviso de CNPJ já cadastrado e a lista dos clientes, cada um com o número e a data do último pedido](guia-do-painel/18-clientes.png)
+![A tela Clientes, com um pedido de cadastro aguardando aprovação, o aviso de CNPJ já cadastrado e a lista dos clientes, com o último pedido de quem já mandou](guia-do-painel/18-clientes.png)
 
 - **Aguardando aprovação:** os pedidos de cadastro que chegam pelo site, com todos os dados. O número ao lado de **Clientes**, no menu, diz quantos esperam.
   - **Aprovar como Lojista** ou **Aprovar como Atacado** libera o cliente na categoria escolhida. Ele recebe um e-mail com o link para entrar.

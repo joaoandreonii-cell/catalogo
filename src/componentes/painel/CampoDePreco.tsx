@@ -14,6 +14,8 @@ type Props = {
   aoConfirmar: (centavos: number | null) => void;
   /** Uma coluna colada (várias linhas): quem desenha a lista preenche este campo e os de baixo. */
   aoColar: (valores: (number | null)[]) => void;
+  /** O id de uma nota da linha que descreve este campo (por exemplo, o aviso de Atacado maior que o Lojista): o leitor de tela a diz junto. */
+  notaId?: string;
 };
 
 const textoDe = (centavos: number | undefined) => (centavos === undefined ? '' : formatarReais(centavos));
@@ -22,7 +24,7 @@ const textoDe = (centavos: number | undefined) => (centavos === undefined ? '' :
  * Um preço em reais. Como o código da cor (`TelaDeCores`), vale quando a pessoa sai do campo ou tecla Enter, não a cada letra.
  * Enquanto o texto não é um preço, o campo avisa e o preço guardado continua o de antes.
  */
-export function CampoDePreco({ id, rotulo, valor, publicado, aoConfirmar, aoColar }: Props) {
+export function CampoDePreco({ id, rotulo, valor, publicado, aoConfirmar, aoColar, notaId }: Props) {
   const [texto, setTexto] = useState(textoDe(valor));
   const [erro, setErro] = useState<string | null>(null);
   useEffect(() => {
@@ -76,7 +78,7 @@ export function CampoDePreco({ id, rotulo, valor, publicado, aoConfirmar, aoCola
           onKeyDown={(e) => e.key === 'Enter' && confirmar()}
           onPaste={colar}
           aria-invalid={erro ? true : undefined}
-          aria-describedby={erro ? `${id}-erro` : mudou ? `${id}-antes` : undefined}
+          aria-describedby={[erro ? `${id}-erro` : mudou ? `${id}-antes` : undefined, notaId].filter(Boolean).join(' ') || undefined}
           className={`block min-h-11 w-full min-w-0 bg-transparent px-1.5 text-right font-mono text-base focus-visible:outline-none ${mudou ? 'font-semibold text-marinho' : 'text-tinta'}`}
         />
       </div>
