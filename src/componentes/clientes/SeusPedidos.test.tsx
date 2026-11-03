@@ -47,7 +47,9 @@ describe('SeusPedidos', () => {
   it('sem nenhum pedido, diz que ainda não há nenhum', async () => {
     const { api } = await entrou();
     render(montar(api));
-    expect(await screen.findByText(/^Você ainda não mandou nenhum pedido pelo site\./)).toBeInTheDocument();
+    const vazio = await screen.findByText(/^Você ainda não mandou nenhum pedido pelo site\./);
+    // Só o botão "Enviar pelo WhatsApp" guarda o pedido: quem copia e cola à mão não o vê aqui, e a tela diz isso.
+    expect(vazio).toHaveTextContent('O pedido só entra aqui quando você toca em "Enviar pelo WhatsApp"; o pedido copiado e colado à mão não é guardado.');
     expect(screen.getByRole('heading', { name: 'Seus pedidos', level: 2 })).toBeInTheDocument();
   });
 

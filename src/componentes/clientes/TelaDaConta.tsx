@@ -180,7 +180,7 @@ export function TelaDaConta({ api: apiDada, envios = armazemDeEnvios }: { api?: 
         </div>
       </section>
       <DialogoConfirmacao aberto={excluindo} titulo="Excluir a sua conta?" confirmar="Excluir minha conta" aoConfirmar={() => void excluir()} aoFechar={() => setExcluindo(false)}>
-        <p>Os dados da empresa são apagados na hora, e você sai do site. Para voltar a ver os preços, é preciso pedir um cadastro novo.</p>
+        <p>Os dados da empresa e o histórico dos seus pedidos são apagados na hora, e você sai do site. Para voltar a ver os preços, é preciso pedir um cadastro novo.</p>
       </DialogoConfirmacao>
     </div>
   );

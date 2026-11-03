@@ -128,3 +128,12 @@ describe('docs/operacao.md, 11.4 (ligar a área do cliente)', () => {
     expect(secao).toContain('Já existe um cliente com este e-mail');
   });
 });
+
+describe('o histórico de pedidos nos documentos (fase 8c)', () => {
+  it('a operação (11.6) e o guia dizem que só "Enviar pelo WhatsApp" guarda o pedido: "Copiar pedido" não grava', () => {
+    const secao = ler('docs/operacao.md').split('### 11.6')[1]?.split('## 12.')[0] ?? '';
+    expect(secao).toContain('Só o botão **Enviar pelo WhatsApp** guarda o pedido no histórico');
+    expect(secao).toContain('**Copiar pedido** não guarda');
+    expect(ler('docs/guia-do-painel.md')).toContain('Só o botão **Enviar pelo WhatsApp** do site guarda a cópia');
+  });
+});

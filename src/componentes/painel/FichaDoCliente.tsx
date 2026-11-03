@@ -273,7 +273,7 @@ export function FichaDoCliente({ cliente, pedidos, todos, api, aoVoltar, aoPerde
           }}
           aoFechar={() => setExcluindo(false)}
         >
-          <p>O cadastro é apagado na hora e não dá para desfazer. Para voltar a ver os preços, o cliente precisa ser cadastrado de novo.</p>
+          <p>O cadastro e o histórico de pedidos dele são apagados na hora e não dá para desfazer. Para voltar a ver os preços, o cliente precisa ser cadastrado de novo.</p>
         </DialogoConfirmacao>
       )}
     </section>

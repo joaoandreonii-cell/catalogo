@@ -420,6 +420,8 @@ Faça logo depois da seção 11.5, com o mesmo cliente de teste (antes de exclu�
 
 O número do pedido aparece só em **Seus pedidos** e no painel: a mensagem do WhatsApp não leva número nenhum.
 
+Só o botão **Enviar pelo WhatsApp** guarda o pedido no histórico, no clique (mesmo que a pessoa responda "Não, manter" depois, o pedido já foi guardado). **Copiar pedido** não guarda: o pedido colado à mão no WhatsApp não aparece em **Seus pedidos** nem no painel.
+
 **O que o agente confere por fora,** sem precisar de você: o `npm run conferir` com 17 de 17, e que `catalogo.json`, `out/` e os PDFs continuam sem preço.
 
 ## 12. Incidente com dados de clientes

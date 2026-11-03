@@ -216,7 +216,10 @@ export function SeusPedidos({ api, versao = 0 }: Props) {
         </button>
       )}
       {pagina && pagina.total === 0 && (
-        <p className="text-sm">Você ainda não mandou nenhum pedido pelo site. Quando mandar um pelo WhatsApp, ele aparece aqui, e dá para repeti-lo com um toque.</p>
+        <p className="text-sm">
+          Você ainda não mandou nenhum pedido pelo site. Quando mandar um pelo WhatsApp, ele aparece aqui, e dá para repeti-lo com um toque. O
+          pedido só entra aqui quando você toca em &quot;Enviar pelo WhatsApp&quot;; o pedido copiado e colado à mão não é guardado.
+        </p>
       )}
       {pagina && pagina.total > 0 && (
         <>

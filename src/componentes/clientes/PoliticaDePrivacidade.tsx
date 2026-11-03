@@ -93,9 +93,10 @@ export function PoliticaDePrivacidade({ loja }: { loja: Config['loja'] }) {
           entrou. Não há cookies de propaganda nem de estatística.
         </p>
         <p>
-          O navegador também guarda o pedido em montagem e, depois de entrar, o nome da empresa, para mostrar no alto da página. Quando um
-          pedido enviado demora a entrar no seu histórico, guarda ainda os produtos e as quantidades dele, sem valores, por até um dia, para
-          tentar de novo; sair da conta apaga isso.
+          O navegador também guarda o pedido em montagem e, depois de entrar, o nome da empresa, para mostrar no alto da página. Depois de
+          cada pedido enviado, guarda também, por até um dia, o e-mail da conta e os produtos e as quantidades dele, sem valores, para o
+          histórico não ficar duplicado, e as observações enquanto o pedido não entra no histórico, para tentar de novo. Isso é apagado ao
+          sair da conta; o que passou de um dia é descartado na próxima vez que você abrir o pedido ou Minha conta.
         </p>
       </Secao>
 

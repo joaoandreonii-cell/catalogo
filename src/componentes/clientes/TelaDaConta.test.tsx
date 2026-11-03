@@ -98,6 +98,7 @@ describe('TelaDaConta', () => {
     const { site } = await entrou();
     fireEvent.click(screen.getByRole('button', { name: 'Excluir minha conta…' }));
     const dialogo = screen.getByRole('dialog', { name: 'Excluir a sua conta?' });
+    expect(dialogo).toHaveTextContent('Os dados da empresa e o histórico dos seus pedidos são apagados na hora');
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Excluir minha conta' }));
     await waitFor(() => expect(substituir).toHaveBeenCalledWith('/'));
     expect([site.banco.ler('SELECT * FROM clientes'), armazemDoSinal.obter()]).toEqual([[], null]);

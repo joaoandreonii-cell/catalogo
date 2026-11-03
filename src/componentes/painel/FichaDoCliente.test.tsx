@@ -139,6 +139,7 @@ describe('ficha do cliente', () => {
     fireEvent.click(within(lista()).getByRole('button', { name: /Agropecuária/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Excluir cliente…' }));
     const dialogo = screen.getByRole('dialog', { name: 'Excluir Agropecuária Boa Vista Ltda?' });
+    expect(dialogo).toHaveTextContent('O cadastro e o histórico de pedidos dele são apagados na hora e não dá para desfazer');
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Excluir cliente' }));
     expect(await screen.findByText('Agropecuária Boa Vista Ltda excluído.')).toBeInTheDocument();
     expect((await servidor.clientes.lista()).clientes).toEqual([]);

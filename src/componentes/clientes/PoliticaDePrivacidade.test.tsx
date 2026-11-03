@@ -44,7 +44,9 @@ describe('PoliticaDePrivacidade', () => {
       'guardamos uma cópia dele para o seu histórico: os produtos, as quantidades, os valores do dia, as observações que você escreveu e a data do envio',
       'guardar o histórico dos seus pedidos, que você pode repetir',
       'tudo é apagado na hora, inclusive o histórico de pedidos',
-      'os produtos e as quantidades dele, sem valores, por até um dia',
+      'guarda também, por até um dia, o e-mail da conta e os produtos e as quantidades dele, sem valores',
+      'as observações enquanto o pedido não entra no histórico',
+      'Isso é apagado ao sair da conta; o que passou de um dia é descartado na próxima vez que você abrir o pedido ou Minha conta',
     ])
       expect(texto, trecho).toContain(trecho);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
