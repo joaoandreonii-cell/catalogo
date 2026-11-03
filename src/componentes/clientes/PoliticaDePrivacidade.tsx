@@ -3,7 +3,7 @@ import type { Config } from '@/lib/conteudo/esquemas';
 import { formatarCnpj } from '@/lib/pedido/cnpj';
 
 /** A data desta versão da Política: muda junto com o texto (spec da fase 8, §7.9). */
-export const DATA_DA_POLITICA = '25/10/2026';
+export const DATA_DA_POLITICA = '03/11/2026';
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -51,6 +51,10 @@ export function PoliticaDePrivacidade({ loja }: { loja: Config['loja'] }) {
           de nascimento.
         </p>
         <p>
+          Se você manda um pedido pelo site, guardamos uma cópia dele para o seu histórico: os produtos, as quantidades, os valores do dia,
+          as observações que você escreveu e a data do envio. O pedido em si segue pelo WhatsApp.
+        </p>
+        <p>
           Também guardamos a data do pedido de cadastro e de cada entrada no site e, por até um dia, um registro de cada pedido de código
           (o e-mail e o endereço de internet), para impedir abuso.
         </p>
@@ -59,7 +63,8 @@ export function PoliticaDePrivacidade({ loja }: { loja: Config['loja'] }) {
       <Secao titulo="Para que usamos">
         <p>
           Para analisar o pedido de cadastro, para reconhecer você quando entra (com um código mandado ao seu e-mail), para mostrar os preços
-          combinados com a loja e para preencher os dados da empresa nos pedidos. Não usamos os dados para propaganda.
+          combinados com a loja, para preencher os dados da empresa nos pedidos e para guardar o histórico dos seus pedidos, que você pode
+          repetir. Não usamos os dados para propaganda.
         </p>
         <p>A base legal é a execução de contrato e dos procedimentos que vêm antes dele, a pedido do titular (LGPD, art. 7º, V).</p>
       </Secao>
@@ -77,8 +82,8 @@ export function PoliticaDePrivacidade({ loja }: { loja: Config['loja'] }) {
           meses; vencidos, são apagados.
         </p>
         <p>
-          Quando a conta é excluída, por você em Minha conta ou pela loja, tudo é apagado na hora. As cópias de segurança automáticas do banco
-          de dados ainda guardam os dados por até 7 dias, e depois eles somem.
+          Quando a conta é excluída, por você em Minha conta ou pela loja, tudo é apagado na hora, inclusive o histórico de pedidos. As
+          cópias de segurança automáticas do banco de dados ainda guardam os dados por até 7 dias, e depois eles somem.
         </p>
       </Secao>
 
@@ -87,7 +92,11 @@ export function PoliticaDePrivacidade({ loja }: { loja: Config['loja'] }) {
           O site usa um cookie só, o da entrada, e só depois que você entra. Ele é estritamente necessário: sem ele, o site não sabe que você
           entrou. Não há cookies de propaganda nem de estatística.
         </p>
-        <p>O navegador também guarda o pedido em montagem e, depois de entrar, o nome da empresa, para mostrar no alto da página.</p>
+        <p>
+          O navegador também guarda o pedido em montagem e, depois de entrar, o nome da empresa, para mostrar no alto da página. Quando um
+          pedido enviado demora a entrar no seu histórico, guarda ainda os produtos e as quantidades dele, sem valores, por até um dia, para
+          tentar de novo; sair da conta apaga isso.
+        </p>
       </Secao>
 
       <Secao titulo="Seus direitos">

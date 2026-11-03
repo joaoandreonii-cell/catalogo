@@ -183,6 +183,27 @@ const CONFERENCIAS: [string, Conferir][] = [
     },
   ],
   [
+    'Histórico de pedidos só para quem entrou',
+    async ({ base, pedir }) => {
+      // As três rotas da fase 8c: sem a sessão do cliente, nenhum pedido abre e nenhum é gravado, com a área ligada ou não. Um 404 ou um
+      // HTML aqui quer dizer que a Function não subiu. O POST leva o Origin do próprio site e um corpo vazio: sem sessão, é 401.
+      const rotas: [string, RequestInit][] = [
+        ['/api/cliente/historico', {}],
+        ['/api/cliente/pedido?numero=1', {}],
+        ['/api/cliente/pedidos', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: '{}' }],
+      ];
+      const erros: string[] = [];
+      for (const [caminho, init] of rotas) {
+        const r = await pedir(caminho, init);
+        const corpo = (await r.json().catch(() => null)) as { erro?: string } | null;
+        if (!corpo) erros.push(`${caminho} respondeu ${r.status} sem JSON: a rota não está no ar (confira a pasta functions/api/cliente/)`);
+        else if (r.status !== 401 || corpo.erro !== 'nao-autenticado') erros.push(`${caminho} respondeu ${r.status} (${corpo.erro ?? 'sem código'}), esperado 401 nao-autenticado`);
+        else erros.push(...cache(r, 'no-store').map((e) => `${caminho}: ${e}`));
+      }
+      return erros.length > 0 ? erros : 'o histórico e a gravação de pedidos só abrem com a sessão do cliente (401 sem ela, sem cache)';
+    },
+  ],
+  [
     'Variáveis do painel na Cloudflare',
     async ({ pedir }) => {
       // Sem Origin, o login para antes de olhar a senha e o KV: 403 se as variáveis existem, 500 dizendo quais faltam se não.

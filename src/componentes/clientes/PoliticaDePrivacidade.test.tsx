@@ -35,6 +35,18 @@ describe('PoliticaDePrivacidade', () => {
       'Autoridade Nacional de Proteção de Dados (ANPD)',
     ])
       expect(texto, trecho).toContain(trecho);
+  });
+
+  it('diz que o site guarda uma cópia de cada pedido enviado, para o histórico, que ela é apagada com a conta, e o que o navegador lembra do envio', () => {
+    const { container } = render(<PoliticaDePrivacidade loja={LOJA} />);
+    const texto = container.textContent ?? '';
+    for (const trecho of [
+      'guardamos uma cópia dele para o seu histórico: os produtos, as quantidades, os valores do dia, as observações que você escreveu e a data do envio',
+      'guardar o histórico dos seus pedidos, que você pode repetir',
+      'tudo é apagado na hora, inclusive o histórico de pedidos',
+      'os produtos e as quantidades dele, sem valores, por até um dia',
+    ])
+      expect(texto, trecho).toContain(trecho);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Quem cuida dos seus dados',
       'Quando esta política vale',

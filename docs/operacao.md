@@ -141,9 +141,9 @@ Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) ac
 npm run conferir -- https://<projeto>.pages.dev
 ```
 
-Tem de terminar em **"16 de 16 conferências passaram."**
+Tem de terminar em **"17 de 17 conferências passaram."**
 - Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam.
-- Se "API (Pages Functions)", "API da tela Clientes", "API da área do cliente" ou "Preços só para quem entrou" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com as subpastas `functions/api/clientes/` e `functions/api/cliente/`) está no repositório e o log do build.
+- Se "API (Pages Functions)", "API da tela Clientes", "API da área do cliente", "Preços só para quem entrou" ou "Histórico de pedidos só para quem entrou" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com as subpastas `functions/api/clientes/` e `functions/api/cliente/`) está no repositório e o log do build.
 - Se só "Navegação entre páginas (segmentos do Next)" falhar, o site funciona (cada clique carrega a página inteira, um pouco mais devagar): anote e siga; quem cuida do código vê depois.
 
 ### 2.7 Entrar no painel
@@ -243,7 +243,7 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes e os botões de pedido dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
-3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 16 de 16.
+3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 17 de 17.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
    - *If incoming requests match:* **URI Path** *equals* `/api/login`;
@@ -315,7 +315,7 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 
 ## 11. Área do cliente
 
-A área do cliente (fase 8 da spec) entra no ar em partes. Desde a fase 8b2, o site já tem as páginas de entrar, de pedir cadastro e de Minha conta; desde a 8b3, o cliente que entra vê os preços da categoria dele na página do produto, no pedido e na mensagem do WhatsApp. Tudo isso só aparece depois do último passo da seção 11.4. Até lá, o site público continua igual, e nenhum preço sai do servidor.
+A área do cliente (fase 8 da spec) entra no ar em partes. Desde a fase 8b2, o site já tem as páginas de entrar, de pedir cadastro e de Minha conta; desde a 8b3, o cliente que entra vê os preços da categoria dele na página do produto, no pedido e na mensagem do WhatsApp; desde a 8c, o pedido que ele manda pelo WhatsApp fica guardado em "Seus pedidos", em Minha conta, onde ele o repete. Tudo isso só aparece depois do último passo da seção 11.4. Até lá, o site público continua igual, e nenhum preço sai do servidor.
 
 ### 11.1 Banco dos clientes (D1)
 
@@ -383,7 +383,7 @@ A ordem importa: cada passo depende do anterior, e o último é o que faz o "Ent
 4. Bloqueie no painel: Minha conta volta para Entrar. Desbloqueie.
 5. Exclua a conta em Minha conta.
 6. Rode o `npm run conferir`: tudo certo.
-7. Faça a conferência dos preços (seção 11.5).
+7. Faça a conferência dos preços (seção 11.5) e a do histórico de pedidos (seção 11.6).
 
 ### 11.5 Conferir os preços para o cliente
 
@@ -402,9 +402,25 @@ Faça com um e-mail seu e o WhatsApp da loja. **O pedido de teste chega de verda
 6. **Bloqueie** o cliente: o site volta a ser o de quem não entrou, sem nenhum valor. **Desbloqueie**, entre de novo e **exclua** o cliente de teste.
 
 **O que o agente confere por fora,** sem precisar de você:
-- o `npm run conferir`: 16 de 16, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente);
+- o `npm run conferir`: 17 de 17, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente) e "Histórico de pedidos só para quem entrou" (as três rotas do histórico respondem 401 sem a sessão);
 - a página anônima não faz nenhuma chamada a `/api`, e nenhum arquivo do site nem o PDF tem preço;
 - o PageSpeed das páginas públicas continua com 90 ou mais em desempenho e acessibilidade.
+
+### 11.6 Conferir o histórico de pedidos
+
+Faça logo depois da seção 11.5, com o mesmo cliente de teste (antes de excluí-lo) e o WhatsApp da loja. **O pedido de teste chega de verdade à loja:** avise quem atende.
+
+1. Entre no site com o cliente de teste. Em **Minha conta**, a seção **Seus pedidos** diz que ainda não há nenhum pedido.
+2. Monte um pedido com dois produtos, escreva uma observação e toque em **Enviar pelo WhatsApp**. O WhatsApp abre na hora, como sempre. Na pergunta "Conseguiu enviar?", toque em **Sim, limpar pedido**.
+3. Abra **Minha conta**: **Seus pedidos** mostra o pedido, com número, data, unidades e total. Toque nele: a cópia mostra cada linha com "quantidade × preço = valor", o subtotal, o total, a observação e "Os valores são os do dia do envio".
+4. Toque em **Repetir este pedido**: as mesmas quantidades voltam para o pedido, e **Ver o pedido →** leva até ele, com os preços de hoje. Com produtos já no pedido, o site pergunta antes de substituir.
+5. No painel, na tela **Clientes**, a linha do cliente de teste mostra **Último pedido: nº … · data**, e a ficha mostra quantos pedidos ele tem.
+6. Se quiser ver o aviso de um pedido que não entrou no histórico: desligue a internet do aparelho, toque em **Enviar pelo WhatsApp** (o WhatsApp abre do mesmo jeito) e ligue a internet de novo. Ao abrir **Minha conta** ou o **Pedido**, o site avisa "Um pedido enviado em … não entrou no seu histórico", tenta de novo sozinho e diz quando entrou.
+7. **Exclua** o cliente de teste pelo painel (ou por **Excluir minha conta**): os pedidos dele somem junto. O número do pedido nunca é usado de novo.
+
+O número do pedido aparece só em **Seus pedidos** e no painel: a mensagem do WhatsApp não leva número nenhum.
+
+**O que o agente confere por fora,** sem precisar de você: o `npm run conferir` com 17 de 17, e que `catalogo.json`, `out/` e os PDFs continuam sem preço.
 
 ## 12. Incidente com dados de clientes
 

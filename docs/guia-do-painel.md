@@ -192,12 +192,13 @@ Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o q
   - **CNPJ já cadastrado em…** avisa que outro cliente tem o mesmo CNPJ. Pode ser outra pessoa da mesma empresa, com outro e-mail: confira antes de aprovar.
 - **+ Novo cliente:** cadastra quem já compra hoje, sem esperar o pedido. Preencha os dados, escolha a categoria e clique em **Cadastrar cliente**. O cliente já entra aprovado e recebe um e-mail de boas-vindas. No site, ele entra só com o e-mail, sem senha.
 - **Buscar:** acha o cliente pelo nome, pelo e-mail ou pelo CNPJ (com ou sem pontuação).
+- **Último pedido:** cada cliente da lista mostra o número e a data do último pedido que mandou pelo site, ou "Sem pedidos". Não há uma tela de pedidos: o pedido de verdade chega pelo WhatsApp, e o site guarda só uma cópia para o próprio cliente ver em **Seus pedidos**. Na ficha, a linha **Pedidos** diz quantos ele já mandou.
 - **Ficha do cliente:** clique no nome na lista. Dá para corrigir todos os dados, inclusive o e-mail e o CNPJ, e mudar a categoria. O cliente vê só os preços da categoria dele, sem saber que existem outras.
 
 ![A ficha de um cliente, com os dados, a categoria de preço e os botões Bloquear acesso e Excluir cliente](guia-do-painel/19-ficha-do-cliente.png)
 
 - **Bloquear acesso:** o cliente não entra mais no site, e quem estava dentro sai na hora. Os dados ficam guardados, e **Desbloquear acesso** devolve tudo como estava.
-- **Excluir cliente…:** apaga o cadastro na hora, sem como desfazer.
+- **Excluir cliente…:** apaga o cadastro na hora, sem como desfazer. Os pedidos que o cliente mandou pelo site somem junto, e o número deles não volta a ser usado.
 - **Se o e-mail não sair** (limite do dia ou serviço fora do ar), a ação vale do mesmo jeito, e a tela avisa: "O e-mail não foi enviado; avise o cliente pelo WhatsApp."
 - **Mudar a categoria** vale na próxima vez que o cliente abrir o pedido ou recarregar a página. **Bloquear** tira os preços na próxima vez que o cliente abrir o pedido ou recarregar a página (o acesso ao site acaba na hora).
 - **Antes de a área do cliente entrar no ar no site,** os clientes ainda não conseguem entrar. Dá para cadastrar e organizar a lista antes. Os e-mails levam o cliente à página `/entrar`, que só existe no site com a área do cliente: por isso o Resend só se liga depois dela (seção 11.2 da Operação). Enquanto os e-mails não estiverem ligados, a tela também avisa isso.
