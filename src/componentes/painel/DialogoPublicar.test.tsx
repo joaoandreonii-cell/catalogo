@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { produtoExemplo } from '@/lib/conteudo/exemplo';
 import { ErroDaApi, type ClienteApi } from '@/lib/painel/api';
 import { URL_DAS_IMPLANTACOES } from '@/lib/painel/links';
+import { editarPrecos } from '@/lib/painel/globais';
 import { definirProduto, guardarFoto } from '@/lib/painel/rascunho';
+import { comPreco } from '@/lib/precos/operacoes';
 import { criarServidorDeTeste, type ServidorDeTeste } from '@/lib/painel/teste-painel';
 import { DialogoPublicar } from './DialogoPublicar';
 import { renderizarNoPainel } from './teste-central';
@@ -75,6 +77,19 @@ describe('DialogoPublicar', () => {
     const dialogo = screen.getByRole('dialog');
     expect(within(dialogo).getByRole('heading', { name: 'Atenção (não impede de publicar)' })).toBeInTheDocument();
     expect(within(dialogo).getByText(/O nome tem 100 caracteres/)).toBeInTheDocument();
+    expect(within(dialogo).getByRole('button', { name: 'Publicar agora' })).toBeEnabled();
+  });
+
+  it('preço de Atacado maior que o de Lojista aparece como aviso com o link da tela Preços, e não impede de publicar', async () => {
+    await abrir({
+      editar: (central) => {
+        central.editar(editarPrecos((p) => comPreco(comPreco(p, 'coleira-teste', 'n-02', 'lojista', 780), 'coleira-teste', 'n-02', 'atacado', 900)));
+      },
+    });
+    const dialogo = screen.getByRole('dialog');
+    const avisos = within(dialogo).getByRole('region', { name: 'Atenção (não impede de publicar)' });
+    expect(within(avisos).getByRole('link', { name: 'Preços' })).toHaveAttribute('href', '/admin/precos');
+    expect(within(avisos).getByText(/1 item está com o preço de Atacado maior que o de Lojista: Coleira Teste, Nº 02\./)).toBeInTheDocument();
     expect(within(dialogo).getByRole('button', { name: 'Publicar agora' })).toBeEnabled();
   });
 

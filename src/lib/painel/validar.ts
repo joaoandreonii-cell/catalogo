@@ -4,6 +4,8 @@ import { esquemaCategoria, esquemaConfig, esquemaCor, esquemaLinha, esquemaProdu
 import { serializarJson } from '../conteudo/serializar';
 import { validarConteudo, type Problema } from '../conteudo/validar';
 import { CAMINHO_DOS_PRECOS, type Precos } from '../precos/esquema';
+import { itensDePreco } from '../precos/itens';
+import { atacadoMaiorQueLojista, textoDoAtacadoMaior } from '../precos/operacoes';
 import type { Base } from './base';
 import { avisosDePdf } from './limites-pdf';
 import { caminhoDaFoto, conteudoDeTrabalho, itensAlterados, precosDeTrabalho, type ItemAlterado, type Rascunho } from './rascunho';
@@ -138,6 +140,13 @@ function problemasDeLimiteDaApi(itens: ItemAlterado[], r: Rascunho, c: Conteudo,
   return achados;
 }
 
+/** O aviso de Atacado maior que Lojista (um só, que nomeia os primeiros itens): só quando o rascunho mexe nos preços, como os avisos do PDF. */
+function avisoDosPrecos(base: Base, r: Rascunho, c: Conteudo): ProblemaDoPainel[] {
+  if (r.globais.precos === undefined) return [];
+  const itens = atacadoMaiorQueLojista(precosDeTrabalho(base, r), itensDePreco(c));
+  return itens.length === 0 ? [] : [{ nivel: 'aviso', onde: 'Preços', mensagem: textoDoAtacadoMaior(itens), href: '/admin/precos' }];
+}
+
 /**
  * Tudo o que impede (erro) ou merece atenção (aviso) no que o rascunho vai publicar: os esquemas e as regras do spec §6.4,
  * as mesmas do build, e os limites da API. A API só confere a forma do pedido, então esta é a defesa contra um conteúdo
@@ -164,7 +173,7 @@ export function validarTrabalho(base: Base, r: Rascunho): ProblemaDoPainel[] {
     .filter((p) => mexidos.has(p.id))
     .flatMap((p) => avisosDePdf(p).map((a) => ({ nivel: 'aviso' as const, onde: p.nome || p.id, mensagem: a.mensagem, href: hrefDoProduto(p.id, a.campo === 'grade' ? 'grade' : a.campo) })));
 
-  const todos = [...problemasDeEsquema(c), ...regras.map((p) => deProblemaDoConteudo(p, c)), ...problemasDeLimiteDaApi(itens, r, c, precosDeTrabalho(base, r)), ...doPdf];
+  const todos = [...problemasDeEsquema(c), ...regras.map((p) => deProblemaDoConteudo(p, c)), ...problemasDeLimiteDaApi(itens, r, c, precosDeTrabalho(base, r)), ...doPdf, ...avisoDosPrecos(base, r, c)];
   const vistos = new Set<string>();
   return todos.filter((p) => {
     const chave = `${p.nivel}|${p.onde}|${p.mensagem}`;

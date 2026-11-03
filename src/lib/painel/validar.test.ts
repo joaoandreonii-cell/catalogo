@@ -180,6 +180,36 @@ describe('validarTrabalho', () => {
     });
   });
 
+  describe('preços com o Atacado maior que o Lojista', () => {
+    const publicados = { precos: { 'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 }, 'n-03': { lojista: 840, atacado: 900 } } } };
+    const baseComPrecos = baseDeConteudo(conteudoExemplo(), 'a'.repeat(40), publicados);
+    const mudarPrecos = (precos: typeof publicados) => definirGlobal(rascunhoVazio(baseComPrecos), baseComPrecos, 'precos', precos);
+
+    it('é um aviso (não impede de publicar), com o link da tela Preços, quando o rascunho mexe nos preços', () => {
+      const r = mudarPrecos({ precos: { 'coleira-teste': { ...publicados.precos['coleira-teste'], 'n-02': { lojista: 780, atacado: 800 } } } });
+      const problemas = validarTrabalho(baseComPrecos, r);
+      expect(problemas).toEqual([
+        {
+          nivel: 'aviso',
+          onde: 'Preços',
+          mensagem: '2 itens estão com o preço de Atacado maior que o de Lojista: Coleira Teste, Nº 02; Coleira Teste, Nº 03.',
+          href: '/admin/precos',
+        },
+      ]);
+      expect(temErro(problemas)).toBe(false);
+    });
+
+    it('só aparece quando o rascunho mexe nos preços: o que já está publicado não é repetido a cada publicação', () => {
+      expect(validarTrabalho(baseComPrecos, rascunhoVazio(baseComPrecos))).toEqual([]);
+      expect(validarTrabalho(baseComPrecos, definirProduto(rascunhoVazio(baseComPrecos), baseComPrecos, { ...coleira, nome: 'Coleira Nova' }))).toEqual([]);
+    });
+
+    it('quando o rascunho corrige os preços, o aviso some', () => {
+      const r = mudarPrecos({ precos: { 'coleira-teste': { 'n-02': { lojista: 780, atacado: 690 }, 'n-03': { lojista: 840, atacado: 800 } } } });
+      expect(validarTrabalho(baseComPrecos, r)).toEqual([]);
+    });
+  });
+
   it('não repete a mesma mensagem', () => {
     const r = definirProduto(vazio, base, produtoExemplo({ id: 'guia-nova', nome: '', fotos: [] }));
     const mensagens = validarTrabalho(base, r).map((p) => `${p.onde}|${p.mensagem}`);
