@@ -1,7 +1,10 @@
 import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
 import { Readable } from 'node:stream';
+import type { ProdutoIndice } from '../../src/lib/conteudo/indice';
 import { lerDadosDoCliente } from '../../src/lib/clientes/dados';
 import type { Ambiente, Dependencias } from '../../src/lib/api/ambiente';
 import { prepararBanco } from '../../src/lib/api/banco';
@@ -72,6 +75,8 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     env,
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
     precos,
+    // Como no deploy: o catálogo é o `catalogo.json` do `out/` que o servidor serve.
+    catalogo: async () => (JSON.parse(fs.readFileSync(path.join(opcoes.raiz, 'catalogo.json'), 'utf8')) as { produtos: ProdutoIndice[] }).produtos,
     fetch: (url, init) => {
       if (url === URL_DO_RESEND) return resend.fetch(url, init);
       if (url === URL_DO_TURNSTILE) return turnstile.fetch(url, init);

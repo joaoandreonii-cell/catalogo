@@ -1,6 +1,8 @@
 import config from '../../../content/config.json';
 import precosDoDeploy from '../../../content/precos.json';
+import type { ProdutoIndice } from '../conteudo/indice';
 import type { CategoriaDePreco } from '../precos/categorias';
+import { catalogoDoDeploy } from './catalogo-do-deploy';
 
 /** Armazém chave-valor no formato do Workers KV (só o que a API usa). */
 export interface ArmazemChaveValor {
@@ -30,8 +32,15 @@ export interface BancoD1 {
   batch(comandos: ComandoD1[]): Promise<ResultadoD1[]>;
 }
 
+/** Os arquivos estáticos do próprio deploy (`env.ASSETS` das Pages Functions): só o `fetch`. */
+export interface ArquivosDoDeploy {
+  fetch(entrada: string | Request): Promise<Response>;
+}
+
 /** Segredos e ligações configurados na Cloudflare (spec §13). Nada disso entra no repositório. */
 export type Ambiente = {
+  /** Os arquivos do deploy, entregues pelo Pages a toda Function sem configurar nada (fase 8c: o `/catalogo.json`). */
+  ASSETS?: ArquivosDoDeploy;
   ADMIN_SENHA_HASH?: string;
   SESSAO_SEGREDO?: string;
   GITHUB_TOKEN?: string;
@@ -64,6 +73,8 @@ export type Dependencias = {
   loja: LojaDaApi;
   /** Os preços das duas categorias (fase 8b3). Só `GET /api/cliente/precos` os lê, e só devolve os da categoria de quem pede. */
   precos: TabelaDePrecos;
+  /** Os produtos ativos do catálogo (fase 8c): o pedido que o cliente manda é conferido contra eles. Falha se não consegue ler. */
+  catalogo: () => Promise<readonly ProdutoIndice[]>;
   fetch: FetchApi;
   /** Milissegundos desde 1970. */
   agora: () => number;
@@ -86,6 +97,8 @@ export function dependenciasPadrao(env: Ambiente, waitUntil?: (tarefa: Promise<u
     loja: { nome: config.loja.nome, email: config.loja.email, whatsapp: config.loja.whatsapp },
     // O mesmo vale para os preços: o deploy empacota o `content/precos.json`, e um preço publicado no painel chega aqui no deploy seguinte.
     precos: precosDoDeploy.precos,
+    // O catálogo é o `/catalogo.json` que o build publicou junto com estas Functions.
+    catalogo: catalogoDoDeploy(env),
     // Uma seta, e não `fetch` solto: nos Workers, chamar `deps.fetch(...)` com `this` trocado dá "Illegal invocation".
     fetch: (entrada, init) => fetch(entrada, init),
     agora: () => Date.now(),

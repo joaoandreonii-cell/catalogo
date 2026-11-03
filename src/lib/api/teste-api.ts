@@ -1,4 +1,5 @@
 import { conteudoExemplo } from '../conteudo/exemplo';
+import { gerarCatalogo } from '../conteudo/indice';
 import type { Ambiente, Dependencias, LojaDaApi, TabelaDePrecos } from './ambiente';
 import { URL_DO_RESEND } from './email';
 import { ITERACOES_MINIMAS, gerarHashSenha } from './senha';
@@ -61,6 +62,8 @@ export async function criarAmbienteDeTeste(
     env,
     loja: LOJA_DE_TESTE,
     precos: PRECOS_DE_TESTE,
+    // O catálogo de exemplo: os mesmos três produtos de `PRECOS_DE_TESTE` (a coleira Nº × cor e os dois cintos).
+    catalogo: async () => gerarCatalogo(conteudoExemplo(), '2026-11-03T12:00:00.000Z').produtos,
     fetch: rede,
     agora: () => agora,
     esperar: async (ms) => {

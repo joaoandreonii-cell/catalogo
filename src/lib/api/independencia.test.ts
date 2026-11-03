@@ -34,8 +34,8 @@ const funcoes = (fs.readdirSync(path.join(raiz, 'functions', 'api'), { recursive
   .map((f) => path.join(raiz, 'functions', 'api', f));
 
 describe('a API roda nos Workers, sem Node', () => {
-  it('há 21 Pages Functions para conferir (7 do painel, 6 da tela Clientes e 8 do cliente no site)', () => {
-    expect(funcoes).toHaveLength(21);
+  it('há 22 Pages Functions para conferir (7 do painel, 6 da tela Clientes e 9 do cliente no site)', () => {
+    expect(funcoes).toHaveLength(22);
   });
 
   it.each(funcoes.map((f) => [path.basename(f), f]))('%s: nada do que ela carrega usa Node nem pacotes de fora', (_nome, entrada) => {
