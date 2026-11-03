@@ -21,7 +21,7 @@ import {
 import { manipularEstado } from './estado';
 import { manipularHistorico } from './historico';
 import { manipularLogin, manipularLogout } from './login';
-import { manipularGravarPedido } from './pedidos-do-cliente';
+import { manipularGravarPedido, manipularHistoricoDePedidos, manipularPedidoDoHistorico } from './pedidos-do-cliente';
 import { manipularPublicar } from './publicar';
 import { respostaDeErro, ErroApi } from './respostas';
 import { manipularRestaurar } from './restaurar';
@@ -56,6 +56,8 @@ export const ROTAS = {
   'cliente/dados': { metodo: 'POST', tratar: manipularSalvarDados },
   'cliente/precos': { metodo: 'GET', tratar: manipularPrecos },
   'cliente/pedidos': { metodo: 'POST', tratar: manipularGravarPedido },
+  'cliente/historico': { metodo: 'GET', tratar: manipularHistoricoDePedidos },
+  'cliente/pedido': { metodo: 'GET', tratar: manipularPedidoDoHistorico },
   'cliente/excluir': { metodo: 'POST', tratar: manipularExcluirConta },
 } as const satisfies Record<string, Rota>;
 

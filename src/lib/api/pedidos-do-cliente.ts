@@ -7,7 +7,7 @@ import { valorizarPedido } from '../pedido/valores';
 import { contarTentativas, registrarTentativas } from './acesso-no-banco';
 import type { Dependencias } from './ambiente';
 import { bancoDoCliente, receberDoSite } from './cliente';
-import { gravarPedido } from './pedidos-no-banco';
+import { gravarPedido, listarPedidos, obterPedido } from './pedidos-no-banco';
 import { precosDaCategoria } from './precos-do-cliente';
 import { comTratamento, ErroApi, respostaJson } from './respostas';
 import { exigirSessaoDoCliente, semSessaoDoCliente, tokenDoCookie } from './sessao-do-cliente';
@@ -49,9 +49,7 @@ function lerItens(valor: unknown): ItemPedido[] {
 export function manipularGravarPedido(request: Request, deps: Dependencias): Promise<Response> {
   return comTratamento(async () => {
     const corpo = await receberDoSite(request, LIMITE_DO_CORPO);
-    if (!tokenDoCookie(request.headers.get('cookie'))) throw semSessaoDoCliente();
-    const db = await bancoDoCliente(deps);
-    const { cliente } = await exigirSessaoDoCliente(request, deps, db);
+    const { db, cliente } = await clienteDaChamada(request, deps);
     if (!cliente.categoria) throw semSessaoDoCliente();
     const agora = deps.agora();
 
@@ -79,5 +77,37 @@ export function manipularGravarPedido(request: Request, deps: Dependencias): Pro
     const copia = copiarPedido({ itens, valorizados: valorizado.itens, total: valorizado.total, observacoes });
     const numero = await gravarPedido(db, { clienteId: cliente.id, identificador, enviadoEm, copia });
     return respostaJson({ numero } satisfies PedidoGravado);
+  });
+}
+
+/** O cliente da sessão, no banco: 401 sem cookie com a forma de um token (antes de tocar o banco) e para quem não está ativo. */
+async function clienteDaChamada(request: Request, deps: Dependencias) {
+  if (!tokenDoCookie(request.headers.get('cookie'))) throw semSessaoDoCliente();
+  const db = await bancoDoCliente(deps);
+  const { cliente } = await exigirSessaoDoCliente(request, deps, db);
+  return { db, cliente };
+}
+
+/** Os pedidos mudam a cada envio e dependem de quem pede: nenhum cache, do navegador ou da Cloudflare, guarda a resposta. */
+const SEM_CACHE = { 'cache-control': 'private, no-store' };
+
+/** `GET /api/cliente/historico?pagina=N`: "Seus pedidos", 20 por página, do mais novo para o mais antigo (spec da fase 8, §8). */
+export function manipularHistoricoDePedidos(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    const { db, cliente } = await clienteDaChamada(request, deps);
+    const pagina = Number(new URL(request.url).searchParams.get('pagina'));
+    return respostaJson(await listarPedidos(db, cliente.id, pagina), 200, SEM_CACHE);
+  });
+}
+
+/** `GET /api/cliente/pedido?numero=N`: a cópia de um pedido do cliente. O número de outro cliente é igual a um que não existe: 404. */
+export function manipularPedidoDoHistorico(request: Request, deps: Dependencias): Promise<Response> {
+  return comTratamento(async () => {
+    const numeros = new URL(request.url).searchParams.getAll('numero');
+    const { db, cliente } = await clienteDaChamada(request, deps);
+    if (numeros.length !== 1 || !/^[1-9]\d{0,8}$/.test(numeros[0])) throw invalido();
+    const pedido = await obterPedido(db, cliente.id, Number(numeros[0]));
+    if (!pedido) throw new ErroApi(404, 'pedido-inexistente', 'Este pedido não existe.');
+    return respostaJson(pedido, 200, SEM_CACHE);
   });
 }

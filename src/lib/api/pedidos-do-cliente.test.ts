@@ -3,7 +3,8 @@ import { outroCliente } from '../clientes/teste-clientes';
 import { mudarSituacao } from './clientes-no-banco';
 import { obterPedido } from './pedidos-no-banco';
 import { ENVIOS_POR_HORA } from './pedidos-do-cliente';
-import { INSTANTE_INICIAL } from './teste-api';
+import { tratarApi } from './roteador';
+import { INSTANTE_INICIAL, pedido } from './teste-api';
 import { criarAmbienteDoCliente } from './teste-cliente';
 
 const EMAIL = 'compras@boavista.com.br';
@@ -171,5 +172,120 @@ describe('POST /api/cliente/pedidos', () => {
     semBanco.trocarCookie(`pc_cliente=${'a'.repeat(43)}`);
     const falta = await semBanco.chamar('pedidos', pedidoDe());
     expect([falta.status, falta.corpo.erro, falta.corpo.mensagem]).toEqual([500, 'configuracao', 'Falta configurar na Cloudflare: DB.']);
+  });
+});
+
+/** Grava `quantos` pedidos do cliente da sessão, cada um com o seu identificador, e devolve os números. */
+async function gravarVarios(amb: Awaited<ReturnType<typeof ambienteComCliente>>['amb'], quantos: number, inicio = 0) {
+  const numeros: number[] = [];
+  for (let i = inicio; i < inicio + quantos; i++) {
+    numeros.push((await amb.chamar('pedidos', pedidoDe({ identificador: `pedido-numero-${String(i).padStart(10, '0')}`, observacoes: `pedido ${i}` }))).corpo.numero);
+  }
+  return numeros;
+}
+
+describe('GET /api/cliente/historico', () => {
+  it('sem cookie, ou com o cookie do painel, é 401 e nem toca o banco', async () => {
+    const amb = await criarAmbienteDoCliente();
+    expect((await amb.chamar('historico')).status).toBe(401);
+    expect((await amb.chamar('historico', undefined, { cookie: await amb.cookieAberto() })).status).toBe(401);
+    expect(amb.banco.consultas()).toBe(0);
+  });
+
+  it('lista os pedidos do cliente do mais novo para o mais antigo, 20 por página, sem cache e sem dizer a categoria', async () => {
+    const { amb } = await ambienteComCliente();
+    await gravarVarios(amb, 25);
+    const primeira = await amb.chamar('historico');
+    expect([primeira.status, primeira.cabecalhos.get('cache-control')]).toEqual([200, 'private, no-store']);
+    expect([primeira.corpo.pagina, primeira.corpo.paginas, primeira.corpo.total, primeira.corpo.pedidos.length]).toEqual([1, 2, 25, 20]);
+    expect(primeira.corpo.pedidos[0]).toEqual({ numero: 25, enviadoEm: new Date(INSTANTE_INICIAL).toISOString(), unidades: 23, total: { centavos: 65300, semPreco: true } });
+    expect(primeira.corpo.pedidos.at(-1).numero).toBe(6);
+    const segunda = await amb.chamar('historico?pagina=2');
+    expect([segunda.corpo.pagina, segunda.corpo.pedidos.map((p: { numero: number }) => p.numero)]).toEqual([2, [5, 4, 3, 2, 1]]);
+    expect(JSON.stringify([primeira.corpo, segunda.corpo])).not.toMatch(/lojista|atacado|categoria/i);
+  });
+
+  it('uma página que não existe ou não é número vira a mais próxima', async () => {
+    const { amb } = await ambienteComCliente();
+    await gravarVarios(amb, 21);
+    for (const [pagina, esperada] of [['99999', 2], ['0', 1], ['-3', 1], ['abc', 1], ['1.7', 1], ['', 1]] as const) {
+      expect([pagina, (await amb.chamar(`historico?pagina=${pagina}`)).corpo.pagina]).toEqual([pagina, esperada]);
+    }
+  });
+
+  it('cada cliente vê só os pedidos dele, e quem ainda não pediu recebe a lista vazia', async () => {
+    const { amb } = await ambienteComCliente();
+    await gravarVarios(amb, 2);
+    await amb.cadastrar('ativo', outroCliente({ email: 'outro@loja.com.br' }), 'atacado');
+    await amb.entrarComo('outro@loja.com.br');
+    expect((await amb.chamar('historico')).corpo).toEqual({ pedidos: [], pagina: 1, paginas: 1, total: 0 });
+    await amb.chamar('pedidos', pedidoDe({ identificador: 'pedido-do-outro-cliente-0' }));
+    expect((await amb.chamar('historico')).corpo.pedidos.map((p: { numero: number }) => p.numero)).toEqual([3]);
+  });
+
+  it('cliente bloqueado: 401', async () => {
+    const { amb, cliente } = await ambienteComCliente();
+    await gravarVarios(amb, 1);
+    await mudarSituacao(amb.banco, cliente.id, 'ativo', 'bloqueado', null, amb.deps.agora());
+    expect((await amb.chamar('historico')).status).toBe(401);
+  });
+});
+
+describe('GET /api/cliente/pedido', () => {
+  it('devolve a cópia do pedido do cliente, como foi gravada, sem cache e sem dizer a categoria', async () => {
+    const { amb } = await ambienteComCliente();
+    await gravarVarios(amb, 1);
+    const r = await amb.chamar('pedido?numero=1');
+    expect([r.status, r.cabecalhos.get('cache-control')]).toEqual([200, 'private, no-store']);
+    expect([r.corpo.numero, r.corpo.enviadoEm, r.corpo.copia.observacoes, r.corpo.copia.unidades]).toEqual([1, new Date(INSTANTE_INICIAL).toISOString(), 'pedido 0', 23]);
+    expect(r.corpo.copia.itens[0].quantidades).toEqual(COLEIRA.quantidades);
+    expect(JSON.stringify(r.corpo)).not.toMatch(/lojista|atacado|categoria/i);
+  });
+
+  it('o número de outro cliente é igual a um número que não existe: 404, sem dizer qual', async () => {
+    const { amb } = await ambienteComCliente();
+    await gravarVarios(amb, 1);
+    await amb.cadastrar('ativo', outroCliente({ email: 'outro@loja.com.br' }), 'atacado');
+    await amb.entrarComo('outro@loja.com.br');
+    const dele = await amb.chamar('pedido?numero=1');
+    const inexistente = await amb.chamar('pedido?numero=99');
+    expect([dele.status, dele.corpo]).toEqual([404, inexistente.corpo]);
+    expect([inexistente.status, inexistente.corpo.erro]).toEqual([404, 'pedido-inexistente']);
+  });
+
+  it.each([[''], ['?numero='], ['?numero=abc'], ['?numero=0'], ['?numero=-1'], ['?numero=1.5'], ['?numero=12345678901'], ['?numero=1&numero=2x']])('o número "%s" não é um número de pedido: 400', async (consulta) => {
+    const { amb } = await ambienteComCliente();
+    const r = await amb.chamar(`pedido${consulta}`);
+    expect([r.status, r.corpo.erro]).toEqual([400, 'pedido-invalido']);
+  });
+
+  it('sem cookie, ou com o cookie do painel, é 401', async () => {
+    const amb = await criarAmbienteDoCliente();
+    expect((await amb.chamar('pedido?numero=1')).status).toBe(401);
+    expect((await amb.chamar('pedido?numero=1', undefined, { cookie: await amb.cookieAberto() })).status).toBe(401);
+    expect(amb.banco.consultas()).toBe(0);
+  });
+});
+
+describe('excluir o cliente apaga os pedidos dele (spec da fase 8, §7.9)', () => {
+  it('pela própria conta: os pedidos somem e o número do próximo não volta', async () => {
+    const { amb } = await ambienteComCliente();
+    await gravarVarios(amb, 2);
+    expect((await amb.chamar('excluir', {})).status).toBe(204);
+    expect(amb.banco.ler('SELECT * FROM pedidos')).toEqual([]);
+    await amb.cadastrar('ativo', outroCliente({ email: 'novo@loja.com.br' }));
+    await amb.entrarComo('novo@loja.com.br');
+    expect((await amb.chamar('pedidos', pedidoDe({ identificador: 'pedido-depois-da-exclusao' }))).corpo).toEqual({ numero: 3 });
+  });
+
+  it('pelo painel: os pedidos dele somem, e os dos outros ficam', async () => {
+    const { amb, cliente } = await ambienteComCliente();
+    await gravarVarios(amb, 2);
+    const outro = await amb.cadastrar('ativo', outroCliente({ email: 'outro@loja.com.br' }), 'atacado');
+    await amb.entrarComo('outro@loja.com.br');
+    await gravarVarios(amb, 1, 10);
+    const r = await tratarApi(pedido('/api/clientes/excluir', { cookie: await amb.cookieAberto(), corpo: { id: cliente.id } }), amb.deps);
+    expect(r.status).toBe(204);
+    expect(amb.banco.ler('SELECT cliente_id FROM pedidos')).toEqual([{ cliente_id: outro.id }]);
   });
 });

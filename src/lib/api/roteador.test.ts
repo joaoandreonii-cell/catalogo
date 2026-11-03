@@ -31,6 +31,8 @@ describe('roteador da API', () => {
       'cliente/dados': 'POST',
       'cliente/precos': 'GET',
       'cliente/pedidos': 'POST',
+      'cliente/historico': 'GET',
+      'cliente/pedido': 'GET',
       'cliente/excluir': 'POST',
     });
   });

@@ -38,6 +38,7 @@ export type CodigoErro =
   | 'email-falhou'
   | 'ja-cadastrado'
   | 'cadastro-em-analise'
+  | 'pedido-inexistente'
   | 'interno';
 
 /** Corpo de toda resposta de erro. `conflitos` só vem no 409 de `/api/publicar`. */
