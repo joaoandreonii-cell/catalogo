@@ -630,6 +630,36 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8b3 num protótipo,
 - **Exclusão:** excluir o cliente apaga os pedidos dele (§7.9).
 - **Espaço:** uma cópia ocupa poucos KB, e os 5 GB do D1 grátis sobram.
 
+### 8.1 Os detalhes decididos no plano da 8c (03/11/2026)
+
+Decisões do agente, tomadas ao montar e conferir o plano da 8c num protótipo, para o João conferir lendo. Nenhuma muda o que a spec já decidiu: são detalhes de construção.
+
+**O que fica guardado**
+
+- **A tabela `pedidos`** (versão 3 do esquema, as versões 1 e 2 não mudam): o número é o `AUTOINCREMENT`, da loja inteira, e nunca volta, nem depois de excluir um cliente. Cada pedido tem o identificador do navegador (único por cliente), a data, as unidades, o total e a cópia em JSON.
+- **A cópia** tem, para cada produto, o nome, a REF, as quantidades por célula (é com elas que "Repetir" monta o pedido) e as linhas com preço unitário e valor (`null` é "sob consulta"), mais os subtotais, o total e as observações. Nunca a categoria.
+- **Os valores são calculados no servidor** com os preços da categoria da sessão (as contas de `src/lib/pedido/valores.ts`, da 8b3) e com os produtos do `catalogo.json` do próprio deploy, lido pelo `ASSETS` das Pages Functions (conferido com `wrangler pages dev`). Produto que saiu do catálogo e célula que não existe ficam de fora; se não sobra nada, 400.
+- **Os valores da cópia são os do momento da gravação.** Se um preço mudou nos minutos entre abrir o pedido e enviar, a cópia pode diferir da mensagem do WhatsApp. O detalhe diz "Os valores são os do dia do envio.".
+
+**Gravar e reenviar**
+
+- **`POST /api/cliente/pedidos`:** o `fetch` com `keepalive` sai logo depois do `window.open`, sem esperar e sem mostrar erro. O corpo tem até 48 KB e 100 produtos, e cada cliente grava até 30 pedidos por hora (cada reenvio conta).
+- **O mesmo identificador do mesmo cliente grava por cima, com o mesmo número** (spec acima: "grava por cima da mesma cópia"). A gravação faz `UPDATE` e só depois `INSERT`: num teste no SQLite, `INSERT … ON CONFLICT DO UPDATE` gasta um número a cada reenvio, e o histórico pularia números.
+- **O identificador** fica no navegador (`pc-envios-v1`) enquanto os produtos e as quantidades forem os mesmos, em qualquer ordem; muda quando o pedido muda; "Sim, limpar pedido" (pedido vazio) esquece os já gravados. As observações não contam para "o pedido mudou": reenviar com outra observação grava por cima.
+- **A data do envio** vem do navegador e vale se for das últimas 24 horas (um reenvio guarda a data certa); senão, vale a do servidor.
+- **Se a gravação falha,** o envio fica pendente no navegador, só com produtos, quantidades e observações (nunca preço), por até 24 horas e só para a conta que enviou. Ao abrir o pedido ou Minha conta, o site avisa "Um pedido enviado em … não entrou no seu histórico", tenta de novo sozinho com o mesmo identificador e diz quando entrou; há "Tentar agora". Se o servidor recusa (nada do pedido está mais no catálogo), o envio é descartado, com a explicação; sessão que acabou e limite de envios param as tentativas. "Sair" e "Excluir minha conta" apagam o que o navegador lembrava; um 401 não.
+
+**Ver, repetir, painel e exclusão**
+
+- **`GET /api/cliente/historico?pagina=N`** (20 por página, do mais novo; uma página que não existe vira a mais próxima) e **`GET /api/cliente/pedido?numero=N`** (o número de outro cliente é igual a um que não existe: 404). As duas respondem `private, no-store` e, sem sessão, 401 antes de tocar o banco.
+- **"Seus pedidos"** fica em Minha conta, depois dos dados da empresa e antes de "Acesso e privacidade". O detalhe mostra a cópia como foi enviada.
+- **"Repetir"** confere o catálogo de hoje (o que saiu fica de fora, e o aviso diz o quê), põe no pedido só os produtos e as quantidades (as observações não vão, e os dados digitados antes de entrar continuam) e pergunta antes de substituir um pedido com produtos. Se nada do pedido está mais no catálogo, o pedido atual não muda. Depois, oferece "Ver o pedido →" e não navega sozinho.
+- **No painel,** `GET /api/clientes/lista` ganha `pedidos` (por id: quantos pedidos e o último), a lista diz "Último pedido: nº 42 · 03/11/2026" ou "Sem pedidos", e a ficha diz quantos pedidos o cliente tem.
+- **Excluir** o cliente (pelo painel ou pela própria conta) apaga os pedidos na mesma transação.
+- **A Política de Privacidade** (data de 03/11/2026) passa a dizer que o site guarda a cópia dos pedidos, que ela some com a conta e o que o navegador lembra de um envio que não entrou.
+- **O `npm run conferir`** passa a 17 conferências: a nova confere que as três rotas do histórico dão 401 sem sessão e sem cache.
+- **Custo:** gravar um pedido leva cerca de 0,5 ms de CPU, medido com o D1 de mentira (o limite do plano grátis é 10 ms).
+
 ## 9. Segurança (resumo)
 
 - **Duas sessões que não se misturam:**
@@ -711,6 +741,8 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8b3 num protótipo,
 20. A 8b foi dividida em 8b1 (clientes no painel), 8b2 (entrar e cadastro) e 8b3 (preços para o cliente), e o site público só muda quando a 8b3 for ligada. Os detalhes da 8b1 estão na §7.12 (24/10/2026).
 21. Os preços chegam ao cliente numa rota só, `GET /api/cliente/precos`, que sem sessão responde 401 antes de tocar o banco e nunca diz a categoria. No navegador ficam só na memória da página, e a página do pedido os busca de novo sempre que abre (§7.14).
 22. "Sob consulta" aparece no lugar do preço de quem não tem preço na categoria dele, e o total ganha "+ itens sob consulta". Se os preços não chegam, a página e o pedido seguem sem valores, como os de quem não entrou (§7.14).
+23. O pedido enviado é gravado em segundo plano, com os valores calculados no servidor e os produtos conferidos contra o `catalogo.json` do deploy. O mesmo identificador não duplica: grava por cima, com o mesmo número, e o número nunca volta. O que não entrou no histórico fica pendente no navegador (sem preço) e é tentado de novo por 24 horas (§8.1).
+24. "Seus pedidos" mostra a cópia como foi enviada, "Repetir" usa o catálogo e os preços de hoje e não leva as observações, e excluir o cliente apaga os pedidos (§8.1).
 
 ## 13. O que fica com o construtor
 
