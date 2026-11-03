@@ -8,7 +8,7 @@ import { formatarReais } from '@/lib/precos/dinheiro';
 import { CAMINHO_DOS_PRECOS, CATEGORIAS_DE_PRECO, MAXIMO_EM_CENTAVOS, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/esquema';
 import { itensDePreco, type ItemDePreco } from '@/lib/precos/itens';
 import { ARQUIVO_GRANDE_DEMAIS, LIMITE_DA_PLANILHA, lerPlanilha } from '@/lib/precos/ler-planilha';
-import { colarNaColuna, comPreco, faltaPreco, filtrarItens, precoDe } from '@/lib/precos/operacoes';
+import { atacadoMaiorQueLojista, colarNaColuna, comPreco, faltaPreco, filtrarItens, precoDe, textoDoAtacadoMaior } from '@/lib/precos/operacoes';
 import { aplicarMudancas, importarPlanilha, nomeDaPlanilha, planilhaDePrecos } from '@/lib/precos/planilha';
 import { formatarPercentual, reajustar } from '@/lib/precos/reajuste';
 import { ErroDePlanilha, escreverXlsx } from '@/lib/precos/xlsx';
@@ -79,6 +79,8 @@ export function TelaDePrecos() {
   const todos = itensDePreco(conteudo);
   const faltando = todos.filter((i) => faltaPreco(precos, i.produtoId, i.chave)).length;
   const chaveDoItem = (i: ItemDePreco) => `${i.produtoId}/${i.chave}`;
+  const atacadoMaior = atacadoMaiorQueLojista(precos, todos);
+  const atacadoMaiorNaTela = new Set(atacadoMaior.map(chaveDoItem));
   // Com o filtro ligado, o item que acabou de ficar completo não some na hora (o valor confirmado e o foco ficam onde estão): a lista só se refaz quando o filtro é ligado de novo.
   const naTela = filtrarItens(todos, busca, false, precos).filter(
     (i) => !soSemPreco || semPrecoAoFiltrar.has(chaveDoItem(i)) || faltaPreco(precos, i.produtoId, i.chave),
@@ -188,6 +190,11 @@ export function TelaDePrecos() {
           {faltando} {plural(faltando, 'item está', 'itens estão')} sem preço em alguma categoria.
         </p>
       )}
+      {atacadoMaior.length > 0 && (
+        <p className={`${AVISO} mt-3`}>
+          {`${textoDoAtacadoMaior(atacadoMaior)} Confira antes de publicar.`}
+        </p>
+      )}
       <p role="status" className="mt-3 text-sm empty:hidden">
         {aviso}
       </p>
@@ -227,6 +234,11 @@ export function TelaDePrecos() {
                       aoColar={(valores) => colar(indice, categoria, valores)}
                     />
                   ))}
+                  {atacadoMaiorNaTela.has(chaveDoItem(item)) && (
+                    <p className="col-span-2 mt-1 border-l-4 border-marinho bg-amarelo-claro px-2 py-1 text-xs text-marinho sm:col-span-3">
+                      Atacado maior que o Lojista. Confira.
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

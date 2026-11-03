@@ -97,6 +97,34 @@ describe('TelaDePrecos (spec da fase 8, §6.2)', () => {
     ]);
   });
 
+  it('avisa quando o Atacado fica maior que o Lojista, no topo e na linha, e o aviso some quando se corrige; publicar não é impedido', async () => {
+    const { campo, central } = await abrir();
+    expect(screen.queryByText(/maior que o de Lojista/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Atacado maior que o Lojista. Confira.')).not.toBeInTheDocument();
+    const atacado = campo('Coleira Teste, Nº 02, preço Atacado');
+    fireEvent.change(atacado, { target: { value: '8,10' } });
+    fireEvent.keyDown(atacado, { key: 'Enter' });
+    expect(screen.getByText('1 item está com o preço de Atacado maior que o de Lojista: Coleira Teste, Nº 02. Confira antes de publicar.')).toBeInTheDocument();
+    const linha = campo('Coleira Teste, Nº 02, preço Lojista').closest('li')!;
+    expect(within(linha).getByText('Atacado maior que o Lojista. Confira.')).toBeInTheDocument();
+    expect(screen.getAllByText('Atacado maior que o Lojista. Confira.')).toHaveLength(1);
+    expect(central.obter().alteracoes).toBe(1);
+    fireEvent.change(atacado, { target: { value: '7,80' } });
+    fireEvent.keyDown(atacado, { key: 'Enter' });
+    expect(screen.queryByText(/maior que o de Lojista/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Atacado maior que o Lojista. Confira.')).not.toBeInTheDocument();
+  });
+
+  it('o aviso no topo nomeia os 3 primeiros itens e conta os outros; cada linha continua marcada', async () => {
+    const { campo } = await abrir();
+    fireEvent.paste(campo('Cinto Teste, preço único, preço Lojista'), { clipboardData: { getData: () => '1,00\n1,00\n1,00\n1,00\n1,00' } });
+    fireEvent.paste(campo('Cinto Teste, preço único, preço Atacado'), { clipboardData: { getData: () => '2,00\n2,00\n2,00\n2,00\n2,00' } });
+    expect(
+      screen.getByText('5 itens estão com o preço de Atacado maior que o de Lojista: Cinto Teste; Bainha Teste; Coleira Teste, Nº 02 e mais 2. Confira antes de publicar.'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Atacado maior que o Lojista. Confira.')).toHaveLength(5);
+  });
+
   it('com "Só sem preço", o item que acabou de ficar completo continua na lista até o filtro ser refeito: o foco e o valor não somem', async () => {
     const { campo } = await abrir();
     const filtro = screen.getByRole('button', { name: 'Só sem preço (3)' });
