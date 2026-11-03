@@ -1,8 +1,10 @@
-import type { ClienteDoPainel } from '../api/tipos';
+import type { ClienteDoPainel, PedidosDoCliente } from '../api/tipos';
 import type { ResultadoDoEnvio } from '../api/email';
 import { normalizar } from '../busca/normalizar';
 import { normalizarCnpj } from '../pedido/cnpj';
 import { NOME_DA_CATEGORIA, type CategoriaDePreco } from '../precos/categorias';
+import { dataCurta } from '../texto/datas';
+import { plural } from '../texto/plural';
 
 /** Os pedidos de cadastro esperando a loja, do mais antigo para o mais novo. */
 export function pedidosPendentes(clientes: readonly ClienteDoPainel[]): ClienteDoPainel[] {
@@ -29,6 +31,17 @@ export function clientesDaLista(clientes: readonly ClienteDoPainel[], busca: str
 /** As razões sociais dos outros clientes com o mesmo CNPJ (spec §7.2: é permitido, mas a loja precisa saber). */
 export function cnpjRepetidoEm(cliente: ClienteDoPainel, clientes: readonly ClienteDoPainel[]): string[] {
   return clientes.filter((c) => c.id !== cliente.id && c.dados.cnpj === cliente.dados.cnpj).map((c) => c.dados.razaoSocial);
+}
+
+/** Na lista: "Último pedido: nº 42 · 03/11/2026", ou "Sem pedidos" (fase 8c). A data é a do horário da loja. */
+export function textoDoUltimoPedido(pedidos: PedidosDoCliente | undefined): string {
+  return pedidos ? `Último pedido: nº ${pedidos.ultimo.numero} · ${dataCurta(new Date(pedidos.ultimo.enviadoEm))}` : 'Sem pedidos';
+}
+
+/** Na ficha: "3 pedidos; o último, o nº 42, em 03/11/2026", ou que o cliente ainda não mandou nenhum. */
+export function textoDosPedidos(pedidos: PedidosDoCliente | undefined): string {
+  if (!pedidos) return 'Nenhum pedido enviado pelo site ainda.';
+  return `${pedidos.quantidade} ${plural(pedidos.quantidade, 'pedido', 'pedidos')}; o último, o nº ${pedidos.ultimo.numero}, em ${dataCurta(new Date(pedidos.ultimo.enviadoEm))}`;
 }
 
 /** O complemento dos avisos das ações que mandam e-mail (spec §7.5: se falhar, a ação vale e a loja avisa pelo WhatsApp). */

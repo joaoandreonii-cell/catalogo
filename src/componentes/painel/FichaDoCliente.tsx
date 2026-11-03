@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
-import type { ClienteDoPainel } from '@/lib/api/tipos';
+import type { ClienteDoPainel, PedidosDoCliente } from '@/lib/api/tipos';
 import { CAMPOS_DO_CLIENTE, clienteVazio, dadosParaMostrar, validarDadosDoCliente, type CampoDoCliente, type DadosDoCliente } from '@/lib/clientes/dados';
 import { ErroDaApi } from '@/lib/painel/api';
 import type { ApiDeClientes } from '@/lib/painel/api-clientes';
-import { AVISOS, cnpjRepetidoEm } from '@/lib/painel/clientes';
+import { AVISOS, cnpjRepetidoEm, textoDosPedidos } from '@/lib/painel/clientes';
 import { UFS } from '@/lib/pedido/lojista';
 import { CATEGORIAS_DE_PRECO, NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/categorias';
 import { dataHoraCurta } from '@/lib/texto/datas';
@@ -15,6 +15,8 @@ import { AVISO, BOTAO_PERIGO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, E
 type Props = {
   /** `null` cadastra um cliente novo. */
   cliente: ClienteDoPainel | null;
+  /** Quantos pedidos o cliente mandou pelo site e o último (fase 8c); `undefined` se nunca pediu. */
+  pedidos?: PedidosDoCliente;
   /** Todos os clientes, para o aviso de CNPJ repetido. */
   todos: readonly ClienteDoPainel[];
   api: ApiDeClientes;
@@ -42,7 +44,7 @@ const LARGURA: Record<CampoDoCliente, string> = {
 const SITUACAO = { pendente: 'Pedido de cadastro, aguardando aprovação', ativo: 'Ativo', bloqueado: 'Bloqueado: não entra no site' };
 
 /** A ficha do cliente (spec da fase 8, §7.5): todos os dados, a categoria, o bloqueio e a exclusão. Cadastra também um cliente novo. */
-export function FichaDoCliente({ cliente, todos, api, aoVoltar, aoPerderASessao }: Props) {
+export function FichaDoCliente({ cliente, pedidos, todos, api, aoVoltar, aoPerderASessao }: Props) {
   const novo = cliente === null;
   const pendente = cliente?.situacao === 'pendente';
   const [dados, setDados] = useState<DadosDoCliente>(() => (cliente ? dadosParaMostrar(cliente.dados) : clienteVazio()));
@@ -108,6 +110,12 @@ export function FichaDoCliente({ cliente, todos, api, aoVoltar, aoPerderASessao 
           <dd>{SITUACAO[cliente.situacao]}</dd>
           <dt className={ROTULO}>{pendente ? 'Pedido em' : 'Cadastrado em'}</dt>
           <dd>{dataHoraCurta(new Date(cliente.criadoEm))}</dd>
+          {!pendente && (
+            <>
+              <dt className={ROTULO}>Pedidos</dt>
+              <dd>{textoDosPedidos(pedidos)}</dd>
+            </>
+          )}
           {!cliente.emailConfirmado && (
             <>
               <dt className={ROTULO}>E-mail</dt>

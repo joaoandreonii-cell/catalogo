@@ -49,8 +49,21 @@ describe('TelaDeClientes', () => {
     expect(within(cartao).getByText('CNPJ já cadastrado em Agropecuária Boa Vista Ltda.')).toBeInTheDocument();
     const lista = screen.getByRole('region', { name: 'Clientes cadastrados (2)' });
     expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual([
-      'Açougue CentralChapecó/SC · Atacado›',
-      'Agropecuária Boa Vista LtdaBoa Vista AgroCapinzal/SC · Lojista›',
+      'Açougue CentralChapecó/SC · AtacadoSem pedidos›',
+      'Agropecuária Boa Vista LtdaBoa Vista AgroCapinzal/SC · LojistaSem pedidos›',
+    ]);
+  });
+
+  it('cada cliente mostra o último pedido (número e data); quem nunca pediu mostra "Sem pedidos"', async () => {
+    const { servidor } = await comClientes();
+    const [boaVista] = (await servidor.clientes.lista()).clientes;
+    await servidor.pedidoDoCliente(boaVista.id, Date.UTC(2026, 10, 3, 15, 0, 0));
+    await servidor.pedidoDoCliente(boaVista.id, Date.UTC(2026, 10, 5, 12, 0, 0));
+    await abrir(servidor);
+    const lista = screen.getByRole('region', { name: 'Clientes cadastrados (2)' });
+    expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual([
+      'Açougue CentralChapecó/SC · AtacadoSem pedidos›',
+      'Agropecuária Boa Vista LtdaBoa Vista AgroCapinzal/SC · LojistaÚltimo pedido: nº 2 · 05/11/2026›',
     ]);
   });
 
@@ -87,7 +100,7 @@ describe('TelaDeClientes', () => {
     await abrir(servidor);
     const lista = screen.getByRole('region', { name: 'Clientes cadastrados (2)' });
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'acougue' } });
-    expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Açougue CentralChapecó/SC · Atacado›']);
+    expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Açougue CentralChapecó/SC · AtacadoSem pedidos›']);
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: '11222333' } });
     expect(within(lista).getAllByRole('listitem')).toHaveLength(1);
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'ninguém' } });

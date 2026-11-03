@@ -6,6 +6,7 @@ import { alterarCliente, apagarCliente, inserirCliente, listarClientes, mudarSit
 import { lerJson } from './corpo';
 import { emailLigado, enviarEmail } from './email';
 import { emailDeAprovacao, emailDeBoasVindas, emailDeRecusa, type ContextoDoEmail } from './emails-de-clientes';
+import { pedidosDosClientes } from './pedidos-no-banco';
 import { exigirAmbiente, exigirJson, exigirOrigem, exigirSessao } from './protecao';
 import { comTratamento, ErroApi, respostaJson, respostaVazia } from './respostas';
 import type { ListaDeClientes, RespostaDeCliente } from './tipos';
@@ -68,7 +69,8 @@ const contexto = (request: Request, deps: Dependencias): ContextoDoEmail => ({ l
 export function manipularListaDeClientes(request: Request, deps: Dependencias): Promise<Response> {
   return comTratamento(async () => {
     await exigirSessao(request, deps);
-    const lista: ListaDeClientes = { clientes: await listarClientes(await banco(deps)), emailLigado: emailLigado(deps.env) };
+    const db = await banco(deps);
+    const lista: ListaDeClientes = { clientes: await listarClientes(db), emailLigado: emailLigado(deps.env), pedidos: await pedidosDosClientes(db) };
     return respostaJson(lista);
   });
 }

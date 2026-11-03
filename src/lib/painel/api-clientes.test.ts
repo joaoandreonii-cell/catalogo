@@ -8,7 +8,7 @@ describe('API da tela Clientes no painel', () => {
   it('lista, cadastra, aprova, bloqueia e exclui pela API de verdade', async () => {
     const s = await criarServidorDeTeste();
     await s.entrar();
-    expect(await s.clientes.lista()).toEqual({ clientes: [], emailLigado: true });
+    expect(await s.clientes.lista()).toEqual({ clientes: [], emailLigado: true, pedidos: {} });
     const { cliente, email } = await s.clientes.salvar({ dados: CLIENTE_VALIDO, categoria: 'lojista' });
     expect([cliente?.situacao, email]).toEqual(['ativo', 'enviado']);
     const pedido = await s.pedidoDeCadastro(outroCliente());

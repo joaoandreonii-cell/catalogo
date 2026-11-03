@@ -109,8 +109,11 @@ export type ClienteDoPainel = {
   alteradoEm: string;
 };
 
-/** `GET /api/clientes/lista`. `emailLigado` é falso enquanto a chave do Resend não foi cadastrada na Cloudflare. */
-export type ListaDeClientes = { clientes: ClienteDoPainel[]; emailLigado: boolean };
+/**
+ * `GET /api/clientes/lista`. `emailLigado` é falso enquanto a chave do Resend não foi cadastrada na Cloudflare. `pedidos` (fase 8c)
+ * tem, por id do cliente, quantos pedidos ele mandou pelo site e o último; quem nunca pediu fica de fora.
+ */
+export type ListaDeClientes = { clientes: ClienteDoPainel[]; emailLigado: boolean; pedidos: Record<string, PedidosDoCliente> };
 
 /**
  * `POST /api/clientes/salvar`: sem `id` cadastra (ativo, com boas-vindas); com `id`, altera os dados e a categoria. A

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLIENTE_VALIDO, outroCliente } from '../clientes/teste-clientes';
 import { prepararBanco } from './banco';
 import { inserirCliente } from './clientes-no-banco';
+import { gravarPedido } from './pedidos-no-banco';
 import { tratarApi } from './roteador';
 import { criarAmbienteComGithub, pedido } from './teste-api';
 import type { Ambiente } from './ambiente';
@@ -40,8 +41,19 @@ describe('API da tela Clientes', () => {
   });
 
   it('a lista começa vazia, sem cache, e diz se os e-mails estão ligados', async () => {
-    expect(await (await ambiente()).chamar('lista')).toEqual({ status: 200, cache: 'no-store', corpo: { clientes: [], emailLigado: true } });
+    expect(await (await ambiente()).chamar('lista')).toEqual({ status: 200, cache: 'no-store', corpo: { clientes: [], emailLigado: true, pedidos: {} } });
     expect((await (await ambiente({ RESEND_API_KEY: undefined })).chamar('lista')).corpo.emailLigado).toBe(false);
+  });
+
+  it('a lista traz quantos pedidos cada cliente tem e o último, só de quem já pediu (spec da fase 8, §8)', async () => {
+    const { chamar, banco, deps } = await ambiente();
+    const boaVista = (await chamar('salvar', { dados: CLIENTE_VALIDO, categoria: 'lojista' })).corpo.cliente as ClienteDoPainel;
+    await chamar('salvar', { dados: outroCliente({ email: 'sem@pedido.com.br' }), categoria: 'atacado' });
+    const copia = { versao: 1 as const, itens: [], unidades: 1, total: { centavos: 100, semPreco: false }, observacoes: '' };
+    await gravarPedido(banco, { clienteId: boaVista.id, identificador: 'aaaaaaaaaaaaaaaa', enviadoEm: deps.agora(), copia });
+    await gravarPedido(banco, { clienteId: boaVista.id, identificador: 'bbbbbbbbbbbbbbbb', enviadoEm: deps.agora() + 1000, copia });
+    const { pedidos } = (await chamar('lista')).corpo;
+    expect(pedidos).toEqual({ [String(boaVista.id)]: { quantidade: 2, ultimo: { numero: 2, enviadoEm: new Date(deps.agora() + 1000).toISOString() } } });
   });
 
   it('cadastrar pelo painel cria o cliente ativo e manda as boas-vindas para o e-mail dele', async () => {

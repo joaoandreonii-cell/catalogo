@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
-import type { ClienteDoPainel, ListaDeClientes } from '@/lib/api/tipos';
+import type { ClienteDoPainel, ListaDeClientes, PedidosDoCliente } from '@/lib/api/tipos';
 import { ErroDaApi } from '@/lib/painel/api';
 import { criarApiDeClientes, type ApiDeClientes } from '@/lib/painel/api-clientes';
-import { AVISOS, clientesDaLista, cnpjRepetidoEm, pedidosPendentes } from '@/lib/painel/clientes';
+import { AVISOS, clientesDaLista, cnpjRepetidoEm, pedidosPendentes, textoDoUltimoPedido } from '@/lib/painel/clientes';
 import { NOME_DA_CATEGORIA, type CategoriaDePreco } from '@/lib/precos/categorias';
 import { CartaoDePendente } from './CartaoDePendente';
 import { FichaDoCliente } from './FichaDoCliente';
@@ -19,8 +19,8 @@ type Falha = { mensagem: string; configuracao: boolean };
 const SEM_BANCO =
   'A lista de clientes ainda não foi ligada: falta o banco de dados na Cloudflare. O passo a passo está no guia de operação, em "Área do cliente".';
 
-/** Uma linha da lista: razão social, nome fantasia, cidade/UF, categoria e, se for o caso, o bloqueio. */
-function LinhaDoCliente({ cliente }: { cliente: ClienteDoPainel }) {
+/** Uma linha da lista: razão social, nome fantasia, cidade/UF, categoria, o último pedido e, se for o caso, o bloqueio. */
+function LinhaDoCliente({ cliente, pedidos }: { cliente: ClienteDoPainel; pedidos: PedidosDoCliente | undefined }) {
   const { dados } = cliente;
   return (
     <span className="block min-w-0">
@@ -30,6 +30,7 @@ function LinhaDoCliente({ cliente }: { cliente: ClienteDoPainel }) {
         {dados.cidade}/{dados.uf} · {cliente.categoria ? NOME_DA_CATEGORIA[cliente.categoria] : ''}
         {cliente.situacao === 'bloqueado' && <strong className="ml-2 border border-erro px-1 text-erro">Bloqueado</strong>}
       </span>
+      <span className="block font-mono text-xs uppercase text-cinza">{textoDoUltimoPedido(pedidos)}</span>
     </span>
   );
 }
@@ -158,6 +159,7 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
         <FichaDoCliente
           key={ficha.cliente?.id ?? 'novo'}
           cliente={ficha.cliente}
+          pedidos={ficha.cliente ? lista.pedidos[String(ficha.cliente.id)] : undefined}
           todos={todos}
           api={api}
           aoVoltar={voltarDaFicha}
@@ -220,7 +222,7 @@ export function TelaDeClientes({ api: apiDada }: { api?: ApiDeClientes }) {
                     onClick={() => abrirFicha(cliente)}
                     className="flex min-h-11 w-full items-center gap-3 py-3 text-left hover:bg-white disabled:opacity-60"
                   >
-                    <LinhaDoCliente cliente={cliente} />
+                    <LinhaDoCliente cliente={cliente} pedidos={lista.pedidos[String(cliente.id)]} />
                     <span aria-hidden="true" className="ml-auto pr-1 text-xl text-marinho">
                       ›
                     </span>

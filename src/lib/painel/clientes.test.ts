@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ClienteDoPainel } from '../api/tipos';
 import { normalizarDadosDoCliente } from '../clientes/dados';
 import { CLIENTE_VALIDO, outroCliente } from '../clientes/teste-clientes';
-import { AVISOS, clientesDaLista, cnpjRepetidoEm, pedidosPendentes, textoDoEmail } from './clientes';
+import { AVISOS, clientesDaLista, cnpjRepetidoEm, pedidosPendentes, textoDoEmail, textoDoUltimoPedido, textoDosPedidos } from './clientes';
 
 let proximo = 1;
 function cliente(mudanca: Partial<ClienteDoPainel> = {}, dados = CLIENTE_VALIDO): ClienteDoPainel {
@@ -38,6 +38,16 @@ describe('tela Clientes: lista, busca e avisos', () => {
   it('avisa o CNPJ repetido com o nome dos outros clientes, pendentes inclusive', () => {
     expect(cnpjRepetidoEm(petShop, todos)).toEqual(['Pet Shop Exemplo Ltda', 'Pet Shop Exemplo Ltda']);
     expect(cnpjRepetidoEm(boaVista, todos)).toEqual([]);
+  });
+
+  it('o último pedido e a quantidade de pedidos, em palavras, com a data no horário da loja', () => {
+    const tres = { quantidade: 3, ultimo: { numero: 42, enviadoEm: '2026-11-04T02:30:00.000Z' } };
+    // 02:30 UTC de 04/11 ainda é 03/11 em Capinzal.
+    expect(textoDoUltimoPedido(tres)).toBe('Último pedido: nº 42 · 03/11/2026');
+    expect(textoDoUltimoPedido(undefined)).toBe('Sem pedidos');
+    expect(textoDosPedidos(tres)).toBe('3 pedidos; o último, o nº 42, em 03/11/2026');
+    expect(textoDosPedidos({ quantidade: 1, ultimo: tres.ultimo })).toBe('1 pedido; o último, o nº 42, em 03/11/2026');
+    expect(textoDosPedidos(undefined)).toBe('Nenhum pedido enviado pelo site ainda.');
   });
 
   it('os avisos das ações dizem o que aconteceu com o e-mail', () => {

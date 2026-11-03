@@ -7,7 +7,9 @@ import { conteudoExemplo } from '../conteudo/exemplo';
 import type { Precos } from '../precos/esquema';
 import { prepararBanco } from '../api/banco';
 import { inserirCliente } from '../api/clientes-no-banco';
+import { gravarPedido } from '../api/pedidos-no-banco';
 import { tratarApi } from '../api/roteador';
+import { VERSAO_DA_COPIA, type CopiaDoPedido } from '../pedido/copia';
 import { criarAmbienteComGithub, ORIGEM_DE_TESTE, SENHA_DE_TESTE } from '../api/teste-api';
 import type { Ambiente } from '../api/ambiente';
 import { criarClienteApi, type ClienteApi } from './api';
@@ -27,6 +29,8 @@ export type ServidorDeTeste = AmbienteComGithub & {
   clientes: ApiDeClientes;
   /** Grava direto no banco um pedido de cadastro pendente, como se tivesse vindo do site (fase 8b2). */
   pedidoDeCadastro(dados: DadosDoCliente): Promise<ClienteDoPainel>;
+  /** Grava direto no banco um pedido do cliente, como se ele o tivesse mandado pelo site (fase 8c); devolve o número. */
+  pedidoDoCliente(clienteId: number, enviadoEm?: number): Promise<number>;
   /** O commit que o `/versao.json` mostra (começa igual à cabeça do repositório; os testes o mudam para simular o build). */
   versaoNoAr: { commit: string | null };
   /** O cookie de sessão que o "navegador" guardou, ou `''`. */
@@ -39,6 +43,7 @@ export type ServidorDeTeste = AmbienteComGithub & {
 export async function criarServidorDeTeste(arquivos?: ArquivosIniciais, extras: Partial<Ambiente> = {}): Promise<ServidorDeTeste> {
   const ambiente = await criarAmbienteComGithub(arquivos, extras);
   let cookie = '';
+  let pedidosGravados = 0;
   const versaoNoAr: { commit: string | null } = { commit: ambiente.github.cabeca() };
   const buscar: ServidorDeTeste['buscar'] = async (entrada, init) => {
     const url = new URL(entrada, ORIGEM_DE_TESTE);
@@ -60,6 +65,11 @@ export async function criarServidorDeTeste(arquivos?: ArquivosIniciais, extras: 
     async pedidoDeCadastro(dados) {
       await prepararBanco(ambiente.banco);
       return inserirCliente(ambiente.banco, { dados, situacao: 'pendente', categoria: null, emailConfirmado: true, agora: ambiente.deps.agora() });
+    },
+    async pedidoDoCliente(clienteId, enviadoEm = ambiente.deps.agora()) {
+      await prepararBanco(ambiente.banco);
+      const copia: CopiaDoPedido = { versao: VERSAO_DA_COPIA, itens: [], unidades: 1, total: { centavos: 100, semPreco: false }, observacoes: '' };
+      return gravarPedido(ambiente.banco, { clienteId, identificador: `pedido-de-teste-${++pedidosGravados}-${enviadoEm}`, enviadoEm, copia });
     },
     versaoNoAr,
     cookie: () => cookie,

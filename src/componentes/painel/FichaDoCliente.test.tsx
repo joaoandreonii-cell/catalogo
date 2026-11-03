@@ -55,6 +55,21 @@ describe('ficha do cliente', () => {
     expect(screen.getByRole('radio', { name: 'Lojista' })).toHaveFocus();
   });
 
+  it('a ficha de um cliente diz quantos pedidos ele tem e o último; sem pedido, diz que não há', async () => {
+    const servidor = await criarServidorDeTeste();
+    await servidor.entrar();
+    const { cliente } = await servidor.clientes.salvar({ dados: CLIENTE_VALIDO, categoria: 'lojista' });
+    await servidor.clientes.salvar({ dados: outroCliente({ email: 'sem@pedido.com.br', razaoSocial: 'Sem Pedido Ltda' }), categoria: 'atacado' });
+    await servidor.pedidoDoCliente(cliente!.id, Date.UTC(2026, 10, 3, 15, 0, 0));
+    await abrir(servidor);
+    fireEvent.click(within(lista()).getByRole('button', { name: /Agropecuária Boa Vista Ltda/ }));
+    expect(screen.getByText('Pedidos')).toBeInTheDocument();
+    expect(screen.getByText('1 pedido; o último, o nº 1, em 03/11/2026')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '← Voltar para a lista' }));
+    fireEvent.click(await within(await screen.findByRole('region', { name: /Clientes cadastrados/ })).findByRole('button', { name: /Sem Pedido Ltda/ }));
+    expect(screen.getByText('Nenhum pedido enviado pelo site ainda.')).toBeInTheDocument();
+  });
+
   it('cadastra como Atacado, volta para a lista com o aviso do e-mail de boas-vindas', async () => {
     const servidor = await abrir();
     fireEvent.click(screen.getByRole('button', { name: '+ Novo cliente' }));
