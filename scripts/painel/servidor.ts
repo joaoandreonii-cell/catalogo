@@ -10,6 +10,7 @@ import type { Ambiente, Dependencias } from '../../src/lib/api/ambiente';
 import { prepararBanco } from '../../src/lib/api/banco';
 import { inserirCliente } from '../../src/lib/api/clientes-no-banco';
 import { URL_DO_RESEND } from '../../src/lib/api/email';
+import { gravarPedido } from '../../src/lib/api/pedidos-no-banco';
 import { tratarApi } from '../../src/lib/api/roteador';
 import { gerarHashSenha, ITERACOES_MINIMAS } from '../../src/lib/api/senha';
 import { criarD1Falso } from '../../src/lib/api/teste-d1';
@@ -18,6 +19,7 @@ import { criarKvFalso } from '../../src/lib/api/teste-kv';
 import { criarGithubFalso, type ArquivosIniciais, type GithubFalso } from '../../src/lib/api/teste-github';
 import { criarTurnstileFalso } from '../../src/lib/api/teste-turnstile';
 import { URL_DO_TURNSTILE } from '../../src/lib/api/turnstile';
+import { VERSAO_DA_COPIA, type CopiaDoPedido } from '../../src/lib/pedido/copia';
 import { servirEstatico } from '../servidor/estatico';
 
 export type OpcoesDoServidor = {
@@ -32,7 +34,8 @@ export type OpcoesDoServidor = {
   atrasoDoBuildMs?: number;
   /**
    * Liga `/__teste/*`: ver o que há no repositório de mentira, baixar um arquivo dele, simular um commit de outra pessoa, ler
-   * a caixa de saída dos e-mails e criar um pedido de cadastro pendente (como se tivesse vindo do site).
+   * a caixa de saída dos e-mails, criar um pedido de cadastro pendente (como se tivesse vindo do site) e gravar um pedido de um
+   * cliente (como se ele o tivesse mandado pelo WhatsApp).
    */
   rotasDeTeste?: boolean;
 };
@@ -86,6 +89,8 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
     esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
     adiar: (tarefa) => void tarefa.catch((e: unknown) => console.error('Falha numa tarefa adiada:', e instanceof Error ? e.message : e)),
   };
+
+  let pedidosDeTeste = 0;
 
   // O "build": quando a branch avança, `/versao.json` passa a mostrar o commit novo depois do atraso.
   let versaoNoAr = { commit: github.cabeca(), geradoEm: new Date().toISOString() };
@@ -161,6 +166,16 @@ export async function iniciarServidorDoPainel(opcoes: OpcoesDoServidor): Promise
         await prepararBanco(banco);
         const cliente = await inserirCliente(banco, { dados, situacao: 'pendente', categoria: null, emailConfirmado: true, agora: Date.now() });
         return await json(res, { id: cliente.id });
+      }
+      if (rotasDeTeste && pathname === '/__teste/pedido-do-cliente' && req.method === 'POST') {
+        // Um pedido que o cliente mandou pelo site (fase 8c), gravado direto no banco: as capturas da tela Clientes mostram o "Último pedido".
+        const corpo = (await new Response(Readable.toWeb(req) as ReadableStream<Uint8Array>).json()) as { clienteId?: unknown; enviadoEm?: unknown };
+        if (typeof corpo.clienteId !== 'number' || !Number.isInteger(corpo.clienteId)) return await json(res, { erro: 'clienteId inválido' }, 400);
+        const enviadoEm = typeof corpo.enviadoEm === 'number' ? corpo.enviadoEm : Date.now();
+        await prepararBanco(banco);
+        const copia: CopiaDoPedido = { versao: VERSAO_DA_COPIA, itens: [], unidades: 1, total: { centavos: 100, semPreco: false }, observacoes: '' };
+        const numero = await gravarPedido(banco, { clienteId: corpo.clienteId, identificador: `pedido-de-teste-${++pedidosDeTeste}-${enviadoEm}`, enviadoEm, copia });
+        return await json(res, { numero });
       }
       servirEstatico(opcoes.raiz, req, res);
     } catch (e) {

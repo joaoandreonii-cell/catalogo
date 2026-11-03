@@ -159,6 +159,20 @@ describe('servidor local do painel', () => {
     expect((await fetch(`${url}/__teste/cliente-pendente`, { method: 'POST', body: '{}' })).status).toBe(400);
   });
 
+  it('/__teste/pedido-do-cliente grava direto no banco um pedido do cliente, e a lista de clientes mostra a quantidade e o último', async () => {
+    const { url, chamar, entrar } = await subir({ rotasDeTeste: true });
+    const cookie = await entrar();
+    const salvo = await chamar('/api/clientes/salvar', { method: 'POST', cookie, body: JSON.stringify({ dados: CLIENTE_VALIDO, categoria: 'lojista' }) });
+    const { id } = (await salvo.json()).cliente as { id: number };
+    const enviar = (corpo: unknown) => fetch(`${url}/__teste/pedido-do-cliente`, { method: 'POST', body: JSON.stringify(corpo) });
+    const primeiro = await enviar({ clienteId: id, enviadoEm: Date.UTC(2026, 10, 3, 15, 0, 0) });
+    expect([primeiro.status, await primeiro.json()]).toEqual([200, { numero: 1 }]);
+    expect((await (await enviar({ clienteId: id, enviadoEm: Date.UTC(2026, 10, 5, 12, 0, 0) })).json()).numero).toBe(2);
+    const lista = (await (await chamar('/api/clientes/lista', { cookie })).json()) as { pedidos: Record<string, { quantidade: number; ultimo: { numero: number; enviadoEm: string } }> };
+    expect(lista.pedidos[String(id)]).toEqual({ quantidade: 2, ultimo: { numero: 2, enviadoEm: '2026-11-05T12:00:00.000Z' } });
+    expect((await enviar({ clienteId: 'x' })).status).toBe(400);
+  });
+
   it('o cliente entra sem conta nenhuma: o Turnstile de mentira aceita o token da página de teste e o código cai na caixa de saída', async () => {
     const { url, chamar, entrar } = await subir({ rotasDeTeste: true });
     const cookie = await entrar();
@@ -204,5 +218,6 @@ describe('servidor local do painel', () => {
     const { url } = await subir();
     expect((await fetch(`${url}/__teste/emails`)).status).toBe(404);
     expect((await fetch(`${url}/__teste/cliente-pendente`, { method: 'POST', body: JSON.stringify(CLIENTE_VALIDO) })).status).toBe(404);
+    expect((await fetch(`${url}/__teste/pedido-do-cliente`, { method: 'POST', body: JSON.stringify({ clienteId: 1 }) })).status).toBe(404);
   });
 });
