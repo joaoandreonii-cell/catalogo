@@ -176,6 +176,10 @@ Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacad
 
 ![A janela Importar planilha, com três preços que mudam, os que ficam iguais e o aviso de uma linha ignorada](guia-do-painel/17-importar.png)
 
+- **Atacado maior que o Lojista:** se um tamanho fica com o preço de Atacado maior que o de Lojista (quase sempre é engano de digitação), a tela avisa no alto, com os nomes dos primeiros, e marca a linha do tamanho. É só um aviso: dá para publicar do mesmo jeito, porque às vezes é de propósito. A janela do **Publicar** repete o aviso, em **Atenção (não impede de publicar)**, sempre que você publica uma mudança de preços. Preços iguais não avisam, e um tamanho sem um dos dois preços também não.
+
+![A tela Preços com o aviso no alto e a linha do Nº 03 marcada, porque o Atacado (9,50) ficou maior que o Lojista (8,90)](guia-do-painel/20-atacado-maior.png)
+
 - **Descartar alterações dos preços:** volta todos os preços aos publicados.
 - Os preços são publicados com o botão **Publicar**, como os produtos, e ficam no **Histórico** (dá para desfazer). Eles chegam ao cliente junto com a publicação: quando aparecer **No ar ✓**, o cliente que abrir ou recarregar a página já vê os valores novos. Excluir um produto, ou um tamanho, tira o preço dele na mesma publicação.
 
@@ -183,7 +187,7 @@ Cada tamanho ou variante tem um preço em cada categoria, **Lojista** e **Atacad
 
 Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o que você faz nela vale na hora, sem **Publicar**: os clientes ficam num banco de dados à parte, e não no catálogo. Por isso eles também não aparecem no **Histórico**.
 
-![A tela Clientes, com um pedido de cadastro aguardando aprovação, o aviso de CNPJ já cadastrado e a lista dos clientes](guia-do-painel/18-clientes.png)
+![A tela Clientes, com um pedido de cadastro aguardando aprovação, o aviso de CNPJ já cadastrado e a lista dos clientes, cada um com o número e a data do último pedido](guia-do-painel/18-clientes.png)
 
 - **Aguardando aprovação:** os pedidos de cadastro que chegam pelo site, com todos os dados. O número ao lado de **Clientes**, no menu, diz quantos esperam.
   - **Aprovar como Lojista** ou **Aprovar como Atacado** libera o cliente na categoria escolhida. Ele recebe um e-mail com o link para entrar.
@@ -195,7 +199,7 @@ Os clientes que vão ver os preços no site ficam na tela **Clientes**. Tudo o q
 - **Último pedido:** cada cliente da lista mostra o número e a data do último pedido que mandou pelo site, ou "Sem pedidos". Não há uma tela de pedidos: o pedido de verdade chega pelo WhatsApp, e o site guarda só uma cópia para o próprio cliente ver em **Seus pedidos**. Na ficha, a linha **Pedidos** diz quantos ele já mandou. Só o botão **Enviar pelo WhatsApp** do site guarda a cópia: quem usa **Copiar pedido** e cola a mensagem à mão no WhatsApp não aparece aqui, e quem toca em **Enviar pelo WhatsApp** já tem o pedido guardado mesmo que depois responda "Não, manter".
 - **Ficha do cliente:** clique no nome na lista. Dá para corrigir todos os dados, inclusive o e-mail e o CNPJ, e mudar a categoria. O cliente vê só os preços da categoria dele, sem saber que existem outras.
 
-![A ficha de um cliente, com os dados, a categoria de preço e os botões Bloquear acesso e Excluir cliente](guia-do-painel/19-ficha-do-cliente.png)
+![A ficha de um cliente, com os dados, a quantidade de pedidos, a categoria de preço e os botões Bloquear acesso e Excluir cliente](guia-do-painel/19-ficha-do-cliente.png)
 
 - **Bloquear acesso:** o cliente não entra mais no site, e quem estava dentro sai na hora. Os dados ficam guardados, e **Desbloquear acesso** devolve tudo como estava.
 - **Excluir cliente…:** apaga o cadastro na hora, sem como desfazer. Os pedidos que o cliente mandou pelo site somem junto, e o número deles não volta a ser usado.

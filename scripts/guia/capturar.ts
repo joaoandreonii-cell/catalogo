@@ -192,6 +192,13 @@ try {
   await salvar('17-importar', importacao);
   await importacao.getByRole('button', { name: 'Cancelar' }).click();
 
+  // O aviso de Atacado maior que o Lojista: o Atacado do Nº 03 passa do Lojista (8,90, o preço mudado acima). Nada é publicado.
+  const atacadoDoN03 = pagina.getByLabel('Coleira Dupla de Polipropileno, Nº 03, preço Atacado');
+  await atacadoDoN03.fill('9,50');
+  await atacadoDoN03.press('Enter');
+  await pagina.getByText(/1 item está com o preço de Atacado maior que o de Lojista/).waitFor();
+  await salvar('20-atacado-maior', pagina);
+
   // O editor no celular
   await entrar(celular, '/admin/produto?id=guia-de-exemplo');
   await celular.getByRole('heading', { name: NOME, level: 1 }).waitFor();
@@ -208,10 +215,19 @@ try {
   await pagina.getByRole('button', { name: 'Descartar rascunho' }).click();
   await pagina.getByRole('dialog', { name: 'Descartar o rascunho?' }).getByRole('button', { name: 'Descartar rascunho' }).click();
   // Pelo `fetch` da própria página, que leva o cookie da sessão (o do Playwright não manda cookie `Secure` para http).
-  await pagina.evaluate(async (corpos) => {
-    for (const corpo of corpos) await fetch('/api/clientes/salvar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+  const ids = await pagina.evaluate(async (corpos) => {
+    const criados: number[] = [];
+    for (const corpo of corpos) {
+      const resposta = await fetch('/api/clientes/salvar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+      criados.push(((await resposta.json()) as { cliente: { id: number } }).cliente.id);
+    }
+    return criados;
   }, [{ dados: boaVista, categoria: 'lojista' }, { dados: petShop, categoria: 'atacado' }]);
   await pagina.request.post('/__teste/cliente-pendente', { data: filial });
+  // Pedidos que os dois mandaram pelo site (datas fixas, para as capturas não mudarem a cada rodada): o "Último pedido" da lista e a linha "Pedidos" da ficha.
+  for (const [clienteId, enviadoEm] of [[ids[0], Date.UTC(2026, 10, 3, 15, 0, 0)], [ids[0], Date.UTC(2026, 10, 5, 15, 0, 0)], [ids[1], Date.UTC(2026, 10, 4, 15, 0, 0)]]) {
+    await pagina.request.post('/__teste/pedido-do-cliente', { data: { clienteId, enviadoEm } });
+  }
   await pagina.reload();
   await pagina.getByRole('heading', { name: 'Aguardando aprovação (1)' }).waitFor();
   await pagina.getByRole('heading', { name: 'Clientes cadastrados (2)' }).waitFor();
