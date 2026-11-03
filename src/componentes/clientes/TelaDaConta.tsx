@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { DialogoConfirmacao } from '@/componentes/comum/DialogoConfirmacao';
+import { AvisoDoHistorico } from '@/componentes/pedido/AvisoDoHistorico';
 import type { ContaDoCliente } from '@/lib/api/tipos';
 import { criarApiDoSite, ErroDaApi, type ApiDoSite } from '@/lib/clientes/api-do-site';
 import { CAMPOS_DO_CLIENTE, dadosParaMostrar, validarDadosDoCliente, type CampoDoCliente, type DadosDoCliente } from '@/lib/clientes/dados';
 import { armazemDoSinal } from '@/lib/clientes/sinal';
+import { armazemDeEnvios, type ArmazemDeEnvios } from '@/lib/pedido/envios';
 import { CamposDoCliente } from './CamposDoCliente';
 import { AVISO, BOTAO, BOTAO_SECUNDARIO, ERRO, LINK } from './classes';
+import { SeusPedidos } from './SeusPedidos';
 
 const ENTRAR = '/entrar?voltar=%2Fconta';
 const COM_A_LOJA = 'Para mudar o e-mail ou o CNPJ, fale com a loja.';
@@ -20,9 +23,12 @@ type Aviso = { texto: string; erro: boolean; recarregar?: boolean };
  * "Minha conta" (spec da fase 8, §7.8): os dados da empresa, que o cliente corrige na hora (menos o e-mail e o CNPJ), "Sair" e
  * "Excluir minha conta". Sem o sinal de quem entrou, nem chama a API: vai direto para Entrar.
  */
-export function TelaDaConta({ api: apiDada }: { api?: ApiDoSite }) {
+export function TelaDaConta({ api: apiDada, envios = armazemDeEnvios }: { api?: ApiDoSite; envios?: ArmazemDeEnvios }) {
   const router = useRouter();
   const [api] = useState(() => apiDada ?? criarApiDoSite());
+  /** Sobe quando um envio que não tinha entrado no histórico entra: "Seus pedidos" carrega de novo. */
+  const [versaoDosPedidos, setVersaoDosPedidos] = useState(0);
+  const pedidoGravado = useCallback(() => setVersaoDosPedidos((v) => v + 1), []);
   const [conta, setConta] = useState<ContaDoCliente | null>(null);
   const [dados, setDados] = useState<DadosDoCliente | null>(null);
   const [tentou, setTentou] = useState(false);
@@ -149,6 +155,10 @@ export function TelaDaConta({ api: apiDada }: { api?: ApiDoSite }) {
           )}
         </div>
       )}
+      <div>
+        <AvisoDoHistorico email={conta.dados.email} api={api} envios={envios} aoGravar={pedidoGravado} />
+        <SeusPedidos api={api} versao={versaoDosPedidos} />
+      </div>
       <section aria-labelledby="conta-acesso" className="space-y-3 border-t-2 border-marinho pt-6">
         <h2 id="conta-acesso" className="texto-secao text-2xl text-marinho">
           Acesso e privacidade

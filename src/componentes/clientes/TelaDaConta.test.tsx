@@ -7,6 +7,7 @@ import { armazemDoSinal } from '@/lib/clientes/sinal';
 import { CLIENTE_VALIDO } from '@/lib/clientes/teste-clientes';
 import { TOKEN_DO_TURNSTILE_DE_TESTE } from '@/lib/clientes/turnstile';
 import { criarSiteDeTeste } from '@/lib/clientes/teste-site';
+import { criarArmazemDeEnvios, type ArmazemDeEnvios } from '@/lib/pedido/envios';
 import { TelaDaConta } from './TelaDaConta';
 
 const substituir = vi.fn();
@@ -22,13 +23,13 @@ beforeEach(() => {
 });
 
 /** Um cliente que entrou pelo site: a API da tela usa o sinal de verdade do navegador. */
-async function entrou(semRedeParaSair = false) {
+async function entrou(semRedeParaSair = false, envios?: ArmazemDeEnvios) {
   const site = await criarSiteDeTeste();
   const cliente = await site.cadastrar();
   const api = criarApiDoSite((entrada, init) => (semRedeParaSair && entrada.endsWith('/sair') ? Promise.reject(new Error('rede')) : site.buscar(entrada, init)));
   await api.pedirCodigo({ email: EMAIL, finalidade: 'entrar', turnstile: TOKEN_DO_TURNSTILE_DE_TESTE });
   await act(async () => void (await api.entrar(EMAIL, (await site.ultimoCodigo(EMAIL))!)));
-  render(<TelaDaConta api={api} />);
+  render(<TelaDaConta api={api} envios={envios} />);
   await screen.findByRole('heading', { name: 'Dados da empresa' }, { timeout: 10_000 });
   return { site, cliente, api };
 }
@@ -40,6 +41,20 @@ describe('TelaDaConta', () => {
     render(<TelaDaConta api={criarApiDoSite(buscar)} />);
     await waitFor(() => expect(substituir).toHaveBeenCalledWith('/entrar?voltar=%2Fconta'));
     expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it('"Seus pedidos" vem depois dos dados da empresa e antes de "Acesso e privacidade"', async () => {
+    await entrou();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Dados da empresa', 'Seus pedidos', 'Acesso e privacidade']);
+  });
+
+  it('um pedido que não tinha entrado no histórico é tentado de novo ao abrir Minha conta, e aparece em "Seus pedidos"', async () => {
+    const guardado = new Map<string, string>();
+    const envios = criarArmazemDeEnvios(() => ({ getItem: (c: string) => guardado.get(c) ?? null, setItem: (c: string, v: string) => void guardado.set(c, v), removeItem: (c: string) => void guardado.delete(c) }) as Storage);
+    envios.registrar(EMAIL, [{ produtoId: 'cinto-teste', quantidades: { _: 6 } }], '', Date.now() - 3_600_000);
+    await entrou(false, envios);
+    expect(await screen.findByText(/entrou no seu histórico\.$/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Pedido nº 1/ }, { timeout: 10_000 })).toHaveTextContent('6 un. · R$ 534,00');
   });
 
   it('mostra os dados com o e-mail e o CNPJ só para leitura, com a dica de falar com a loja', async () => {
