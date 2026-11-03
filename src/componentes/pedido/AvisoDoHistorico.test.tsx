@@ -5,6 +5,7 @@ import type { PedidoGravado, PedidoParaGravar } from '@/lib/api/tipos';
 import { ErroDaApi } from '@/lib/painel/api';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import { criarArmazemDeEnvios } from '@/lib/pedido/envios';
+import { enviarAoHistorico } from '@/lib/pedido/gravar-no-historico';
 import { salvarItem } from '@/lib/pedido/pedido';
 import { AvisoDoHistorico } from './AvisoDoHistorico';
 
@@ -81,6 +82,18 @@ describe('AvisoDoHistorico', () => {
     mostrar();
     expect(await screen.findByText('Um pedido enviado em 03/11/2026 14:32 não pôde ser guardado no seu histórico: os produtos dele saíram do catálogo.')).toBeInTheDocument();
     expect(envios.pendentes(EMAIL, DEPOIS)).toEqual([]);
+  });
+
+  it('a gravação do clique ainda a caminho não vira "não entrou no seu histórico" (a pessoa limpou o pedido e o aviso montou de novo)', async () => {
+    let responder!: (gravado: PedidoGravado) => void;
+    gravarPedido.mockReturnValueOnce(new Promise<PedidoGravado>((resolve) => (responder = resolve)));
+    const andamento = enviarAoHistorico({ api: { gravarPedido }, envios, email: EMAIL, itens: [CINTO], observacoes: '', agora: ENVIADO });
+    const { container } = mostrar();
+    await Promise.resolve();
+    expect(container).toBeEmptyDOMElement();
+    expect(gravarPedido).toHaveBeenCalledOnce();
+    responder({ numero: 1 });
+    expect(await andamento).toBe('gravado');
   });
 
   it('uma nova tentativa que dá certo com o pedido já vazio esquece o envio gravado: o mesmo pedido refeito depois é outro pedido', async () => {

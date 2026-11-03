@@ -14,13 +14,29 @@ const paraGravar = (envio: EnvioSalvo): PedidoParaGravar => ({ identificador: en
  */
 export function enviarAoHistorico(entrada: { api: ApiDeGravacao; envios: ArmazemDeEnvios; email: string; itens: PedidoParaGravar['itens']; observacoes: string; agora?: number }): Promise<'gravado' | 'pendente'> {
   const envio = entrada.envios.registrar(entrada.email, entrada.itens, entrada.observacoes, entrada.agora ?? Date.now());
+  emAndamento.add(envio.identificador);
   return entrada.api.gravarPedido(paraGravar(envio), { keepalive: true }).then(
     () => {
+      emAndamento.delete(envio.identificador);
       entrada.envios.marcarGravado(envio.identificador);
       return 'gravado';
     },
-    () => 'pendente',
+    () => {
+      emAndamento.delete(envio.identificador);
+      return 'pendente';
+    },
   );
+}
+
+/**
+ * Os envios cuja primeira gravação ainda não voltou, nesta página: nem são tentados de novo nem aparecem como "não entrou no seu
+ * histórico" (a pessoa pode limpar o pedido, o que desmonta e monta o aviso, enquanto a resposta ainda vem a caminho).
+ */
+const emAndamento = new Set<string>();
+
+/** Os envios da conta que ficaram sem entrar no histórico e não estão sendo gravados agora. */
+export function pendentesParaTentar(envios: ArmazemDeEnvios, email: string, agora: number): EnvioSalvo[] {
+  return envios.pendentes(email, agora).filter((envio) => !emAndamento.has(envio.identificador));
 }
 
 export type ResultadoDasTentativas = { gravados: EnvioSalvo[]; faltam: EnvioSalvo[]; descartados: EnvioSalvo[] };
@@ -31,7 +47,7 @@ export type ResultadoDasTentativas = { gravados: EnvioSalvo[]; faltam: EnvioSalv
  */
 export async function tentarPendentes(entrada: { api: ApiDeGravacao; envios: ArmazemDeEnvios; email: string; agora?: number }): Promise<ResultadoDasTentativas> {
   const resultado: ResultadoDasTentativas = { gravados: [], faltam: [], descartados: [] };
-  const pendentes = entrada.envios.pendentes(entrada.email, entrada.agora ?? Date.now());
+  const pendentes = pendentesParaTentar(entrada.envios, entrada.email, entrada.agora ?? Date.now());
   for (const [i, envio] of pendentes.entries()) {
     try {
       await entrada.api.gravarPedido(paraGravar(envio));
@@ -39,7 +55,8 @@ export async function tentarPendentes(entrada: { api: ApiDeGravacao; envios: Arm
       resultado.gravados.push(envio);
     } catch (e) {
       const status = e instanceof ErroDaApi ? e.status : 0;
-      if (status === 400) {
+      // Só a recusa do próprio servidor descarta: um 400 sem JSON (da borda, de um proxy) não diz nada do pedido, e ele continua pendente.
+      if (status === 400 && e instanceof ErroDaApi && e.codigo === 'pedido-invalido') {
         entrada.envios.descartar(envio.identificador);
         resultado.descartados.push(envio);
       } else {

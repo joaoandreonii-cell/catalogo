@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PedidoGravado, PedidoParaGravar } from '../api/tipos';
 import { ErroDaApi } from '../painel/api';
 import { criarArmazemDeEnvios } from './envios';
-import { enviarAoHistorico, tentarPendentes } from './gravar-no-historico';
+import { enviarAoHistorico, pendentesParaTentar, tentarPendentes } from './gravar-no-historico';
 
 const AGORA = Date.UTC(2026, 10, 3, 15, 0, 0);
 const EMAIL = 'compras@boavista.com.br';
@@ -87,6 +87,35 @@ describe('tentarPendentes', () => {
     const r = await tentarPendentes({ api: apiQue(falha(400, 'pedido-invalido')), envios, email: EMAIL, agora: AGORA + 1000 });
     expect([r.gravados.length, r.faltam.length, r.descartados.length]).toEqual([0, 0, 1]);
     expect(envios.pendentes(EMAIL, AGORA + 1000)).toEqual([]);
+  });
+
+  it('um 400 que não é a recusa do servidor (sem JSON, da borda ou de um proxy) não descarta o envio: ele continua pendente', async () => {
+    const envios = armazem();
+    await enviarAoHistorico({ api: apiQue(falha(0, 'rede')), envios, email: EMAIL, itens: [CINTO], observacoes: '', agora: AGORA });
+    const r = await tentarPendentes({ api: apiQue(falha(400, 'resposta')), envios, email: EMAIL, agora: AGORA + 1000 });
+    expect([r.gravados.length, r.faltam.length, r.descartados.length]).toEqual([0, 1, 0]);
+    expect(envios.pendentes(EMAIL, AGORA + 1000)).toHaveLength(1);
+  });
+
+  it('enquanto a primeira gravação ainda não voltou, o envio não é tentado de novo (nem aparece como "não entrou")', async () => {
+    const envios = armazem();
+    let responder!: (gravado: PedidoGravado) => void;
+    const api = apiQue(() => new Promise<PedidoGravado>((resolve) => (responder = resolve)));
+    const andamento = enviarAoHistorico({ api, envios, email: EMAIL, itens: [CINTO], observacoes: '', agora: AGORA });
+    expect(pendentesParaTentar(envios, EMAIL, AGORA + 1000)).toEqual([]);
+    expect(await tentarPendentes({ api, envios, email: EMAIL, agora: AGORA + 1000 })).toEqual({ gravados: [], faltam: [], descartados: [] });
+    expect(api.gravarPedido).toHaveBeenCalledTimes(1);
+    responder({ numero: 1 });
+    expect(await andamento).toBe('gravado');
+  });
+
+  it('se a primeira gravação falha, o envio passa a ser tentado de novo na próxima abertura', async () => {
+    const envios = armazem();
+    let falhar!: (erro: Error) => void;
+    const andamento = enviarAoHistorico({ api: apiQue(() => new Promise<PedidoGravado>((_, rejeitar) => (falhar = rejeitar))), envios, email: EMAIL, itens: [CINTO], observacoes: '', agora: AGORA });
+    falhar(new Error('rede'));
+    expect(await andamento).toBe('pendente');
+    expect(pendentesParaTentar(envios, EMAIL, AGORA + 1000)).toHaveLength(1);
   });
 
   it('só tenta o que é da conta que entrou, e passadas 24 horas desiste', async () => {

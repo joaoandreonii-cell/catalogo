@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AVISO, BOTAO_SECUNDARIO, ERRO } from '@/componentes/clientes/classes';
 import { armazemPedido } from '@/lib/pedido/armazem';
 import type { ArmazemDeEnvios, EnvioSalvo } from '@/lib/pedido/envios';
-import { tentarPendentes, type ResultadoDasTentativas } from '@/lib/pedido/gravar-no-historico';
+import { pendentesParaTentar, tentarPendentes, type ResultadoDasTentativas } from '@/lib/pedido/gravar-no-historico';
 import { dataHoraCurta } from '@/lib/texto/datas';
 
 type Props = {
@@ -42,7 +42,7 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
   const vivo = useRef(true);
 
   const tentar = useCallback(async () => {
-    const pendentes = envios.pendentes(email, agora());
+    const pendentes = pendentesParaTentar(envios, email, agora());
     if (pendentes.length === 0) return;
     setEstado({ tipo: 'tentando', pendentes });
     const resultado = await tentarPendentes({ api, envios, email, agora: agora() });
