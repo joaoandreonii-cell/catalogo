@@ -324,3 +324,132 @@ test('sair em Minha conta e entrar como outra pessoa, só clicando no site (sem 
   await excluirPeloPainel(page, idLojista);
   await excluirPeloPainel(page, idAtacado);
 });
+
+// ---- Histórico e repetir pedido (fase 8c) ----
+// Mais dois clientes novos pelo painel, cada um com o seu e-mail (o limite é de 5 códigos por hora por e-mail).
+
+const EMAIL_HISTORICO = 'historico@ponta-a-ponta-cliente.test';
+const EMAIL_FALHA = 'falha-historico@ponta-a-ponta-cliente.test';
+
+/** Monta 3 cintos de eletricista (3 × R$ 95,00) e 6 de carpinteiro em couro (6 × R$ 89,00) e abre a página do pedido: R$ 819,00. */
+async function montarPedidoDosCintos(page: Page) {
+  await page.goto('/p/cinto-para-eletricista-em-couro-cromo');
+  let grade = gradeDe(page);
+  const adicionarEletricista = grade.getByRole('button', { name: 'Adicionar ao pedido (3 un.)' });
+  await preencherAteValer(grade.getByRole('textbox', { name: 'Quantidade' }), '3', adicionarEletricista);
+  await adicionarEletricista.click();
+  await expect(grade.getByRole('status')).toContainText('Adicionado ✓');
+  await page.goto('/p/cinto-para-carpinteiro-couro-cromo');
+  grade = gradeDe(page);
+  const adicionarCarpinteiro = grade.getByRole('button', { name: 'Adicionar ao pedido (6 un.)' });
+  await preencherAteValer(grade.getByRole('textbox', { name: 'Couro' }), '6', adicionarCarpinteiro);
+  await adicionarCarpinteiro.click();
+  await expect(grade.getByRole('status')).toContainText('Adicionado ✓');
+  await page.goto('/pedido');
+  await expect(page.getByRole('heading', { name: 'Dados da sua conta', level: 2 })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('Total: R$ 819,00');
+}
+
+test('Lojista: o pedido enviado entra em "Seus pedidos", abre com os valores do dia, aparece no painel e se repete', async ({ page, request }) => {
+  const id = await cadastrarPeloPainel(page, 'Loja Histórico Ltda', EMAIL_HISTORICO, 'lojista');
+  await interceptarSaidas(page);
+  await entrarNoSite(page, request, EMAIL_HISTORICO);
+  await expect(page.getByRole('heading', { name: 'Seus pedidos', level: 2 })).toBeVisible();
+  await expect(page.getByText(/^Você ainda não mandou nenhum pedido pelo site\./)).toBeVisible();
+
+  // Enviar: o WhatsApp abre na hora, e a cópia é gravada em segundo plano, com os valores calculados no servidor.
+  await montarPedidoDosCintos(page);
+  await page.getByRole('main').getByLabel('Observações (opcional)').fill('entregar na terça');
+  const gravacao = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/cliente/pedidos');
+  await page.getByRole('main').getByRole('button', { name: 'Enviar pelo WhatsApp' }).click();
+  await expect.poll(async () => (await linksAbertos(page)).length).toBe(1);
+  const resposta = await gravacao;
+  const corpo = await resposta.text();
+  expect(resposta.status()).toBe(200);
+  expect(corpo).not.toMatch(/lojista|atacado|categoria/i);
+  const { numero } = JSON.parse(corpo) as { numero: number };
+  // O navegador lembra do envio só para o reenvio não duplicar: produtos e quantidades, nunca preço.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pc-envios-v1'))).toContain('"gravado"');
+  expect(await page.evaluate(() => localStorage.getItem('pc-envios-v1'))).not.toMatch(/R\$|preco|valor|total|centavos|categoria|lojista|atacado|entregar/i);
+  await page.getByRole('dialog', { name: 'Conseguiu enviar?' }).getByRole('button', { name: 'Sim, limpar pedido' }).click();
+  await expect(page.getByText('Seu pedido está vazio.')).toBeVisible();
+  // Pedido limpo: o que já foi gravado não precisa mais ficar lembrado.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pc-envios-v1'))).toBeNull();
+
+  // Seus pedidos: a lista e a cópia, como foram enviadas.
+  await page.goto('/conta');
+  const secao = page.getByRole('region', { name: 'Seus pedidos' });
+  await expect(secao.getByRole('button', { name: new RegExp(`^Pedido nº ${numero}`) })).toContainText('9 un. · R$ 819,00');
+  await semViolacoesGraves(page);
+  await secao.getByRole('button', { name: new RegExp(`^Pedido nº ${numero}`) }).click();
+  await expect(secao.getByRole('heading', { name: `Pedido nº ${numero}`, level: 3 })).toBeFocused();
+  await expect(secao).toContainText('6 × R$ 89,00 = R$ 534,00');
+  await expect(secao).toContainText('3 × R$ 95,00 = R$ 285,00');
+  await expect(secao).toContainText('Total: 9 un. · R$ 819,00');
+  await expect(secao).toContainText('Obs.: entregar na terça');
+  await expect(secao).toContainText('Os valores são os do dia do envio.');
+  expect(await secao.innerText()).not.toMatch(/lojista|atacado|categoria/i);
+  await semViolacoesGraves(page);
+
+  // No celular, a lista e a cópia cabem na tela.
+  for (const largura of [390, 320]) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    expect(await larguraDoDocumento(page), `a cópia em ${largura} px`).toBeLessThanOrEqual(largura);
+    await secao.getByRole('button', { name: '← Voltar para os pedidos' }).click();
+    expect(await larguraDoDocumento(page), `a lista em ${largura} px`).toBeLessThanOrEqual(largura);
+    await secao.getByRole('button', { name: new RegExp(`^Pedido nº ${numero}`) }).click();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Repetir com o pedido vazio coloca tudo no pedido, com os preços de hoje.
+  await secao.getByRole('button', { name: 'Repetir este pedido' }).click();
+  await expect(secao.getByRole('status')).toContainText(`O pedido nº ${numero} foi colocado no seu pedido, com os preços de hoje.`);
+  await secao.getByRole('link', { name: 'Ver o pedido →' }).click();
+  await expect(page).toHaveURL(/\/pedido$/);
+  await expect(page.getByRole('main')).toContainText('2 produtos · 9 un.');
+  await expect(page.getByRole('main')).toContainText('Total: R$ 819,00');
+
+  // Com o pedido cheio, Repetir pergunta antes de substituir.
+  await page.goto('/conta');
+  await secao.getByRole('button', { name: new RegExp(`^Pedido nº ${numero}`) }).click();
+  await secao.getByRole('button', { name: 'Repetir este pedido' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Substituir o seu pedido atual?' });
+  await expect(dialogo).toContainText('O pedido que você está montando tem 2 produtos.');
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+  await secao.getByRole('button', { name: 'Repetir este pedido' }).click();
+  await dialogo.getByRole('button', { name: 'Substituir pedido' }).click();
+  await expect(secao.getByRole('status')).toContainText('foi colocado no seu pedido');
+
+  // O painel mostra o último pedido na lista e quantos pedidos o cliente tem na ficha.
+  await entrarNoPainel(page, '/admin/clientes');
+  const cliente = page.getByRole('region', { name: /Clientes cadastrados/ }).getByRole('button', { name: /Loja Histórico Ltda/ });
+  await expect(cliente).toContainText(new RegExp(`Último pedido: nº ${numero} · \\d\\d/\\d\\d/\\d{4}`));
+  await cliente.click();
+  await expect(page.getByText(new RegExp(`^1 pedido; o último, o nº ${numero}, em \\d\\d/\\d\\d/\\d{4}$`))).toBeVisible();
+  await excluirPeloPainel(page, id);
+});
+
+test('se a gravação no histórico falha, o pedido segue para o WhatsApp, fica pendente e entra quando a conexão volta', async ({ page, request }) => {
+  const id = await cadastrarPeloPainel(page, 'Loja Falha Ltda', EMAIL_FALHA, 'lojista');
+  await interceptarSaidas(page);
+  await entrarNoSite(page, request, EMAIL_FALHA);
+  await montarPedidoDosCintos(page);
+
+  await page.route('**/api/cliente/pedidos', (rota) => rota.abort());
+  await page.getByRole('main').getByRole('button', { name: 'Enviar pelo WhatsApp' }).click();
+  await expect.poll(async () => (await linksAbertos(page)).length).toBe(1);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pc-envios-v1'))).toContain('"pendente"');
+
+  // Sem conexão ainda: Minha conta avisa e diz que tenta de novo.
+  await page.goto('/conta');
+  await expect(page.getByRole('alert').filter({ hasText: 'não entrou no seu histórico' })).toContainText('Vamos tentar de novo na próxima vez que você abrir esta página.');
+  await expect(page.getByText(/^Você ainda não mandou nenhum pedido pelo site\./)).toBeVisible();
+
+  // A conexão volta: "Tentar agora" grava, e o pedido aparece em Seus pedidos.
+  await page.unroute('**/api/cliente/pedidos');
+  await page.getByRole('button', { name: 'Tentar agora' }).click();
+  await expect(page.getByText(/^O pedido enviado em .* entrou no seu histórico\.$/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Seus pedidos' }).getByRole('button', { name: /^Pedido nº/ })).toContainText('9 un. · R$ 819,00');
+  expect(await page.evaluate(() => localStorage.getItem('pc-envios-v1'))).toContain('"gravado"');
+  await excluirPeloPainel(page, id);
+});

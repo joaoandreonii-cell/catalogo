@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { interceptarSaidas, linksAbertos, semearPedido } from './apoio-pedido';
 
 // O site estático com a área do cliente ligada (a chave de teste do Turnstile no build de teste), sem API: o que o visitante vê.
 
@@ -73,6 +74,25 @@ for (const caminho of ['/entrar', '/cadastro', '/privacidade']) {
     else await expect(robots).toHaveAttribute('content', /noindex/);
   });
 }
+
+test('quem não entrou manda o pedido pelo WhatsApp sem nenhuma chamada à API e sem guardar envio no navegador', async ({ page }) => {
+  await interceptarSaidas(page);
+  await semearPedido(page, [{ produtoId: 'cinto-para-carpinteiro-couro-cromo', nome: 'Cinto para Carpinteiro em Couro Cromo', quantidades: { couro: 6 } }]);
+  const chamadas: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/api/')) chamadas.push(r.url());
+  });
+  await page.goto('/pedido');
+  await page.getByRole('textbox', { name: 'Nome da loja ou razão social' }).fill('Pet Shop Exemplo Ltda');
+  await page.getByRole('textbox', { name: 'Cidade' }).fill('Chapecó');
+  await page.getByRole('combobox', { name: 'UF' }).selectOption('SC');
+  await page.getByRole('textbox', { name: 'Contato' }).fill('Maria');
+  await page.getByRole('button', { name: 'Enviar pelo WhatsApp' }).click();
+  await expect.poll(async () => (await linksAbertos(page)).length).toBe(1);
+  await expect(page.getByRole('dialog', { name: 'Conseguiu enviar?' })).toBeVisible();
+  expect(chamadas).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('pc-envios-v1'))).toBeNull();
+});
 
 test('o rodapé leva à Política de Privacidade', async ({ page }) => {
   await page.goto('/');
