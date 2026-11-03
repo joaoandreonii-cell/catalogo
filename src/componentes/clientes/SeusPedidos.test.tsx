@@ -73,6 +73,8 @@ describe('SeusPedidos', () => {
     expect(screen.queryByRole('button', { name: '← Mais novos' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mais antigos →' }));
     await screen.findByText('Página 2 de 2');
+    // O botão que a pessoa tocou some (ou fica desligado) enquanto a página carrega: o foco vai para o título, e não volta ao topo da página.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Seus pedidos', level: 2 })).toHaveFocus());
     expect(screen.getAllByRole('button', { name: /^Pedido nº/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: '← Mais novos' }));
     await screen.findByText('Página 1 de 2');
@@ -99,6 +101,16 @@ describe('SeusPedidos', () => {
     expect(await screen.findAllByRole('button', { name: /^Pedido nº/ })).toHaveLength(1);
     // Voltar leva o foco ao título da lista, e não ao começo da página.
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Seus pedidos', level: 2 })).toHaveFocus());
+  });
+
+  it('a observação de um pedido cabe na tela: texto comprido sem espaços (um link) quebra, e as linhas que a pessoa escreveu continuam linhas', async () => {
+    const { api, enviar } = await entrou();
+    await enviar('primeiro', [CINTO], { observacoes: `Rua das Flores, 10\nhttps://maps.exemplo.com.br/${'a'.repeat(300)}` });
+    render(montar(api));
+    fireEvent.click(await screen.findByRole('button', { name: /^Pedido nº 1/ }));
+    const obs = await screen.findByText(/^Obs\.: Rua das Flores/);
+    expect(obs).toHaveClass('[overflow-wrap:anywhere]', 'whitespace-pre-line');
+    expect(obs.textContent).toContain('Rua das Flores, 10\nhttps://');
   });
 
   it('um pedido que não existe mais, ou a lista que não carrega, avisa e oferece tentar de novo', async () => {

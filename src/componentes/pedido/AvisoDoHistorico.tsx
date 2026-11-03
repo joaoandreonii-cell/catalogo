@@ -67,6 +67,17 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
     };
   }, [email]);
 
+  // "Tentar agora": o botão que a pessoa tocou sai da tela (entra "Tentando de novo…" e depois o resultado), e o foco iria para o início
+  // da página. Quando o resultado chega, o foco vai para ele.
+  const resultadoNaTela = useRef<HTMLDivElement>(null);
+  const focarNoResultado = useRef(false);
+  useEffect(() => {
+    if (estado?.tipo === 'resultado' && focarNoResultado.current) {
+      focarNoResultado.current = false;
+      resultadoNaTela.current?.focus();
+    }
+  }, [estado]);
+
   if (!estado) return null;
   if (estado.tipo === 'tentando') {
     return (
@@ -79,11 +90,18 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
   const datasGravadas = gravados.map((e) => dataHoraCurta(new Date(e.enviadoEm)));
   const recusados = descartados.length > 0 ? quais(descartados) : null;
   return (
-    <div className="mt-4 grid gap-3">
+    <div ref={resultadoNaTela} tabIndex={-1} className="mt-4 grid gap-3">
       {faltam.length > 0 && (
         <div role="alert" className={ERRO}>
           <p>{naoEntrou(faltam)} Vamos tentar de novo na próxima vez que você abrir esta página.</p>
-          <button type="button" onClick={() => void tentar()} className={`${BOTAO_SECUNDARIO} mt-3`}>
+          <button
+            type="button"
+            onClick={() => {
+              focarNoResultado.current = true;
+              void tentar();
+            }}
+            className={`${BOTAO_SECUNDARIO} mt-3`}
+          >
             Tentar agora
           </button>
         </div>

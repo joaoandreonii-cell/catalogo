@@ -63,9 +63,11 @@ describe('AvisoDoHistorico', () => {
     );
     expect(aoGravar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar agora' }));
-    expect(await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.')).toBeInTheDocument();
+    const entrou = await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.');
     expect(screen.queryByRole('button', { name: 'Tentar agora' })).toBeNull();
     expect(aoGravar).toHaveBeenCalledOnce();
+    // O botão que a pessoa tocou saiu da tela: o foco vai para o resultado, e não volta ao topo da página.
+    await waitFor(() => expect(entrou.parentElement).toHaveFocus());
   });
 
   it('vários pedidos: diz quantos e quando foram enviados', async () => {

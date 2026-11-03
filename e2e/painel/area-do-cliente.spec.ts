@@ -359,7 +359,8 @@ test('Lojista: o pedido enviado entra em "Seus pedidos", abre com os valores do 
 
   // Enviar: o WhatsApp abre na hora, e a cópia é gravada em segundo plano, com os valores calculados no servidor.
   await montarPedidoDosCintos(page);
-  await page.getByRole('main').getByLabel('Observações (opcional)').fill('entregar na terça');
+  // Um link comprido, sem espaços, é uma observação plausível (o endereço no mapa): a cópia do pedido tem de caber na tela.
+  await page.getByRole('main').getByLabel('Observações (opcional)').fill(`entregar na terça https://maps.exemplo.com.br/${'a'.repeat(300)}`);
   const gravacao = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/cliente/pedidos');
   await page.getByRole('main').getByRole('button', { name: 'Enviar pelo WhatsApp' }).click();
   await expect.poll(async () => (await linksAbertos(page)).length).toBe(1);

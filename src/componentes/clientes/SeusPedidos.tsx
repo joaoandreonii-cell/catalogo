@@ -64,6 +64,20 @@ export function SeusPedidos({ api, versao = 0 }: Props) {
     void carregar(1);
   }, [carregar, versao]);
 
+  // Trocar de página: o botão que a pessoa tocou fica desligado (ou some, na última página) enquanto carrega, e o foco iria para o
+  // início da página. Quando a página chega, o foco vai para o título de "Seus pedidos".
+  const focarAoCarregar = useRef(false);
+  useEffect(() => {
+    if (!carregando && focarAoCarregar.current) {
+      focarAoCarregar.current = false;
+      titulo.current?.focus();
+    }
+  }, [carregando]);
+  function irParaPagina(numero: number) {
+    focarAoCarregar.current = true;
+    void carregar(numero);
+  }
+
   async function abrir(numero: number) {
     setAviso(null);
     try {
@@ -163,7 +177,7 @@ export function SeusPedidos({ api, versao = 0 }: Props) {
         <p className="font-mono text-sm uppercase text-marinho">
           Total: {copia.unidades} un. · <strong className="texto-secao font-sans text-2xl">{textoDoTotal(copia.total)}</strong>
         </p>
-        {copia.observacoes && <p className="text-sm">Obs.: {copia.observacoes}</p>}
+        {copia.observacoes && <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">Obs.: {copia.observacoes}</p>}
         <p className="text-sm text-cinza">Os valores são os do dia do envio.</p>
         <button type="button" onClick={() => (quantosNoPedido > 0 ? setSubstituindo(true) : void repetir(aberto))} className={BOTAO}>
           Repetir este pedido
@@ -225,13 +239,13 @@ export function SeusPedidos({ api, versao = 0 }: Props) {
           </ul>
           {pagina.paginas > 1 && (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" disabled={carregando || pagina.pagina <= 1} onClick={() => void carregar(pagina.pagina - 1)} className={BOTAO_SECUNDARIO} hidden={pagina.pagina <= 1}>
+              <button type="button" disabled={carregando || pagina.pagina <= 1} onClick={() => irParaPagina(pagina.pagina - 1)} className={BOTAO_SECUNDARIO} hidden={pagina.pagina <= 1}>
                 ← Mais novos
               </button>
               <span className="font-mono text-xs uppercase text-cinza">
                 Página {pagina.pagina} de {pagina.paginas}
               </span>
-              <button type="button" disabled={carregando || pagina.pagina >= pagina.paginas} onClick={() => void carregar(pagina.pagina + 1)} className={BOTAO_SECUNDARIO} hidden={pagina.pagina >= pagina.paginas}>
+              <button type="button" disabled={carregando || pagina.pagina >= pagina.paginas} onClick={() => irParaPagina(pagina.pagina + 1)} className={BOTAO_SECUNDARIO} hidden={pagina.pagina >= pagina.paginas}>
                 Mais antigos →
               </button>
             </div>
