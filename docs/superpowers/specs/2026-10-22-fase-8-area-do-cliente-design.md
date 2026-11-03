@@ -90,6 +90,7 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
 | **8c · Histórico** | Número do pedido, cópia guardada ao enviar, lista e detalhe em "Minha conta", "Repetir pedido" e "Último pedido" no painel | 8b3 no ar | Histórico e repetir |
 
 - **Onde cada fase está (03/11/2026):** 8a, 8a2, 8b1, 8b2, 8b3 e 8c estão **no ar**, com a área do cliente **desligada** (`main` em `daba6ac`, `npm run conferir` 17 de 17). Falta ligá-la, o que depende do João (preços reais, DNS do `pacce.com.br` e Resend, chave pública do Turnstile por último e as conferências das seções 11.5 e 11.6 de `docs/operacao.md`).
+- **8d · Aviso de preço e capturas do guia (03/11/2026):** uma fase pequena, fora da divisão acima, que não muda a área do cliente. O painel avisa quando o Atacado de um tamanho fica maior que o Lojista (na tela Preços e no diálogo Publicar; é só um aviso, nunca bloqueia, porque pode ser de propósito), e as capturas do guia passam a mostrar o "Último pedido" dos clientes. As decisões estão no plano, `docs/superpowers/plans/2026-11-03-fase-8d-aviso-de-preco-e-capturas.md`.
 - Um plano por fase, escrito só quando a anterior estiver no ar, como nas fases 7a a 7c.
 - A 8a deixa a loja digitar os preços enquanto o DNS não fica pronto.
 - A 8a2 entrou depois, em 24/10/2026, com a 8a no ar. Ela também não depende do DNS, então vem antes da 8b.
