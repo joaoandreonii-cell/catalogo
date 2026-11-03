@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { SENHA_DO_PAINEL } from '../apoio';
 import { entrarNoPainel, ipDeTeste } from './apoio-telas';
 
@@ -156,5 +156,37 @@ test.describe('acessibilidade e celular', () => {
       expect(caixa?.width ?? 0, `${nome}: largura`).toBeGreaterThanOrEqual(44);
       expect(caixa?.height ?? 0, `${nome}: altura`).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+test.describe('preços: Atacado maior que o Lojista', () => {
+  const campo = (page: Page, rotulo: string, categoria: 'Lojista' | 'Atacado') => page.getByLabel(`Coleira Dupla de Polipropileno, ${rotulo}, preço ${categoria}`);
+
+  async function atacadoMaior(page: Page) {
+    await entrarNoPainel(page, '/admin/precos');
+    await expect(page.getByRole('heading', { name: 'Preços', level: 1 })).toBeVisible();
+    await campo(page, 'Nº 02', 'Lojista').fill('7,00');
+    await campo(page, 'Nº 02', 'Lojista').press('Enter');
+    await campo(page, 'Nº 02', 'Atacado').fill('9,00');
+    await campo(page, 'Nº 02', 'Atacado').press('Enter');
+    await expect(page.getByText(/1 item está com o preço de Atacado maior que o de Lojista: Coleira Dupla de Polipropileno, Nº 02\./)).toBeVisible();
+  }
+
+  test('o aviso do alto e a nota da linha cabem em 304 px, sem rolar para os lados, e não têm violações do axe', async ({ page }) => {
+    await page.setViewportSize({ width: 304, height: 700 });
+    await atacadoMaior(page);
+    await expect(page.getByText('Atacado maior que o Lojista. Confira.')).toBeVisible();
+    const medidas = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: document.documentElement.clientWidth }));
+    expect(medidas.rolagem).toBeLessThanOrEqual(medidas.janela);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test('o diálogo Publicar repete o aviso, com o link da tela Preços, e deixa publicar', async ({ page }) => {
+    await atacadoMaior(page);
+    await page.getByRole('banner').getByRole('button', { name: 'Publicar', exact: true }).click();
+    const avisos = page.getByRole('dialog').getByRole('region', { name: 'Atenção (não impede de publicar)' });
+    await expect(avisos.getByText(/1 item está com o preço de Atacado maior que o de Lojista/)).toBeVisible();
+    await expect(avisos.getByRole('link', { name: 'Preços' })).toHaveAttribute('href', '/admin/precos');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Publicar agora' })).toBeEnabled();
   });
 });
