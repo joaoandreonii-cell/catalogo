@@ -89,6 +89,7 @@ O catálogo continua público, e quem não entra vê o site exatamente como hoje
 | **8b3 · Preços para o cliente** | Preços no site e no pedido, mensagem do WhatsApp com valores e a conferência com e-mails reais (§7.11) | 8b2 no ar, DNS do `pacce.com.br`, conta no Resend, widget do Turnstile e segredo novo, todos criados pelo João com guia | Preços, dados preenchidos, conta |
 | **8c · Histórico** | Número do pedido, cópia guardada ao enviar, lista e detalhe em "Minha conta", "Repetir pedido" e "Último pedido" no painel | 8b3 no ar | Histórico e repetir |
 
+- **Onde cada fase está (03/11/2026):** 8a, 8a2, 8b1, 8b2, 8b3 e 8c estão **no ar**, com a área do cliente **desligada** (`main` em `daba6ac`, `npm run conferir` 17 de 17). Falta ligá-la, o que depende do João (preços reais, DNS do `pacce.com.br` e Resend, chave pública do Turnstile por último e as conferências das seções 11.5 e 11.6 de `docs/operacao.md`).
 - Um plano por fase, escrito só quando a anterior estiver no ar, como nas fases 7a a 7c.
 - A 8a deixa a loja digitar os preços enquanto o DNS não fica pronto.
 - A 8a2 entrou depois, em 24/10/2026, com a 8a no ar. Ela também não depende do DNS, então vem antes da 8b.
@@ -660,6 +661,18 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8c num protótipo, 
 - **O `npm run conferir`** passa a 17 conferências: a nova confere que as três rotas do histórico dão 401 sem sessão e sem cache.
 - **Custo:** gravar um pedido leva cerca de 0,5 ms de CPU, medido com o D1 de mentira (o limite do plano grátis é 10 ms).
 
+### 8.2 O que a revisão independente mudou na 8c (03/11/2026)
+
+A 8c foi construída como o plano e a §8.1 descrevem, com estes ajustes depois da revisão (cada um com teste). Onde há diferença, vale esta seção.
+
+- **O envio já gravado também vence em 24 horas** (a §8.1 só dava prazo ao pendente), e fica esquecido quando a nova tentativa grava com o pedido já vazio. Sem isso, o mesmo pedido refeito dias depois, por exemplo com "Repetir", gravava por cima do antigo e a loja recebia dois pedidos pelo WhatsApp com um só no histórico.
+- **Só a recusa do próprio servidor** (400 com o código `pedido-invalido`) descarta um envio pendente; um 400 de proxy ou da borda não diz nada do pedido, e ele continua pendente.
+- **Uma gravação ainda a caminho** (primeira tentativa, no clique) não é tentada de novo nem vira o aviso "não entrou no seu histórico", mesmo que a pessoa limpe o pedido e a página monte o aviso de novo.
+- **Só o botão "Enviar pelo WhatsApp" grava.** "Copiar pedido" não grava, e o pedido colado à mão no WhatsApp não aparece em "Seus pedidos" nem no painel; a tela vazia, o guia do painel e a seção 11.6 de `docs/operacao.md` dizem isso. O clique grava mesmo que a pessoa responda "Não, manter" depois.
+- **O navegador guarda mais do que a §7.7 previa:** em `pc-envios-v1`, por até 24 horas, o e-mail da conta (é ele que separa os envios de duas contas no mesmo navegador), os produtos e as quantidades, e as observações só enquanto o envio é pendente. Nunca preço. A Política diz isso, e o que passou de um dia é descartado na próxima vez que a pessoa abre o pedido ou Minha conta.
+- **Telas:** a observação do pedido quebra linha longa e respeita as linhas que a pessoa escreveu (um link comprido estourava 320 px); trocar de página em "Seus pedidos" e tocar em "Tentar agora" levam o foco ao título ou ao resultado, em vez de voltar ao topo.
+- **Os avisos de exclusão** (Minha conta e a ficha do painel) dizem que o histórico de pedidos também é apagado.
+
 ## 9. Segurança (resumo)
 
 - **Duas sessões que não se misturam:**
@@ -743,6 +756,7 @@ Decisões do agente, tomadas ao montar e conferir o plano da 8c num protótipo, 
 22. "Sob consulta" aparece no lugar do preço de quem não tem preço na categoria dele, e o total ganha "+ itens sob consulta". Se os preços não chegam, a página e o pedido seguem sem valores, como os de quem não entrou (§7.14).
 23. O pedido enviado é gravado em segundo plano, com os valores calculados no servidor e os produtos conferidos contra o `catalogo.json` do deploy. O mesmo identificador não duplica: grava por cima, com o mesmo número, e o número nunca volta. O que não entrou no histórico fica pendente no navegador (sem preço) e é tentado de novo por 24 horas (§8.1).
 24. "Seus pedidos" mostra a cópia como foi enviada, "Repetir" usa o catálogo e os preços de hoje e não leva as observações, e excluir o cliente apaga os pedidos (§8.1).
+25. Só "Enviar pelo WhatsApp" grava no histórico; o envio gravado também vence em 24 horas, e o navegador guarda o e-mail da conta nesse prazo, dito na Política (§8.2).
 
 ## 13. O que fica com o construtor
 
