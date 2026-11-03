@@ -22,5 +22,13 @@
     "abertura": "Buçais em couro para terneiro, novilho, vaca, touro e cavalo.",
     "fotoAbertura": null,
     "emBreve": true
+  },
+  {
+    "id": "acessorios",
+    "nome": "Linha Acessórios",
+    "ordem": 4,
+    "abertura": "Chaveiros, decorações e produtos personalizáveis com impressão 3D.",
+    "fotoAbertura": null,
+    "emBreve": true
   }
 ]
