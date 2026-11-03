@@ -1,4 +1,4 @@
-import type { ContaDoCliente, PedidoDeCadastro, PedidoDeCodigo, PrecosDoCliente, RespostaEntrar } from '../api/tipos';
+import type { ContaDoCliente, PaginaDePedidos, PedidoDeCadastro, PedidoDeCodigo, PedidoDoHistorico, PedidoGravado, PedidoParaGravar, PrecosDoCliente, RespostaEntrar } from '../api/tipos';
 import type { DadosDoCliente } from './dados';
 import { ErroDaApi, lerJsonDaApi, pedirNaApi, type Buscar } from '../painel/api';
 import { armazemDoSinal, type ArmazemDoSinal } from './sinal';
@@ -16,15 +16,24 @@ export type ApiDoSite = {
   precos(): Promise<PrecosDoCliente>;
   salvarDados(dados: DadosDoCliente, alteradoEm: string): Promise<ContaDoCliente>;
   excluirConta(): Promise<void>;
+  /**
+   * Grava no histórico o pedido que acabou de ir para o WhatsApp (fase 8c). Com `keepalive`, termina mesmo que a pessoa troque de
+   * aplicativo logo depois do clique; as tentativas seguintes, com a página aberta, não precisam.
+   */
+  gravarPedido(pedido: PedidoParaGravar, opcoes?: { keepalive?: boolean }): Promise<PedidoGravado>;
+  /** "Seus pedidos": 20 por página, do mais novo para o mais antigo. Uma página que não existe vira a mais próxima. */
+  historico(pagina?: number): Promise<PaginaDePedidos>;
+  /** A cópia de um pedido, como foi enviada. */
+  pedido(numero: number): Promise<PedidoDoHistorico>;
 };
 
 /**
  * Entrar grava o sinal no navegador; sair, excluir e qualquer 401 o apagam (a sessão acabou em outro lugar, ou a loja bloqueou).
  */
 export function criarApiDoSite(buscar: Buscar = (entrada, init) => fetch(entrada, init), sinal: ArmazemDoSinal = armazemDoSinal): ApiDoSite {
-  async function pedir(metodo: 'GET' | 'POST', rota: string, corpo?: unknown): Promise<Response> {
+  async function pedir(metodo: 'GET' | 'POST', rota: string, corpo?: unknown, opcoes?: { keepalive?: boolean }): Promise<Response> {
     try {
-      return await pedirNaApi(buscar, metodo, `/api/cliente/${rota}`, corpo);
+      return await pedirNaApi(buscar, metodo, `/api/cliente/${rota}`, corpo, opcoes);
     } catch (e) {
       if (e instanceof ErroDaApi && e.status === 401) sinal.apagar();
       throw e;
@@ -57,5 +66,8 @@ export function criarApiDoSite(buscar: Buscar = (entrada, init) => fetch(entrada
       await pedir('POST', 'excluir', {});
       sinal.apagar();
     },
+    gravarPedido: async (pedido, opcoes) => lerJsonDaApi<PedidoGravado>(await pedir('POST', 'pedidos', pedido, opcoes)),
+    historico: async (pagina = 1) => lerJsonDaApi<PaginaDePedidos>(await pedir('GET', `historico?pagina=${pagina}`)),
+    pedido: async (numero) => lerJsonDaApi<PedidoDoHistorico>(await pedir('GET', `pedido?numero=${numero}`)),
   };
 }

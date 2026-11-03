@@ -49,9 +49,13 @@ export type Buscar = (entrada: string, init?: RequestInit) => Promise<Response>;
 const MENSAGEM_REDE = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
 const MENSAGEM_RESPOSTA = 'O servidor respondeu algo inesperado. Tente de novo.';
 
-/** Faz o pedido e transforma a recusa num `ErroDaApi` com a mensagem do servidor. A API da tela Clientes também usa. */
-export async function pedirNaApi(buscar: Buscar, metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<Response> {
+/**
+ * Faz o pedido e transforma a recusa num `ErroDaApi` com a mensagem do servidor. A API da tela Clientes e a do site também usam.
+ * `keepalive` deixa o pedido terminar mesmo que a página seja fechada ou o celular troque de aplicativo (o corpo vai até 64 KB).
+ */
+export async function pedirNaApi(buscar: Buscar, metodo: 'GET' | 'POST', caminho: string, corpo?: unknown, opcoes: { keepalive?: boolean } = {}): Promise<Response> {
   const init: RequestInit = { method: metodo, credentials: 'same-origin', cache: 'no-store' };
+  if (opcoes.keepalive) init.keepalive = true;
   if (corpo !== undefined) {
     init.headers = { 'content-type': 'application/json' };
     init.body = JSON.stringify(corpo);
