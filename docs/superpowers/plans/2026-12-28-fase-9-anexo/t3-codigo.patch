@@ -1,0 +1,93 @@
+diff --git a/README.md b/README.md
+index a582067496b7b3a86f0ec34d8cde4aa7c74eb3ea..1088a81917a991b6aa71269df0b6bf084d20d020 100644
+--- a/README.md
++++ b/README.md
+@@ -65,7 +65,7 @@ Abra `http://127.0.0.1:4175/admin` e entre com essa senha. `PAINEL_CONTEUDO=scri
+ | `npm run servir` | serve `out/` na porta 4173 |
+ | `npm run painel:local` | painel e API locais, com GitHub de mentira, na porta 4175 (exige `PAINEL_SENHA`) |
+ | `npm run gerar-hash-senha` | gera o `ADMIN_SENHA_HASH` a partir da senha do painel ([Operação](docs/operacao.md#5-trocar-a-senha-do-painel)) |
+-| `npm run conferir -- <url>` | confere o site publicado, só lendo (cabeçalhos, páginas, navegação, versão, preços fora do site, PDF, API do painel, da tela Clientes e da área do cliente, e os preços e o histórico de pedidos só para quem entrou): 17 conferências |
++| `npm run conferir -- <url>` | confere o site publicado, só lendo (cabeçalhos, páginas, navegação, versão, preços fora do site, PDF, modelos em 3D, API do painel, da tela Clientes e da área do cliente, e os preços e o histórico de pedidos só para quem entrou): 18 conferências |
+ | `npm run guia:capturas` | refaz as imagens do guia do painel (depois de `npm run build:teste`) |
+ | `npm run logos` | refaz os logos de `public/marca`, o ícone do site e o `favicon.ico` a partir do PDF do logo (`assets/marca/logo-pacce.pdf`) |
+ | `npm run importar` | a importação do protótipo (fase 1; não roda de novo) |
+diff --git a/docs/operacao.md b/docs/operacao.md
+index d11c65278cc9b8cb47774c7f2d219eef60414796..1ffed0a763018646a1d3bfaa534765597de1d516 100644
+--- a/docs/operacao.md
++++ b/docs/operacao.md
+@@ -141,7 +141,7 @@ Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) ac
+ npm run conferir -- https://<projeto>.pages.dev
+ ```
+ 
+-Tem de terminar em **"17 de 17 conferências passaram."**
++Tem de terminar em **"18 de 18 conferências passaram."**
+ - Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam.
+ - Se "API (Pages Functions)", "API da tela Clientes", "API da área do cliente", "Preços só para quem entrou" ou "Histórico de pedidos só para quem entrou" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com as subpastas `functions/api/clientes/` e `functions/api/cliente/`) está no repositório e o log do build.
+ - Se só "Navegação entre páginas (segmentos do Next)" falhar, o site funciona (cada clique carrega a página inteira, um pouco mais devagar): anote e siga; quem cuida do código vê depois.
+@@ -243,7 +243,7 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
+    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
+    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
+ 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes e os botões de pedido dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
+-3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 17 de 17.
++3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 18 de 18.
+ 4. No painel, entre de novo (a sessão é por endereço).
+ 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
+    - *If incoming requests match:* **URI Path** *equals* `/api/login`;
+@@ -402,7 +402,7 @@ Faça com um e-mail seu e o WhatsApp da loja. **O pedido de teste chega de verda
+ 6. **Bloqueie** o cliente: o site volta a ser o de quem não entrou, sem nenhum valor. **Desbloqueie**, entre de novo e **exclua** o cliente de teste.
+ 
+ **O que o agente confere por fora,** sem precisar de você:
+-- o `npm run conferir`: 17 de 17, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente) e "Histórico de pedidos só para quem entrou" (as três rotas do histórico respondem 401 sem a sessão);
++- o `npm run conferir`: 18 de 18, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente) e "Histórico de pedidos só para quem entrou" (as três rotas do histórico respondem 401 sem a sessão);
+ - a página anônima não faz nenhuma chamada a `/api`, e nenhum arquivo do site nem o PDF tem preço;
+ - o PageSpeed das páginas públicas continua com 90 ou mais em desempenho e acessibilidade.
+ 
+@@ -422,7 +422,7 @@ O número do pedido aparece só em **Seus pedidos** e no painel: a mensagem do W
+ 
+ Só o botão **Enviar pelo WhatsApp** guarda o pedido no histórico, no clique (mesmo que a pessoa responda "Não, manter" depois, o pedido já foi guardado). **Copiar pedido** não guarda: o pedido colado à mão no WhatsApp não aparece em **Seus pedidos** nem no painel.
+ 
+-**O que o agente confere por fora,** sem precisar de você: o `npm run conferir` com 17 de 17, e que `catalogo.json`, `out/` e os PDFs continuam sem preço.
++**O que o agente confere por fora,** sem precisar de você: o `npm run conferir` com 18 de 18, e que `catalogo.json`, `out/` e os PDFs continuam sem preço.
+ 
+ ## 12. Incidente com dados de clientes
+ 
+diff --git a/public/_headers b/public/_headers
+index ef0beb54cde0997f3874da97f19e504f7e96250e..8a368470a4000fb86750a9c519cdd30ce41b53cf 100644
+--- a/public/_headers
++++ b/public/_headers
+@@ -38,3 +38,6 @@
+ 
+ /img/*
+   Cache-Control: public, max-age=31536000, immutable
++
++/modelos/*
++  Cache-Control: public, max-age=31536000, immutable
+diff --git a/scripts/conferir/conferir.ts b/scripts/conferir/conferir.ts
+index c15f108c302dc0bb2365cc29d7e488fd006398db..87143ffef7d09bfe96e75ac3778b76681cf1d8c7 100644
+--- a/scripts/conferir/conferir.ts
++++ b/scripts/conferir/conferir.ts
+@@ -1,4 +1,5 @@
+ import { urlWebp } from '../../src/lib/imagens/variantes';
++import PRONTOS from '../../src/lib/modelos/prontos.json';
+ import { tamanhoArquivo } from '../../src/lib/texto/tamanho';
+ 
+ /**
+@@ -122,6 +123,18 @@ const CONFERENCIAS: [string, Conferir][] = [
+       return [...status(r, 200), ...(r.status === 200 ? cache(r, IMUTAVEL) : [])];
+     },
+   ],
++  [
++    'Modelos em 3D guardados por um ano',
++    async ({ pedir }) => {
++      // Os arquivos que a ficha dos modelos cita (fase 9): o modelo, a luz do estúdio e a miniatura.
++      const erros: string[] = [];
++      for (const arquivo of new Set(PRONTOS.modelos.flatMap((m) => [m.glb, m.luz, m.miniatura]))) {
++        const r = await pedir(arquivo, { method: 'HEAD' });
++        erros.push(...(r.status === 200 ? cache(r, IMUTAVEL) : status(r, 200)).map((erro) => `${arquivo} ${erro}`));
++      }
++      return erros;
++    },
++  ],
+   [
+     'SITE_URL no sitemap e no robots.txt',
+     async ({ base, pedir }) => {

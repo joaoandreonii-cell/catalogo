@@ -1,0 +1,75 @@
+diff --git a/src/lib/grade/variantes.ts b/src/lib/grade/variantes.ts
+index ddf83b8c01c4c54d662649f894049cff8af48713..a9ede6d93320c6aa8f4aa7e8f35338da4a42935e 100644
+--- a/src/lib/grade/variantes.ts
++++ b/src/lib/grade/variantes.ts
+@@ -4,13 +4,16 @@ import { rotuloValor } from './resumo';
+ /** A variante que uma foto mostra (spec da 7b, §3.1): o valor do eixo principal ligado a ela, com o rótulo e a REF. */
+ export type VarianteDaFoto = { id: string; rotulo: string; ref: string | null };
+ 
++/** A variante de id `valorId` no eixo principal do produto, ou null quando ele não tem essa variante. */
++export function varianteDoProduto(produto: Produto, cores: readonly Cor[], valorId: string | undefined): VarianteDaFoto | null {
++  const eixo = produto.grade.principal;
++  const valor = eixo?.valores.find((v) => v.id === valorId);
++  return eixo && valor ? { id: valor.id, rotulo: rotuloValor(eixo, valor, cores), ref: valor.ref ?? null } : null;
++}
++
+ /** Para cada foto do produto, a variante que ela mostra, ou null quando a foto é do produto todo. */
+ export function variantesDasFotos(produto: Produto, cores: readonly Cor[]): (VarianteDaFoto | null)[] {
+-  const eixo = produto.grade.principal;
+-  return produto.fotos.map((foto) => {
+-    const valor = eixo?.valores.find((v) => v.id === foto.variante);
+-    return eixo && valor ? { id: valor.id, rotulo: rotuloValor(eixo, valor, cores), ref: valor.ref ?? null } : null;
+-  });
++  return produto.fotos.map((foto) => varianteDoProduto(produto, cores, foto.variante));
+ }
+ 
+ /** A legenda escrita na foto: "Couro · Ref. 1690", no formato da busca; sem REF, só o nome. */
+diff --git a/src/lib/modelos/modelos.ts b/src/lib/modelos/modelos.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b92e8609c7ea8958515ee13b1003278a5a9f67f1
+--- /dev/null
++++ b/src/lib/modelos/modelos.ts
+@@ -0,0 +1,33 @@
++import type { Cor, Produto } from '../conteudo/esquemas';
++import { varianteDoProduto, type VarianteDaFoto } from '../grade/variantes';
++import PRONTOS from './prontos.json';
++
++/** De onde a câmera olha: giro e altura em graus, distância e alvo em metros, campo de visão em graus. */
++export type Camera3D = { giro: number; altura: number; distancia: number; campo: number; alvo: readonly number[] };
++
++/** Um destaque do modelo: o ponto da peça onde o marcador fica (metros), a direção para onde ela olha e o texto do cartão. */
++export type Destaque3D = { titulo: string; texto: string; posicao: readonly number[]; normal: readonly number[]; camera: Camera3D };
++
++/** Um modelo pronto, como `npm run modelos` escreve em `prontos.json`. Os caminhos são os de `public/`. */
++export type Modelo3D = {
++  produto: string;
++  variante: string;
++  descricao: string;
++  glb: string;
++  luz: string;
++  miniatura: string;
++  camera: Camera3D;
++  destaques: Destaque3D[];
++};
++
++export type ModeloDaPagina = Modelo3D & { legenda: VarianteDaFoto };
++
++/**
++ * O modelo 3D do produto, ou null. A ligação é pelo id do produto e pelo id da variante: se a loja apagar um dos dois pelo painel, o
++ * 3D some da página e o site publica normalmente (spec da fase 9, §6).
++ */
++export function modeloDaPagina(produto: Produto, cores: readonly Cor[], modelos: readonly Modelo3D[] = PRONTOS.modelos): ModeloDaPagina | null {
++  const modelo = modelos.find((m) => m.produto === produto.id);
++  const legenda = modelo ? varianteDoProduto(produto, cores, modelo.variante) : null;
++  return modelo && legenda ? { ...modelo, legenda } : null;
++}
+diff --git a/src/lib/modelos/prontos.json b/src/lib/modelos/prontos.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7bc6972ff79783d5999dc0c83254faa2ff2d3b2
+--- /dev/null
++++ b/src/lib/modelos/prontos.json
+@@ -0,0 +1,4 @@
++{
++  "fonte": "",
++  "modelos": []
++}

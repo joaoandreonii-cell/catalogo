@@ -1,0 +1,2358 @@
+diff --git a/.gitattributes b/.gitattributes
+index 95988ebaee704b7638e011ba6177f68328e15b07..f71a7ef370c4be1bdd8b77f0171ac95177e0b498 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -6,3 +6,5 @@
+ *.woff2 binary
+ *.ttf binary
+ *.ico binary
++*.glb binary
++*.hdr binary
+diff --git a/modelos/cinto-carpinteiro/bolsa.ts b/modelos/cinto-carpinteiro/bolsa.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..05803364b884d0e14e060c236c0f03d16c9f6271
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/bolsa.ts
+@@ -0,0 +1,192 @@
++import { colunas, folha, type Bloco, type Superficie } from '../comum/folha';
++import { Peca } from '../comum/malha';
++import { ruido2 } from '../comum/ruido';
++import { limitar, suavizar, type V2, type V3 } from '../comum/vetor';
++import type { Colocar } from './contorno';
++import { COURO, FENDA, type MedidasDaBolsa } from './medidas';
++import { alturasDaAlca, DA_BOLSA, DENTRO_DA_BOLSA, LISO, marcaDosRebites, meiaLarguraDaAlca, rebite, relevoDaAlca, versoDoRebite, type Material, type PecaDoCinto } from './pecas';
++
++const T = COURO.espessura;
++const CH = COURO.chanfro;
++const CANTO = 7.5;
++const DOBRA_DE_TRAS = 7;
++const DOBRA_DA_FRENTE = 9;
++const FOLGA_DA_ABA = 7.5;
++const PASSO = 5;
++
++/** As contas comuns às peças de uma bolsa, no quadro dela (x para a direita, y desde o centro da cinta, z para fora). */
++function formaDa(m: MedidasDaBolsa) {
++  /** Distância entre o meio do couro das costas e o da frente. */
++  const vao = m.fundo - 3 * T;
++  /** Onde a lateral começa a virar no canto. */
++  const canto = m.largura / 2 - T / 2 - CANTO;
++  const estufa = (x: number, y: number) => m.barriga * (1 - (Math.abs(x) / (m.largura / 2)) ** 2.4) * suavizar(m.base, m.boca + 12, y);
++  const abaComeca = m.colunas / 2 - FOLGA_DA_ABA;
++  /** Metade da largura da tira a `z` mm das costas: ela encosta por dentro nas laterais, que são redondas nos cantos. */
++  const encosta = (z: number) => {
++    const curva = CANTO - T;
++    const d = Math.max(0, curva - z, z - (vao - curva));
++    return canto + Math.sqrt((CANTO - T / 2) ** 2 - Math.min(d, curva) ** 2) - 0.25;
++  };
++  return { vao, canto, estufa, abaComeca, encosta };
++}
++
++/** A tira principal: alça, pescoço e costas, a dobra do fundo e a frente, num couro só. */
++function tira(m: MedidasDaBolsa, colocar: Colocar, semente: number): { peca: PecaDoCinto; superficie: Superficie; yDaFrente: (altura: number) => number } {
++  const { vao, estufa, encosta } = formaDa(m);
++  const y1 = m.base + DOBRA_DE_TRAS;
++  const q1 = (Math.PI / 2) * DOBRA_DE_TRAS;
++  const base = vao - DOBRA_DE_TRAS - DOBRA_DA_FRENTE;
++  const q2 = (Math.PI / 2) * DOBRA_DA_FRENTE;
++  const yDaFrente = (altura: number) => y1 - q1 - base - q2 - (altura - m.base - DOBRA_DA_FRENTE);
++  const caminho = (y: number): V2 => {
++    if (y >= y1) return [y, 0];
++    let s = y1 - y;
++    if (s <= q1) return [m.base + DOBRA_DE_TRAS * (1 - Math.sin(s / DOBRA_DE_TRAS)), DOBRA_DE_TRAS * (1 - Math.cos(s / DOBRA_DE_TRAS))];
++    s -= q1;
++    if (s <= base) return [m.base, DOBRA_DE_TRAS + s];
++    s -= base;
++    if (s <= q2) return [m.base + DOBRA_DA_FRENTE * (1 - Math.cos(s / DOBRA_DA_FRENTE)), vao - DOBRA_DA_FRENTE * (1 - Math.sin(s / DOBRA_DA_FRENTE))];
++    s -= q2;
++    return [m.base + DOBRA_DA_FRENTE + s, vao];
++  };
++  const frente = yDaFrente(m.base + DOBRA_DA_FRENTE);
++  const relevo = relevoDaAlca(m.alca);
++  const superficieCom = (z: (y: number) => number): Superficie => (x, y) => {
++    const [altura, fora] = caminho(y);
++    const mole = 0.75 * ruido2(x / 31, y / 31, 0, semente + 2) + 0.4 * ruido2(x / 15, y / 15, 0, semente);
++    const daFrente = y < frente ? estufa(x, altura) : 0;
++    return colocar([x, altura, fora + daFrente + z(y) + mole * suavizar(m.alca.topo, m.alca.topo - 20, y)]);
++  };
++  const daAlca = meiaLarguraDaAlca(m.alca, encosta(0));
++  const meiaLargura = (y: number) => (y > y1 ? daAlca(y) : encosta(caminho(y)[1]));
++  const boca = yDaFrente(m.boca);
++  const alturas = [...alturasDaAlca(m.alca, CH), m.alca.ombro - CH * 0.3, m.alca.ombro - CH];
++  for (let y = m.alca.ombro - CH - PASSO * 0.8; y > y1 + 2; y -= PASSO) alturas.push(y);
++  for (let i = 0; i <= 4; i++) alturas.push(y1 - (q1 * i) / 4);
++  const nBase = Math.max(2, Math.round(base / 8));
++  for (let i = 1; i <= nBase; i++) alturas.push(y1 - q1 - (base * i) / nBase);
++  for (let i = 1; i <= 5; i++) alturas.push(y1 - q1 - base - (q2 * i) / 5);
++  const nFrente = Math.round((frente - boca) / PASSO);
++  for (let i = 1; i < nFrente; i++) alturas.push(frente + ((boca + CH - frente) * i) / nFrente);
++  alturas.push(boca + CH, boca + CH * 0.3, boca);
++  /** A boca da frente desce um pouco no meio. */
++  const noPlano = (x: number, y: number): V2 => [x, y + m.descida * (1 - (x / encosta(0)) ** 2) * suavizar(boca + 40, boca, y)];
++
++  const a = m.alca.tira / 2;
++  const nLado = Math.max(4, Math.round((encosta(0) - a) / PASSO));
++  const nMeio = Math.max(4, Math.round((2 * a) / PASSO));
++  const naFenda = (j: number) => alturas[j] <= FENDA.topo + 1e-6 && alturas[j + 1] >= FENDA.fundo - 1e-6;
++  const sempre = () => true;
++  const lateral = superficieCom(relevo.lateral);
++  const blocos: Bloco[] = [
++    { grade: alturas.map((y) => colunas(-meiaLargura(y), -a, nLado, CH).map((x) => noPlano(x, y))), superficie: lateral, esquerda: sempre, direita: naFenda },
++    { grade: alturas.map((y) => colunas(-a, a, nMeio, CH).map((x) => noPlano(x, y))), superficie: superficieCom(relevo.tira), esquerda: naFenda, direita: naFenda },
++    { grade: alturas.map((y) => colunas(a, meiaLargura(y), nLado, CH).map((x) => noPlano(x, y))), superficie: lateral, esquerda: naFenda, direita: sempre },
++  ];
++  const peca = new Peca<Material>('tira');
++  folha(peca, { blocos, espessura: T, chanfro: CH, materiais: DA_BOLSA, naLinha: (j) => (alturas[j] < m.boca - 12 ? DENTRO_DA_BOLSA : null) });
++  return { peca, superficie: lateral, yDaFrente };
++}
++
++/** Uma lateral: aba da frente, lado e aba de trás, num couro só que abraça a tira. `lado` é 1 na direita de quem olha. */
++function lateral(m: MedidasDaBolsa, lado: 1 | -1, colocar: Colocar, semente: number): { peca: PecaDoCinto; superficie: Superficie; naAba: (x: number, atras: boolean) => number } {
++  const { vao, canto, estufa, abaComeca } = formaDa(m);
++  const aba = canto - abaComeca;
++  const arco = (Math.PI / 2) * CANTO;
++  const reto = vao + 2 * T - 2 * CANTO;
++  const total = 2 * aba + 2 * arco + reto;
++  const marcas = marcaDosRebites([
++    ...m.rebitesDaFrente.map((y): V2 => [FOLGA_DA_ABA, y]),
++    ...m.rebitesDeTras.map((y): V2 => [total - FOLGA_DA_ABA, y]),
++  ]);
++  /** `u` anda da ponta da aba da frente até a ponta da aba de trás. */
++  const planta = (u: number, y: number): V2 => {
++    const zf = vao + T + estufa(abaComeca + Math.min(u, aba), y);
++    const cheio = m.barrigaDosLados * suavizar(m.base - 4, m.boca + 14, y);
++    if (u <= aba) return [abaComeca + u, zf];
++    let s = u - aba;
++    if (s <= arco) return [canto + CANTO * Math.sin(s / CANTO), zf - CANTO * (1 - Math.cos(s / CANTO))];
++    s -= arco;
++    if (s <= reto) {
++      const z0 = zf - CANTO;
++      const z1 = -T + CANTO;
++      return [canto + CANTO + cheio * Math.sin((Math.PI * s) / reto) ** 1.25, z0 + ((z1 - z0) * s) / reto];
++    }
++    s -= reto;
++    if (s <= arco) return [canto + CANTO * Math.cos(s / CANTO), -T + CANTO * (1 - Math.sin(s / CANTO))];
++    s -= arco;
++    return [canto - s, -T];
++  };
++  const superficie: Superficie = (x, y) => {
++    const u = lado === 1 ? x : -x;
++    const [px, pz] = planta(u, y);
++    const mole = 0.3 * ruido2(u / 15, y / 15, 0, semente) - marcas(u, y);
++    // O couro mole e as marcas empurram para fora da bolsa em cada trecho.
++    const e = 0.2;
++    const [ax, az] = planta(u - e, y);
++    const [bx, bz] = planta(u + e, y);
++    const c = Math.hypot(bx - ax, bz - az) || 1;
++    const [nx, nz] = [-(bz - az) / c, (bx - ax) / c];
++    const q: V3 = [lado * (px + nx * mole), y, pz + nz * mole];
++    return colocar(q);
++  };
++
++  const RAIO = 8;
++  const canteado = (u: number) => {
++    const d = Math.min(u, total - u);
++    return d < RAIO ? RAIO - Math.sqrt(Math.max(0, RAIO ** 2 - (RAIO - d) ** 2)) : 0;
++  };
++  const subida = m.alca.ombro - m.boca;
++  const topo = (u: number) => {
++    // Do ombro para a frente a boca cai devagar e só perto da frente desce de vez.
++    const k = limitar((u - aba * 0.6) / (total - 1.4 * aba - arco * 0.6), 0, 1);
++    return m.boca + 0.3 + (subida - 0.8) * (1 - (1 - k) ** 1.8) * suavizar(0, 0.25, k) - canteado(u);
++  };
++  const fundo = (u: number) => m.base - T / 2 - 0.4 - 2.2 * suavizar(aba * 0.5, aba + arco, u) * suavizar(total - aba * 0.5, total - aba - arco, u) + canteado(u);
++
++  const us = [0, CH * 0.3, CH, 1.8, 3.4, 5.6, RAIO];
++  for (let u = RAIO + 3; u < aba - 1; u += 3) us.push(u);
++  const nArco = 4;
++  for (let i = 0; i <= nArco; i++) us.push(aba + (arco * i) / nArco);
++  const nReto = Math.max(4, Math.round(reto / 5.5));
++  for (let i = 1; i < nReto; i++) us.push(aba + arco + (reto * i) / nReto);
++  const metade = us.filter((u) => u < total / 2 - 0.5);
++  const todos = [...new Set([...metade, ...metade.map((u) => total - u)])].sort((a, b) => a - b);
++  const linhas = Math.round((m.boca - m.base) / 4);
++  const grade: V2[][] = Array.from({ length: linhas + 5 }, () => []);
++  for (const u of todos) {
++    const [t, b] = [topo(u), fundo(u)];
++    const ys = [t, t - CH * 0.3, ...Array.from({ length: linhas + 1 }, (_, i) => t - CH + ((b + CH - t + CH) * i) / linhas), b + CH * 0.3, b];
++    // A ponta da aba não é reta: foi cortada à mão.
++    ys.forEach((y, j) => {
++      const mao = 0.5 * ruido2(y / 13, u < total / 2 ? 3 : 9, 0, semente + 5) * (1 - suavizar(0, 6, Math.min(u, total - u)));
++      grade[j].push([u + (u < total / 2 ? mao : -mao), y]);
++    });
++  }
++  const plana = grade.map((linha) => (lado === 1 ? linha : linha.map(([u, y]): V2 => [-u, y]).reverse()));
++  const peca = new Peca<Material>('lateral');
++  folha(peca, { blocos: [{ grade: plana, superficie, esquerda: () => true, direita: () => true }], espessura: T, chanfro: CH, materiais: LISO });
++  return { peca, superficie, naAba: (dist, atras) => lado * (atras ? total - dist : dist) };
++}
++
++/** Monta uma bolsa inteira: a tira, as duas laterais e os rebites. */
++export function bolsa(nome: string, m: MedidasDaBolsa, colocar: Colocar, semente: number): PecaDoCinto[] {
++  const principal = tira(m, colocar, semente);
++  const pecas: PecaDoCinto[] = [principal.peca];
++  const rebites = new Peca<Material>('rebites');
++  for (const lado of [1, -1] as const) {
++    const l = lateral(m, lado, colocar, semente + 20 + lado);
++    pecas.push(l.peca);
++    for (const y of m.rebitesDaFrente) {
++      rebite(rebites, l.superficie, l.naAba(FOLGA_DA_ABA, false), y, T / 2);
++      versoDoRebite(rebites, principal.superficie, (lado * m.colunas) / 2, principal.yDaFrente(y), T / 2, 1);
++    }
++    for (const y of m.rebitesDeTras) {
++      rebite(rebites, l.superficie, l.naAba(FOLGA_DA_ABA, true), y, T / 2);
++      versoDoRebite(rebites, principal.superficie, (lado * m.colunas) / 2, y, T / 2, 1);
++    }
++  }
++  pecas.push(rebites);
++  return pecas.map((p) => Object.assign(p, { nome: `${nome}: ${p.nome}` }));
++}
+diff --git a/modelos/cinto-carpinteiro/cinta.ts b/modelos/cinto-carpinteiro/cinta.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..537ef331df8e1296ab00d27f0a9202480de0c2cf
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/cinta.ts
+@@ -0,0 +1,130 @@
++import { anelDoFuro, folha, quadroNa, type Superficie } from '../comum/folha';
++import { Peca } from '../comum/malha';
++import { arame, retanguloRedondo, torneado } from '../comum/metal';
++import { aCada, passos, suavizar, type V2, type V3 } from '../comum/vetor';
++import { naCinta, trilho, VOLTA } from './contorno';
++import { CINTA } from './medidas';
++import { rebite, type Material, type PecaDoCinto } from './pecas';
++
++const E = CINTA.espessura;
++const L = CINTA.largura;
++/** O arame da barra em que a cinta dobra, e a dobra em volta dele. */
++const BARRA = 1.25;
++const DOBRA = BARRA + E / 2;
++const CENTRO_DA_BARRA = -1;
++const TRAMA = { frente: 'trama', verso: 'trama', borda: 'trama' } as const;
++
++/** Interpola entre pares (posição, valor), sem quina. */
++const entre = (pares: V2[]) => (s: number) => {
++  if (s <= pares[0][0]) return pares[0][1];
++  for (let i = 1; i < pares.length; i++) {
++    const [[a, va], [b, vb]] = [pares[i - 1], pares[i]];
++    if (s <= b) return va + (vb - va) * suavizar(a, b, s);
++  }
++  return pares[pares.length - 1][1];
++};
++
++const barra = CINTA.barraDaFivela;
++const rolete = VOLTA + CINTA.rolete;
++const deBaixo = -(E + 0.05);
++
++/** Distância da cinta ao contorno. A volta de baixo vai da fivela até chegar nela de novo; dali em diante é a ponta, por cima. */
++const afastamento = entre([
++  [barra, CENTRO_DA_BARRA + DOBRA], [barra + 16, 0],
++  [rolete - 22, 0], [rolete, 0.1],
++  [VOLTA + barra, CENTRO_DA_BARRA + DOBRA + E + 0.05], [VOLTA + barra + 18, E + 0.05],
++]);
++/** Depois do porta-pregos a ponta se solta da volta de baixo. */
++const solta = (s: number) => (s > VOLTA + 158 ? 0.0042 * (s - VOLTA - 158) ** 2 : 0);
++const altura = entre([
++  [barra, 3.2], [barra + 45, 3], [barra + 105, 0],
++  [rolete - 70, 0], [rolete, -2], [VOLTA + barra + 40, -2.4], [VOLTA + 112, 0], [VOLTA + CINTA.ponta, 1.5],
++]);
++
++const comeco = CINTA.sobraDobrada;
++const volta = Math.PI * DOBRA;
++/** Do começo da cinta (`q`) à posição no contorno. */
++const posicaoDe = (q: number) => barra + (q - comeco - volta);
++const qDe = (s: number) => s - barra + comeco + volta;
++
++/** A cinta inteira, da sobra dobrada atrás da fivela até a ponta. */
++export const daCinta: Superficie = (q, y) => {
++  if (q <= comeco) {
++    const s = barra + (comeco - q);
++    const w = CENTRO_DA_BARRA - DOBRA + (deBaixo - CENTRO_DA_BARRA + DOBRA) * suavizar(barra, barra + 14, s);
++    return naCinta(s, y + 3.2, w);
++  }
++  if (q <= comeco + volta) {
++    const a = (q - comeco) / DOBRA;
++    return naCinta(barra - DOBRA * Math.sin(a), y + 3.2, CENTRO_DA_BARRA - DOBRA * Math.cos(a));
++  }
++  const s = posicaoDe(q);
++  return naCinta(s, y + altura(s), afastamento(s) + solta(s));
++};
++
++/** A cinta de polipropileno, com os furos de verdade e os ilhoses. */
++export function cinta(): PecaDoCinto[] {
++  const peca = new Peca<Material>('cinta');
++  const ilhoses = new Peca<Material>('ilhoses');
++  const furos: number[] = [];
++  for (let i = -CINTA.ilhosesAntes; i <= CINTA.ilhosesDepois; i++) furos.push(qDe(VOLTA + CINTA.primeiroIlhos + i * CINTA.passoDosIlhoses));
++  const VAO = 5;
++  const fim = qDe(VOLTA + CINTA.ponta);
++  const ch = CINTA.chanfro;
++  // Colunas: finas na dobra, nos furos e na ponta; o resto a cada 7 mm.
++  const fixas = [0, ch * 0.3, ch, ...passos(comeco - 12, comeco, 3), ...passos(comeco, comeco + volta, 7), ...passos(comeco + volta, comeco + volta + 16, 4), ...furos.flatMap((q) => [q - VAO, q, q + VAO]), ...passos(fim - 17, fim - ch, 4), fim - ch * 0.3, fim].sort((a, b) => a - b);
++  const qs = fixas.filter((q, i) => i === 0 || q - fixas[i - 1] > 1e-6).flatMap((q, i, t) => (i === 0 ? [q] : aCada(t[i - 1], q, 7).slice(1)));
++  const ys = [L / 2, L / 2 - ch * 0.3, L / 2 - ch, 12.5, VAO, 0, -VAO, -12.5, -L / 2 + ch, -L / 2 + ch * 0.3, -L / 2];
++  // A ponta foi cortada em diagonal.
++  const corte = (q: number, y: number) => q - 0.24 * (y + L / 2) * suavizar(fim - 17, fim, q);
++  const grade = ys.map((y) => qs.map((q): V2 => [corte(q, y), y]));
++  const aberto = (j: number, i: number) => {
++    const [y, q] = [(ys[j] + ys[j + 1]) / 2, (qs[i] + qs[i + 1]) / 2];
++    return Math.abs(y) < VAO && furos.some((f) => Math.abs(q - f) < VAO);
++  };
++  folha(peca, { blocos: [{ grade, superficie: daCinta, esquerda: () => true, direita: () => true, aberto }], espessura: E, chanfro: ch, materiais: TRAMA });
++  for (const q of furos) {
++    const contorno: V2[] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].map(([a, b]) => [q + a * VAO, b * VAO]);
++    anelDoFuro(peca, { centro: [q, 0], raio: 2.7, volta: contorno, porLado: 3, superficie: daCinta, espessura: E, materiais: TRAMA });
++    const aba: V2[] = [[4.15, 0], [4.15, 0.25], [3.85, 0.62], [3.3, 0.78], [2.65, 0.6], [2.3, 0.1]];
++    const perfil: V2[] = [...aba, ...aba.map(([r, h]): V2 => [r, -E - h]).reverse()];
++    torneado(ilhoses, 'niquel', quadroNa(daCinta, q, 0, E / 2), perfil, 24);
++  }
++  // A sobra dobrada atrás da fivela é presa por dois rebites.
++  const presa = new Peca<Material>('rebites da dobra');
++  for (const y of [-9, 9]) rebite(presa, daCinta, comeco - 27, y, E / 2);
++  return [peca, ilhoses, presa];
++}
++
++/** A fivela de arame com o rolete e o pino, e o passador. */
++export function ferragens(): PecaDoCinto[] {
++  const fivela = new Peca<Material>('fivela');
++  const RAIO_DO_ROLETE = 2.9;
++  const s0 = barra;
++  const s1 = CINTA.rolete;
++  const w0 = CENTRO_DA_BARRA;
++  const w1 = 0.1 + E / 2 + RAIO_DO_ROLETE + 0.1;
++  const meio = (s0 + s1) / 2;
++  const alto = 1;
++  const alturaDoQuadro = 47 + 2 * BARRA;
++  const larguraDoQuadro = s0 - s1;
++  const noQuadro = (x: number, y: number): V3 => naCinta(meio + x, y + alto, w0 + ((w1 - w0) * (larguraDoQuadro / 2 - x)) / larguraDoQuadro);
++  arame(fivela, 'niquel', retanguloRedondo(larguraDoQuadro, alturaDoQuadro, 5.5, 5).map(([x, y]) => noQuadro(x, y)), BARRA, { fechado: true, lados: 12 });
++  // Rolete: um tubo solto na barra da esquerda.
++  const centro = noQuadro(-larguraDoQuadro / 2, 0);
++  const { t, n } = trilho(s1);
++  const H = 19.5;
++  const r = RAIO_DO_ROLETE;
++  torneado(fivela, 'niquel', { origem: centro, ex: n, ey: t, ez: [0, 1, 0] }, [[BARRA + 0.2, -H], [r - 0.35, -H], [r, -H + 0.35], [r, H - 0.35], [r - 0.35, H], [BARRA + 0.2, H], [BARRA + 0.2, H - 1.5]], 20);
++  // Pino: sai de trás da cinta pelo ilhós e deita no rolete.
++  const y = altura(VOLTA + CINTA.primeiroIlhos);
++  const haste: V3[] = ([[s0 - 7, -1.6], [s0 - 14, -1.7], [s0 - 21, -1.2], [s0 - 26, 0.4], [s0 - 30, 3.4], [s1 + 4.5, 6.4], [s1 + 1.5, w1 + r + 0.95], [s1 - 2, w1 + r + 1.15], [s1 - 5, w1 + r + 0.7]] as V2[]).map(([s, w]) => naCinta(s, y, w));
++  arame(fivela, 'niquel', haste, 1.15, { lados: 10 });
++
++  const passador = new Peca<Material>('passador');
++  const p = CINTA.passador;
++  const [frente, tras] = [E * 1.5 + 0.05 + 1.2, -(E * 1.5 + 0.05 + 1.2)];
++  const contorno = retanguloRedondo(16, 45, 2.6, 4).map(([x, h]) => naCinta(p - 8 + x, h + 0.6, tras + ((frente - tras) * (x + 8)) / 16));
++  arame(passador, 'niquel', contorno, 1, { fechado: true, lados: 10 });
++  return [fivela, passador];
++}
+diff --git a/modelos/cinto-carpinteiro/contorno.ts b/modelos/cinto-carpinteiro/contorno.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..11ec9100a280730c699ce60c43eb40766b636e68
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/contorno.ts
+@@ -0,0 +1,85 @@
++import { escalar, limitar, misturar, misturarV3, produtoVetorial, somar, subtrair, suavizar, tamanho, unitario, type V3 } from '../comum/vetor';
++import { CINTA } from './medidas';
++
++const Y: V3 = [0, 1, 0];
++
++/** O cinto fechado visto de cima: uma cintura de frente reta. `s` anda pela cinta, em mm, a partir do centro da frente. */
++function medirContorno() {
++  const { meiaLargura: a, meiaProfundidade: b, contorno: n } = CINTA;
++  const pontos: V3[] = Array.from({ length: 4001 }, (_, i) => {
++    const f = (2 * Math.PI * i) / 4000;
++    const [x, z] = [Math.sin(f), Math.cos(f)];
++    const r = (Math.abs(x / a) ** n + Math.abs(z / b) ** n) ** (-1 / n);
++    return [x * r, 0, z * r];
++  });
++  const ate = [0];
++  for (let i = 1; i < pontos.length; i++) ate.push(ate[i - 1] + tamanho(subtrair(pontos[i], pontos[i - 1])));
++  return { pontos, ate };
++}
++const { pontos, ate } = medirContorno();
++export const VOLTA = ate[ate.length - 1];
++
++function noContorno(s: number): V3 {
++  const alvo = ((s % VOLTA) + VOLTA) % VOLTA;
++  let i = 0;
++  let j = ate.length - 1;
++  while (j - i > 1) {
++    const m = (i + j) >> 1;
++    if (ate[m] <= alvo) i = m;
++    else j = m;
++  }
++  return misturarV3(pontos[i], pontos[j], (alvo - ate[i]) / (ate[j] - ate[i]));
++}
++
++/** Ponto do contorno com a direção da cinta (para a direita de quem olha de fora) e a normal para fora. */
++export function trilho(s: number): { p: V3; t: V3; n: V3 } {
++  const t = unitario(subtrair(noContorno(s + 2), noContorno(s - 2)));
++  return { p: noContorno(s), t, n: produtoVetorial(t, Y) };
++}
++
++/** Ponto a `y` mm acima do centro da cinta e `w` mm para fora dela. */
++export function naCinta(s: number, y: number, w: number): V3 {
++  const { p, n } = trilho(s);
++  return somar(somar(p, escalar(n, w)), [0, y, 0]);
++}
++
++export type Posicao = { s: number; giro: number; balanco: number; rolagem: number };
++/** Leva um ponto do quadro da peça (x para a direita, y para cima desde o centro da cinta, z para fora) ao lugar dele no cinto. */
++export type Colocar = (p: V3) => V3;
++
++/**
++ * Coloca uma peça no cinto. Na altura da cinta ela acompanha a curva; abaixo da `ate` ela é reta, girada de `giro` graus, e a base
++ * vai para a frente `balanco` graus e para o lado `rolagem` graus.
++ */
++export function colocarNoCinto({ s, giro, balanco, rolagem }: Posicao, de: number, ate: number): Colocar {
++  const { p, t, n } = trilho(s);
++  const g = (giro * Math.PI) / 180;
++  const ex = somar(escalar(t, Math.cos(g)), escalar(n, -Math.sin(g)));
++  const ez = somar(escalar(n, Math.cos(g)), escalar(t, Math.sin(g)));
++  const angulo = (balanco * Math.PI) / 180;
++  // Linha do meio da peça: vertical na cinta, inclinada abaixo do pescoço, com a curva entre as duas alturas.
++  const PASSO = 0.5;
++  const linha: { y: number; z: number; a: number }[] = [{ y: de, z: 0, a: 0 }];
++  for (let h = de; h > -260; h -= PASSO) {
++    const a = angulo * suavizar(de, ate, h - PASSO / 2);
++    const u = linha[linha.length - 1];
++    linha.push({ y: u.y - PASSO * Math.cos(a), z: u.z + PASSO * Math.sin(a), a });
++  }
++  return ([x0, y0, z]) => {
++    const tomba = ((rolagem * Math.PI) / 180) * suavizar(de, ate, y0);
++    const x = x0 * Math.cos(tomba) - (y0 - de) * Math.sin(tomba);
++    const y = de + (y0 - de) * Math.cos(tomba) + x0 * Math.sin(tomba);
++    let [yy, zz, a] = [y, 0, 0];
++    if (y < de) {
++      const k = limitar((de - y) / PASSO, 0, linha.length - 1.001);
++      const i = Math.floor(k);
++      const [u, v] = [linha[i], linha[i + 1]];
++      [yy, zz, a] = [misturar(u.y, v.y, k - i), misturar(u.z, v.z, k - i), misturar(u.a, v.a, k - i)];
++    }
++    const [alto, fora] = [yy + z * Math.sin(a), zz + z * Math.cos(a)];
++    const reto = somar(somar(p, escalar(ex, x)), somar(escalar(ez, fora), [0, alto, 0]));
++    const c = 1 - suavizar(de, ate, y);
++    if (c === 0) return reto;
++    return misturarV3(reto, naCinta(s + x, alto, fora), c);
++  };
++}
+diff --git a/modelos/cinto-carpinteiro/destaques.ts b/modelos/cinto-carpinteiro/destaques.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..88033d50c966b591df52bd68cd497427d7b3f69d
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/destaques.ts
+@@ -0,0 +1,76 @@
++import type { Camera3D, Destaque3D } from '../../src/lib/modelos/modelos';
++import { subtrair, unitario, type V3 } from '../comum/vetor';
++import { naCinta, VOLTA, type Colocar } from './contorno';
++import { QUADROS } from './modelo';
++
++type Fonte = {
++  titulo: string;
++  texto: string;
++  /** Onde o marcador fica, em mm, no quadro da peça dele: se uma medida ou o lugar da peça mudar, ele vai junto. */
++  quadro: Colocar;
++  ponto: V3;
++  /** A vista. `mira` diz quantos mm à direita e acima do marcador a câmera aponta: mirar abaixo dele deixa o cartão sem cobrir a peça. */
++  camera: Omit<Camera3D, 'alvo'> & { mira: readonly [number, number] };
++};
++
++const naVolta: Colocar = ([s, y, w]) => naCinta(VOLTA + s, y, w);
++
++/** Os seis destaques do cinto (spec da fase 9, §4), na ordem das letras. */
++const FONTES: Fonte[] = [
++  {
++    titulo: 'Porta-martelo e esquadro',
++    texto: 'Alça rebitada para o cabo do martelo. A régua do esquadro passa por trás, entre as duas camadas de couro.',
++    quadro: QUADROS.martelo,
++    ponto: [0, -106, 45],
++    camera: { giro: -30, altura: 66, distancia: 0.55, campo: 21, mira: [0, -2] },
++  },
++  {
++    titulo: 'Porta-trena e lápis',
++    texto: 'Bolsa reforçada com rebites para a trena. Na lateral, um tubo de couro guarda o lápis.',
++    quadro: QUADROS.trena,
++    ponto: [4, -90, 43],
++    camera: { giro: -26, altura: 66, distancia: 0.55, campo: 21, mira: [0, -18] },
++  },
++  {
++    titulo: 'Cinta de polipropileno',
++    texto: 'Cinta reforçada, com cerca de 40 mm de largura, 2 mm de espessura e 1,2 m de comprimento. Os ilhoses de metal servem para o ajuste.',
++    quadro: naVolta,
++    ponto: [64, 0, 3],
++    camera: { giro: 14, altura: 80, distancia: 0.5, campo: 15, mira: [0, -26] },
++  },
++  {
++    titulo: 'Porta-pregos',
++    texto: 'A bolsa maior, reforçada com rebites nas laterais. Suporta mais de 1 kg.',
++    quadro: QUADROS.prego,
++    ponto: [-26, -146, 67],
++    camera: { giro: 14, altura: 62, distancia: 0.65, campo: 24, mira: [0, -4] },
++  },
++  {
++    titulo: 'Fivela e passador',
++    texto: 'De ferro niquelado. O passador segura a sobra da cinta depois do ajuste.',
++    quadro: naVolta,
++    ponto: [-46, 6, 9],
++    camera: { giro: -8, altura: 78, distancia: 0.5, campo: 13, mira: [26, -24] },
++  },
++  {
++    titulo: 'Rebites',
++    texto: 'Rebites de ferro no lugar da costura, para resistir mais ao uso no canteiro de obras.',
++    quadro: QUADROS.prego,
++    ponto: [50.5, -129.5, 67],
++    camera: { giro: 42, altura: 76, distancia: 0.5, campo: 15, mira: [0, -14] },
++  },
++];
++
++const metros = (p: V3) => p.map((v) => Math.round(v * 10) / 10_000);
++
++export const DESTAQUES: Destaque3D[] = FONTES.map(({ titulo, texto, quadro, ponto, camera: { mira, ...camera } }) => {
++  const [x, y, z] = quadro(ponto);
++  const fora = quadro([ponto[0], ponto[1], ponto[2] + 1]);
++  return {
++    titulo,
++    texto,
++    posicao: metros([x, y, z]),
++    normal: unitario(subtrair(fora, [x, y, z])).map((v) => Math.round(v * 100) / 100),
++    camera: { ...camera, alvo: metros([x + mira[0], y + mira[1], z]) },
++  };
++});
+diff --git a/modelos/cinto-carpinteiro/gerar.ts b/modelos/cinto-carpinteiro/gerar.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c3b810ca48cf949c8fa574c62e80500e6166676
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/gerar.ts
+@@ -0,0 +1,43 @@
++import { gravarGlb, type MaterialDoModelo, type ParteDoModelo } from '../comum/glb';
++import { comNormais } from '../comum/malha';
++import { luzGravada } from '../comum/oclusao';
++import * as texturas from '../comum/texturas';
++import { pecasDoCinto } from './modelo';
++import type { Material } from './pecas';
++
++const couro = { corTextura: { imagem: 'manchas', azulejo: texturas.MANCHAS } };
++const MATERIAIS: Record<Material, MaterialDoModelo> = {
++  flor: { cor: [183, 90, 80], aspereza: 0.36, metal: 0, ...couro, relevo: { imagem: 'grao', azulejo: texturas.GRAO, forca: 0.55 } },
++  dentro: { cor: [183, 90, 80], aspereza: 0.92, metal: 0, ...couro, relevo: { imagem: 'grao', azulejo: texturas.GRAO, forca: 0.55 } },
++  fosco: { cor: [173, 94, 87], aspereza: 0.58, metal: 0, ...couro, relevo: { imagem: 'grao', azulejo: texturas.GRAO, forca: 0.5 } },
++  carnal: { cor: [202, 143, 129], aspereza: 0.95, metal: 0, ...couro, relevo: { imagem: 'felpa', azulejo: texturas.FELPA, forca: 0.7 } },
++  borda: { cor: [191, 122, 104], aspereza: 0.85, metal: 0, relevo: { imagem: 'felpa', azulejo: texturas.FELPA, forca: 0.8 } },
++  trama: { cor: [88, 88, 92], aspereza: 0.42, metal: 0, corTextura: { imagem: 'tramaCor', azulejo: texturas.TRAMA }, relevo: { imagem: 'trama', azulejo: texturas.TRAMA, forca: 1 } },
++  niquel: { cor: [214, 209, 200], aspereza: 0.27, metal: 1 },
++  rebite: { cor: [30, 29, 30], aspereza: 0.32, metal: 0 },
++};
++
++/** Acima de 1, as sombras ficam mais fundas, como na luz dura da foto da loja. */
++const CONTRASTE = 1.35;
++
++/** Luz que chega ao vértice já contando o rebatimento na própria cor do couro: dentro da bolsa a sombra é avermelhada, não cinza. */
++function rebater(ceu: number, cor: readonly [number, number, number]): [number, number, number] {
++  return cor.map((c) => {
++    const a = Math.min(0.85, (c / 255) ** 2.2);
++    const [p, q, r] = [2.0404 * a - 0.3324, -4.7951 * a + 0.6417, 2.7552 * a + 0.6903];
++    return Math.max(ceu, ((ceu * p + q) * ceu + r) * ceu);
++  }) as [number, number, number];
++}
++
++/** O cinto pronto, num arquivo .glb. */
++export async function gerarCinto(): Promise<Buffer> {
++  const prontas = pecasDoCinto().flatMap((p) => [...comNormais(p)].map(([material, malha]) => ({ material, malha })));
++  const ceus = luzGravada(prontas.map((p) => p.malha));
++  const partes: ParteDoModelo[] = prontas.map(({ material, malha }, i) => {
++    const luz = new Float32Array(malha.posicoes.length);
++    ceus[i].forEach((c, k) => luz.set(rebater(c ** CONTRASTE, MATERIAIS[material].cor), k * 3));
++    return { material, malha, luz };
++  });
++  const [grao, manchas, felpa, trama, tramaCor] = await Promise.all([texturas.graoDoCouro(), texturas.manchasDoCouro(), texturas.felpaDoCarnal(), texturas.relevoDaTrama(), texturas.corDaTrama()]);
++  return gravarGlb({ nome: 'cinto-carpinteiro', partes, materiais: MATERIAIS, imagens: { grao, manchas, felpa, trama, tramaCor } });
++}
+diff --git a/modelos/cinto-carpinteiro/index.ts b/modelos/cinto-carpinteiro/index.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..accfe06c01a6b3d67264059ae9c63c91ac332fe5
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/index.ts
+@@ -0,0 +1,14 @@
++import type { FonteDoModelo } from '../fontes';
++import { DESTAQUES } from './destaques';
++import { gerarCinto } from './gerar';
++
++/** O cinto de polipropileno (Ref. 1727). O de couro (Ref. 1690) continua em foto. */
++export const cintoDeCarpinteiro: FonteDoModelo = {
++  nome: 'cinto-carpinteiro',
++  produto: 'cinto-para-carpinteiro-couro-cromo',
++  variante: 'polipropileno',
++  descricao: 'Cinto de carpinteiro em 3D: porta-martelo, porta-trena e porta-pregos de couro presos à cinta preta de polipropileno',
++  camera: { giro: -20, altura: 74, distancia: 1.05, campo: 27, alvo: [0.012, -0.075, 0.03] },
++  destaques: DESTAQUES,
++  gerar: gerarCinto,
++};
+diff --git a/modelos/cinto-carpinteiro/lapis.ts b/modelos/cinto-carpinteiro/lapis.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..48e6be4ddbb699d06e6a02ce41cd397c4f01b39c
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/lapis.ts
+@@ -0,0 +1,40 @@
++import { colunas, folha, type Superficie } from '../comum/folha';
++import { Peca } from '../comum/malha';
++import { ruido2 } from '../comum/ruido';
++import { misturar, passos, suavizar, type V2 } from '../comum/vetor';
++import type { Colocar } from './contorno';
++import { COURO, LAPIS, type MedidasDaBolsa } from './medidas';
++import { LISO, type Material, type PecaDoCinto } from './pecas';
++
++const CH = 0.55;
++
++/** O tubo do lápis: uma tira que sai de trás da aba de trás, à esquerda de quem olha, e enrola até quase fechar. */
++export function tuboDoLapis(m: MedidasDaBolsa, colocar: Colocar, semente: number): PecaDoCinto {
++  const { topo, base, raioDoTopo, raioDaBase, espessura, fimDaAba, inclina } = LAPIS;
++  const raio = (y: number) => misturar(raioDaBase, raioDoTopo, (y - base) / (topo - base));
++  const fora = raioDoTopo + espessura / 2;
++  const x0 = -(m.colunas / 2 - 6.5);
++  const xc = (y: number) => -(m.largura / 2 + fora + 0.6) - inclina * (y - (topo + base) / 2);
++  const z0 = -(COURO.espessura + COURO.espessura / 2 + espessura / 2 + 0.1);
++  const aba = x0 - xc((topo + base) / 2);
++  const giro = (318 * Math.PI) / 180;
++  const total = aba + giro * raioDoTopo;
++  const superficie: Superficie = (u, y) => {
++    const mole = 0.18 * ruido2(u / 12, y / 14, 0, semente);
++    if (u <= aba) return colocar([misturar(x0, xc(y), u / aba), y, z0 - mole]);
++    const a = (u - aba) / raioDoTopo;
++    const r = raio(y) + mole;
++    return colocar([xc(y) - r * Math.sin(a), y, z0 + raio(y) - r * Math.cos(a)]);
++  };
++  const us = [...colunas(0, aba, 5, CH, true, false), ...passos(aba, total - CH, 18).slice(1), total - CH * 0.3, total];
++  const baixo = (u: number) => misturar(fimDaAba, base, suavizar(aba * 0.1, aba * 0.72, u));
++  const linhas = 15;
++  const grade: V2[][] = Array.from({ length: linhas + 5 }, () => []);
++  for (const u of us) {
++    const b = baixo(u);
++    [topo, topo - CH * 0.3, ...passos(topo - CH, b + CH, linhas), b + CH * 0.3, b].forEach((y, j) => grade[j].push([u, y]));
++  }
++  const peca = new Peca<Material>('porta-lápis');
++  folha(peca, { blocos: [{ grade, superficie, esquerda: () => true, direita: () => true }], espessura, chanfro: CH, materiais: LISO });
++  return peca;
++}
+diff --git a/modelos/cinto-carpinteiro/martelo.ts b/modelos/cinto-carpinteiro/martelo.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..61774af3985deca32ce37650c1bbdfb5a53cc817
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/martelo.ts
+@@ -0,0 +1,109 @@
++import { colunas, folha, type Bloco, type Superficie } from '../comum/folha';
++import { Peca } from '../comum/malha';
++import { ruido2 } from '../comum/ruido';
++import { passos, suavizar, type V2 } from '../comum/vetor';
++import type { Colocar } from './contorno';
++import { COURO, FENDA, MARTELO } from './medidas';
++import { alturasDaAlca, LISO, marcaDosRebites, meiaLarguraDaAlca, rebite, relevoDaAlca, versoDoRebite, type Material, type PecaDoCinto } from './pecas';
++
++const T = COURO.espessura;
++const CH = COURO.chanfro;
++const RAIO_DA_PLACA = 3.5;
++
++/** Quanto o contorno recua perto de um canto redondo. */
++const canto = (d: number, raio: number) => (d < raio ? raio - Math.sqrt(Math.max(0, raio ** 2 - (raio - d) ** 2)) : 0);
++
++/** O porta-martelo e esquadro: a placa com a alça, a segunda camada (o esquadro passa entre as duas) e a argola do cabo. */
++export function martelo(colocar: Colocar, semente: number): PecaDoCinto[] {
++  const m = MARTELO;
++  const meia = m.largura / 2;
++  const centros: V2[] = m.rebites.flatMap((y): V2[] => [[-m.colunas / 2, y], [m.colunas / 2, y]]);
++  const marca = marcaDosRebites(centros);
++  const mole = (x: number, y: number, s: number) => 0.35 * ruido2(x / 16, y / 16, 0, semente + s) + 0.15 * ruido2(x / 6, y / 6, 0, semente + s + 1);
++
++  const placa = new Peca<Material>('placa');
++  {
++    const relevo = relevoDaAlca(m.alca);
++    const superficie = (z: (y: number) => number): Superficie => (x, y) => colocar([x, y, z(y) + mole(x, y, 0) * suavizar(m.alca.topo, m.alca.topo - 20, y)]);
++    const largura = meiaLarguraDaAlca(m.alca, meia);
++    const alturas = [...alturasDaAlca(m.alca, CH), m.alca.ombro - CH * 0.3, m.alca.ombro - CH];
++    for (const y of passos(m.alca.ombro - CH - 4, m.base + RAIO_DA_PLACA, 12)) alturas.push(y);
++    alturas.push(m.base + 1.8, m.base + CH, m.base + CH * 0.3, m.base);
++    const w = (y: number) => largura(y) - canto(y - m.base, RAIO_DA_PLACA);
++    const a = m.alca.tira / 2;
++    const naFenda = (j: number) => alturas[j] <= FENDA.topo + 1e-6 && alturas[j + 1] >= FENDA.fundo - 1e-6;
++    const sempre = () => true;
++    const blocos: Bloco[] = [
++      { grade: alturas.map((y) => colunas(-w(y), -a, 5, CH).map((x): V2 => [x, y])), superficie: superficie(relevo.lateral), esquerda: sempre, direita: naFenda },
++      { grade: alturas.map((y) => colunas(-a, a, 5, CH).map((x): V2 => [x, y])), superficie: superficie(relevo.tira), esquerda: naFenda, direita: naFenda },
++      { grade: alturas.map((y) => colunas(a, w(y), 5, CH).map((x): V2 => [x, y])), superficie: superficie(relevo.lateral), esquerda: naFenda, direita: sempre },
++    ];
++    folha(placa, { blocos, espessura: T, chanfro: CH, materiais: LISO });
++    const s = superficie(() => 0);
++    for (const [x, y] of centros) versoDoRebite(placa, s, x, y, T / 2, -1);
++  }
++
++  /** Vão do esquadro: as duas camadas se afastam no meio da boca e se encontram embaixo e nos rebites. */
++  const vao = (x: number, y: number) => 2.4 * (1 - (Math.abs(x) / meia) ** 2.5) * suavizar(m.base + 8, m.camada, y);
++  const camada = new Peca<Material>('segunda camada');
++  const daCamada: Superficie = (x, y) => colocar([x, y, T + 0.1 + vao(x, y) + mole(x, y, 4) - marca(x, y)]);
++  {
++    const [topo, base] = [m.camada, m.base + 0.4];
++    const ys = [topo, topo - CH * 0.3, topo - CH, topo - 2, ...passos(topo - RAIO_DA_PLACA, base + RAIO_DA_PLACA, 15), base + 2, base + CH, base + CH * 0.3, base];
++    const w = (y: number) => meia - 0.3 - canto(Math.min(topo - y, y - base), RAIO_DA_PLACA);
++    folha(camada, { blocos: [{ grade: ys.map((y) => colunas(-w(y), w(y), 18, CH).map((x): V2 => [x, y])), superficie: daCamada, esquerda: () => true, direita: () => true }], espessura: T, chanfro: CH, materiais: LISO });
++    for (const x of [-m.colunas / 2, m.colunas / 2]) rebite(camada, daCamada, x, m.rebites[0], T / 2);
++  }
++
++  const argola = new Peca<Material>('argola');
++  {
++    const { topo, base, largura, fundo } = m.argola;
++    const raio = largura / 2 - T / 2;
++    const dobra = 4.5;
++    const inicio = raio + dobra;
++    const quarto = (Math.PI / 2) * dobra;
++    const reto = fundo - 2 * T - dobra - raio + T;
++    const volta = Math.PI * raio;
++    const abaReal = meia - 0.6 - inicio;
++    const metade = abaReal + quarto + reto + volta / 2;
++    /** `u` parte do meio da argola: vai à frente dela e termina na ponta da aba. */
++    const planta = (u: number): V2 => {
++      const lado = Math.sign(u) || 1;
++      let s = Math.abs(u);
++      const z0 = 2 * T + 0.2;
++      const zc = z0 + dobra + reto;
++      if (s <= volta / 2) return [lado * raio * Math.sin(s / raio), zc + raio * Math.cos(s / raio)];
++      s -= volta / 2;
++      if (s <= reto) return [lado * (raio - 0.6 * Math.sin((Math.PI * s) / reto)), zc - s];
++      s -= reto;
++      if (s <= quarto) return [lado * (raio + dobra * (1 - Math.cos(s / dobra))), z0 + dobra * (1 - Math.sin(s / dobra))];
++      return [lado * (inicio + s - quarto), z0];
++    };
++    const superficie: Superficie = (u, y) => {
++      const [x, z] = planta(u);
++      const naAba = Math.abs(u) > metade - abaReal;
++      const assenta = naAba ? vao(x, y) - marca(x, y) : vao(raio, y);
++      return colocar([x, y - 1.5 * suavizar(volta / 2 + reto, 0, Math.abs(u)), z + assenta + mole(u + 40, y, 8)]);
++    };
++    const us = [
++      ...passos(0, volta / 2, 10),
++      ...passos(volta / 2, volta / 2 + reto, 3).slice(1),
++      ...passos(volta / 2 + reto, volta / 2 + reto + quarto, 4).slice(1),
++      ...passos(volta / 2 + reto + quarto, metade - RAIO_DA_PLACA, 4).slice(1),
++      metade - 1.8, metade - CH, metade - CH * 0.3, metade,
++    ];
++    const todos = [...us.slice(1).map((u) => -u).reverse(), ...us];
++    const alto = (u: number) => topo - canto(metade - Math.abs(u), RAIO_DA_PLACA);
++    const baixo = (u: number) => base + canto(metade - Math.abs(u), RAIO_DA_PLACA);
++    const linhas = 9;
++    const grade: V2[][] = Array.from({ length: linhas + 5 }, () => []);
++    for (const u of todos) {
++      const [t, b] = [alto(u), baixo(u)];
++      [t, t - CH * 0.3, ...passos(t - CH, b + CH, linhas), b + CH * 0.3, b].forEach((y, j) => grade[j].push([u, y]));
++    }
++    folha(argola, { blocos: [{ grade, superficie, esquerda: () => true, direita: () => true }], espessura: T, chanfro: CH, materiais: LISO });
++    const uDoRebite = metade - abaReal + (m.colunas / 2 - inicio);
++    for (const y of m.rebites.slice(1)) for (const u of [-uDoRebite, uDoRebite]) rebite(argola, superficie, u, y, T / 2);
++  }
++  return [placa, camada, argola].map((p) => Object.assign(p, { nome: `porta-martelo: ${p.nome}` }));
++}
+diff --git a/modelos/cinto-carpinteiro/medidas.ts b/modelos/cinto-carpinteiro/medidas.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7103d592dca1ef980c6b1159a5ba228d84725009
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/medidas.ts
+@@ -0,0 +1,114 @@
++/**
++ * Medidas do Cinto para Carpinteiro em Couro Cromo com cinta de polipropileno (Ref. 1727), em milímetros.
++ *
++ * As da cinta (largura, espessura, comprimento) são as da descrição do produto. As outras foram tiradas das fotos da loja: a escala
++ * veio das marcas de centímetro do esquadro na foto da Ref. 1727, e a câmera e as bolsas foram ajustadas juntas aos pontos medidos
++ * nela, com as proporções da foto do cinto aberto. Onde nenhuma foto mostra (o verso da dobra da fivela, o fundo por baixo), é
++ * estimativa.
++ */
++export const COURO = { espessura: 2.8, chanfro: 0.7 };
++
++export const CINTA = {
++  largura: 40,
++  espessura: 2,
++  chanfro: 0.55,
++  /** Metade da largura e da profundidade do cinto fechado, visto de cima. */
++  meiaLargura: 160,
++  meiaProfundidade: 116,
++  /** Expoente do contorno: 2 é uma elipse; acima disso, a frente fica mais reta, como numa cintura. */
++  contorno: 2.5,
++  /** Posições ao longo da cinta, a partir do centro da frente (positivo para a direita de quem olha). */
++  barraDaFivela: -9,
++  rolete: -47,
++  passador: 30,
++  ponta: 220,
++  sobraDobrada: 46,
++  primeiroIlhos: -37,
++  passoDosIlhoses: 33.5,
++  ilhosesAntes: 3,
++  ilhosesDepois: 7,
++};
++
++export type MedidasDaAlca = {
++  /** Da altura do centro da cinta ao topo da alça. */
++  topo: number;
++  largura: number;
++  /** Largura da tira do meio, entre as duas fendas. */
++  tira: number;
++  /** Quantas voltas da cinta passam por trás da tira. */
++  voltas: 1 | 2;
++  /** Alturas em que o pescoço começa a abrir e em que chega ao ombro. */
++  pescoco: number;
++  ombro: number;
++};
++
++export type MedidasDaBolsa = {
++  alca: MedidasDaAlca;
++  /** Por fora, na frente. */
++  largura: number;
++  fundo: number;
++  /** Alturas da boca da frente e do fundo, a partir do centro da cinta. */
++  boca: number;
++  base: number;
++  /** Distância entre as duas colunas de rebites e a altura deles abaixo da boca. */
++  colunas: number;
++  rebitesDaFrente: number[];
++  rebitesDeTras: number[];
++  /** Quanto a frente e os lados estufam no meio, na boca, e quanto a boca da frente desce no meio. */
++  barriga: number;
++  barrigaDosLados: number;
++  descida: number;
++};
++
++export const FENDA = { topo: 24, fundo: -29 };
++
++export const TRENA: MedidasDaBolsa = {
++  alca: { topo: 37, largura: 54, tira: 24, voltas: 1, pescoco: -17, ombro: -36 },
++  largura: 88,
++  fundo: 46,
++  boca: -53,
++  base: -126,
++  colunas: 69,
++  rebitesDaFrente: [-61.5, -88, -114.5],
++  rebitesDeTras: [-46, -80, -114.5],
++  barriga: 4.5,
++  barrigaDosLados: 5,
++  descida: 1.5,
++};
++
++export const PREGO: MedidasDaBolsa = {
++  alca: { topo: 39, largura: 59, tira: 32, voltas: 2, pescoco: -25, ombro: -62 },
++  largura: 121,
++  fundo: 70,
++  boca: -79,
++  base: -179,
++  colunas: 101,
++  rebitesDaFrente: [-88, -115.7, -143.3, -171],
++  rebitesDeTras: [-72, -105, -138, -171],
++  barriga: 6,
++  barrigaDosLados: 7.5,
++  descida: 2,
++};
++
++/** O tubo do lápis, preso atrás da aba de trás do lado esquerdo do porta-trena. Raios no meio do couro. */
++export const LAPIS = { topo: -61, base: -142, raioDoTopo: 6.7, raioDaBase: 5, espessura: 2.2, fimDaAba: -124, inclina: 0.05 };
++
++export const MARTELO = {
++  alca: { topo: 39, largura: 54, tira: 25, voltas: 1, pescoco: -34, ombro: -58 } as MedidasDaAlca,
++  largura: 76,
++  /** Alturas da segunda camada, da base e das três fileiras de rebites. */
++  camada: -58,
++  base: -126,
++  colunas: 63,
++  rebites: [-66.5, -91.5, -117],
++  argola: { topo: -83, base: -125, largura: 47, fundo: 41 },
++};
++
++/** Onde cada peça fica na cinta (`s`, a partir do centro da frente), quanto gira além do contorno e quanto a base sai para a frente. */
++export const POSICOES = {
++  martelo: { s: -176, giro: 22, balanco: 3, rolagem: 1.5 },
++  trena: { s: -67, giro: 10, balanco: 4, rolagem: -1.8 },
++  prego: { s: 124, giro: -3, balanco: 6, rolagem: 2.2 },
++};
++
++export const REBITE = { raio: 4.6, altura: 1.5 };
+diff --git a/modelos/cinto-carpinteiro/modelo.ts b/modelos/cinto-carpinteiro/modelo.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..423de62afe23f3d39dc17b07712ddb647825654a
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/modelo.ts
+@@ -0,0 +1,26 @@
++import { bolsa } from './bolsa';
++import { cinta, ferragens } from './cinta';
++import { colocarNoCinto } from './contorno';
++import { tuboDoLapis } from './lapis';
++import { martelo } from './martelo';
++import { POSICOES, PREGO, TRENA } from './medidas';
++import type { PecaDoCinto } from './pecas';
++
++/** O lugar de cada bolsa: levam um ponto da peça (x para a direita, y desde o centro da cinta, z para fora) ao cinto montado. */
++export const QUADROS = {
++  martelo: colocarNoCinto(POSICOES.martelo, -26, -56),
++  trena: colocarNoCinto(POSICOES.trena, -22, -44),
++  prego: colocarNoCinto(POSICOES.prego, -24, -62),
++};
++
++/** O cinto inteiro, em milímetros: x para a direita de quem olha, y para cima, z para quem olha; a origem é o centro da cinta fechada. */
++export function pecasDoCinto(): PecaDoCinto[] {
++  return [
++    ...martelo(QUADROS.martelo, 100),
++    ...bolsa('porta-trena', TRENA, QUADROS.trena, 200),
++    tuboDoLapis(TRENA, QUADROS.trena, 260),
++    ...bolsa('porta-pregos', PREGO, QUADROS.prego, 300),
++    ...cinta(),
++    ...ferragens(),
++  ];
++}
+diff --git a/modelos/cinto-carpinteiro/pecas.ts b/modelos/cinto-carpinteiro/pecas.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b76dea6f532bebcc7dbea45705179f2a2ed10331
+--- /dev/null
++++ b/modelos/cinto-carpinteiro/pecas.ts
+@@ -0,0 +1,74 @@
++import { quadroNa, type Superficie } from '../comum/folha';
++import type { Peca } from '../comum/malha';
++import { torneado } from '../comum/metal';
++import { suavizar, type V2 } from '../comum/vetor';
++import { CINTA, COURO, FENDA, REBITE, type MedidasDaAlca } from './medidas';
++
++/** Os materiais do cinto. */
++export type Material = 'flor' | 'dentro' | 'fosco' | 'carnal' | 'borda' | 'trama' | 'niquel' | 'rebite';
++export type PecaDoCinto = Peca<Material>;
++
++/** Couro com o lado liso para a frente; `fosco` é o lado que fica por fora na frente das bolsas. */
++export const LISO = { frente: 'flor', verso: 'carnal', borda: 'borda' } as const;
++export const DA_BOLSA = { frente: 'flor', verso: 'fosco', borda: 'borda' } as const;
++/** Abaixo da boca, o lado liso fica dentro da bolsa: mesmo couro, sem brilho, porque ali não chega reflexo. */
++export const DENTRO_DA_BOLSA = { ...DA_BOLSA, frente: 'dentro' } as const;
++
++/** Um rebite que atravessa as camadas: a cabeça preta de um lado e o anel do outro. */
++export function rebite(peca: PecaDoCinto, superficie: Superficie, x: number, y: number, meia: number): void {
++  const { raio: r, altura: h } = REBITE;
++  const perfil: V2[] = [[r, -0.6], [r, 0.3], [r * 0.93, h * 0.52], [r * 0.72, h * 0.8], [r * 0.38, h * 0.97], [0, h]];
++  torneado(peca, 'rebite', quadroNa(superficie, x, y, meia), perfil, 18);
++}
++
++export function versoDoRebite(peca: PecaDoCinto, superficie: Superficie, x: number, y: number, meia: number, lado: 1 | -1): void {
++  const q = quadroNa(superficie, x, y, lado * meia);
++  const quadro = lado === 1 ? q : { origem: q.origem, ex: q.ex, ey: [-q.ey[0], -q.ey[1], -q.ey[2]] as const, ez: [-q.ez[0], -q.ez[1], -q.ez[2]] as const };
++  torneado(peca, 'rebite', quadro, [[4.2, -0.4], [4.2, 0.45], [3.8, 0.8], [2.7, 0.85], [2, 0.4], [1.6, -0.2], [0, -0.3]], 16);
++}
++
++/** Afundamento do couro em volta de cada rebite. */
++export function marcaDosRebites(centros: V2[]): (x: number, y: number) => number {
++  return (x, y) => centros.reduce((s, [cx, cy]) => s + 0.55 * Math.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / 34)), 0);
++}
++
++/**
++ * 0 nas pontas da fenda, onde a tira e as laterais se juntam, e 1 atrás da cinta. A folga de 0,1 mm deixa as duas com a mesma
++ * inclinação na ponta: sem ela, a emenda abre uma fresta.
++ */
++const janela = (y: number, rampa: number) => suavizar(FENDA.topo - 0.1, FENDA.topo - rampa, y) * suavizar(FENDA.fundo + 0.1, FENDA.fundo + rampa + 2, y);
++
++/** Na alça, a tira do meio passa na frente da cinta e as laterais passam atrás. */
++export function relevoDaAlca({ voltas }: MedidasDaAlca): { tira: (y: number) => number; lateral: (y: number) => number } {
++  const meia = CINTA.espessura / 2 + COURO.espessura / 2;
++  const frente = meia + 0.25 + (voltas - 1) * (CINTA.espessura + 0.05);
++  const rampa = 5 + voltas;
++  return { tira: (y) => frente * janela(y, rampa), lateral: (y) => -(meia + 0.1) * janela(y, rampa) };
++}
++
++const RAIO_DO_TOPO = 13;
++
++/** Metade da largura da peça na altura `y`: topo de cantos redondos, alça, pescoço côncavo e, do ombro para baixo, `corpo`. */
++export function meiaLarguraDaAlca({ topo, largura, pescoco, ombro }: MedidasDaAlca, corpo: number): (y: number) => number {
++  const alca = largura / 2;
++  const cintura = alca - 1.8;
++  return (y) => {
++    if (y > topo - RAIO_DO_TOPO) return alca - RAIO_DO_TOPO + Math.sqrt(Math.max(0, RAIO_DO_TOPO ** 2 - (y - topo + RAIO_DO_TOPO) ** 2));
++    if (y >= pescoco) return alca - 1.8 * suavizar(topo - 30, pescoco, y);
++    if (y <= ombro) return corpo;
++    const q = (pescoco - y) / (pescoco - ombro);
++    return cintura + (corpo - cintura) * (1 - Math.sqrt(1 - q * q));
++  };
++}
++
++/** Alturas das linhas da grade do topo ao ombro, mais juntas onde o contorno dobra. */
++export function alturasDaAlca({ topo, pescoco, ombro }: MedidasDaAlca, chanfro: number): number[] {
++  const arco = Array.from({ length: 6 }, (_, i) => topo - RAIO_DO_TOPO * (1 - Math.cos((Math.PI / 2) * (i / 5))));
++  const flare = Array.from({ length: 10 }, (_, i) => pescoco - (pescoco - ombro) * Math.sin((Math.PI / 2) * (i / 9)));
++  const reto: number[] = [];
++  for (let y = topo - RAIO_DO_TOPO - 2.5; y > pescoco + 1; y -= 3.6) reto.push(y);
++  const daFenda = [FENDA.topo, FENDA.topo - 1, FENDA.topo - 3, FENDA.fundo, FENDA.fundo + 1, FENDA.fundo + 3];
++  // As alturas da fenda valem mais que as vizinhas: o corte precisa cair exatamente numa linha.
++  const outras = [topo - chanfro * 0.3, topo - chanfro, ...arco, ...reto, ...flare].filter((y) => daFenda.every((f) => Math.abs(f - y) > 0.6));
++  return [...outras, ...daFenda].sort((a, b) => b - a);
++}
+diff --git a/modelos/comum/folha.ts b/modelos/comum/folha.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..18011dd990ae7842a8dd13761f8661b91081a721
+--- /dev/null
++++ b/modelos/comum/folha.ts
+@@ -0,0 +1,165 @@
++import type { Peca } from './malha';
++import { escalar, limitar, noQuadro, produtoVetorial, somar, subtrair, unitario, type V2, type V3 } from './vetor';
++
++/** Leva um ponto da peça plana (x para a direita, y para cima, em mm) ao meio da espessura da peça já dobrada. */
++export type Superficie = (x: number, y: number) => V3;
++
++/**
++ * Um pedaço da peça plana, em grade: as linhas descem e as colunas vão para a direita. Uma fenda separa dois blocos vizinhos nas
++ * linhas em que `esquerda`/`direita` dizem que ali há corte; nas outras linhas os dois se emendam.
++ */
++export type Bloco = {
++  grade: V2[][];
++  superficie: Superficie;
++  esquerda: (linha: number) => boolean;
++  direita: (linha: number) => boolean;
++  /** Quadros da grade que ficam abertos (os furos dos ilhoses preenchem o vão). */
++  aberto?: (linha: number, coluna: number) => boolean;
++};
++
++export type Materiais<M> = { frente: M; verso: M; borda: M };
++export type OpcoesDaFolha<M> = {
++  blocos: Bloco[];
++  espessura: number;
++  chanfro: number;
++  materiais: Materiais<M>;
++  /** Outros materiais em algumas linhas da grade (o couro de dentro da bolsa não brilha). */
++  naLinha?: (linha: number) => Materiais<M> | null;
++};
++
++const PASSO_DA_NORMAL = 0.05;
++
++/** A normal do lado da frente: aponta para quem vê a peça plana de frente. */
++export function normalDe(superficie: Superficie, x: number, y: number): V3 {
++  const e = PASSO_DA_NORMAL;
++  const dx = subtrair(superficie(x + e, y), superficie(x - e, y));
++  const dy = subtrair(superficie(x, y + e), superficie(x, y - e));
++  return unitario(produtoVetorial(dx, dy));
++}
++
++/** Um quadro sobre a superfície, para assentar rebites e ilhoses: a origem no lado da frente e os três eixos. */
++export function quadroNa(superficie: Superficie, x: number, y: number, altura: number): { origem: V3; ex: V3; ey: V3; ez: V3 } {
++  const ez = normalDe(superficie, x, y);
++  const ex = unitario(subtrair(superficie(x + PASSO_DA_NORMAL, y), superficie(x - PASSO_DA_NORMAL, y)));
++  const ey = produtoVetorial(ez, ex);
++  return { origem: somar(superficie(x, y), escalar(ez, altura)), ex, ey, ez };
++}
++
++function distanciaAoSegmento(p: V2, a: V2, b: V2): number {
++  const dx = b[0] - a[0];
++  const dy = b[1] - a[1];
++  const c = dx * dx + dy * dy;
++  const t = c < 1e-12 ? 0 : limitar(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / c, 0, 1);
++  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
++}
++
++/** Quanto a face abaixa perto do corte: um quarto de volta de raio `r`. */
++const queda = (d: number, r: number) => (d >= r ? 0 : r - Math.sqrt(Math.max(0, r * r - (r - d) ** 2)));
++
++/** Monta uma peça de couro (ou de cinta): frente, verso e aresta cortada arredondada, tudo fechado. */
++export function folha<M extends string>(peca: Peca<M>, { blocos, espessura, chanfro, materiais, naLinha }: OpcoesDaFolha<M>): void {
++  const cortes: [V2, V2][] = [];
++  for (const { grade, esquerda, direita } of blocos) {
++    const n = grade[0].length - 1;
++    for (let j = 0; j + 1 < grade.length; j++) {
++      if (esquerda(j)) cortes.push([grade[j][0], grade[j + 1][0]]);
++      if (direita(j)) cortes.push([grade[j][n], grade[j + 1][n]]);
++    }
++    for (const linha of [grade[0], grade[grade.length - 1]]) for (let i = 0; i < n; i++) cortes.push([linha[i], linha[i + 1]]);
++  }
++  const meia = espessura / 2;
++  for (const { grade, superficie, esquerda, direita, aberto } of blocos) {
++    const borda: number[][] = grade.map((linha) => linha.map((p) => cortes.reduce((m, [a, b]) => Math.min(m, distanciaAoSegmento(p, a, b)), Infinity)));
++    const lados = grade.map((linha, j) =>
++      linha.map(([x, y], i) => {
++        const centro = superficie(x, y);
++        const n = escalar(normalDe(superficie, x, y), meia - queda(borda[j][i], chanfro));
++        return { frente: somar(centro, n), verso: subtrair(centro, n) };
++      }),
++    );
++    const indices = new Map<string, number>();
++    const vertice = (material: M, lado: 'frente' | 'verso', j: number, i: number) => {
++      const chave = `${material}|${lado}|${j}|${i}`;
++      let v = indices.get(chave);
++      if (v === undefined) indices.set(chave, (v = peca.malha(material).vertice(lados[j][i][lado], grade[j][i])));
++      return v;
++    };
++    const parede = (a: [number, number], b: [number, number], lado: 'esquerda' | 'direita' | 'topo' | 'fundo') => {
++      const m = peca.malha(materiais.borda);
++      const [pa, pb] = [grade[a[0]][a[1]], grade[b[0]][b[1]]];
++      const aoLongo = lado === 'topo' || lado === 'fundo' ? 0 : 1;
++      const f = (k: [number, number], p: V2, face: 'frente' | 'verso') => m.vertice(lados[k[0]][k[1]][face], [p[aoLongo], face === 'frente' ? meia : -meia]);
++      const [fa, fb, va, vb] = [f(a, pa, 'frente'), f(b, pb, 'frente'), f(a, pa, 'verso'), f(b, pb, 'verso')];
++      if (lado === 'esquerda') m.quadrado(vb, fb, fa, va);
++      else if (lado === 'direita') m.quadrado(fb, vb, va, fa);
++      else if (lado === 'topo') m.quadrado(fa, fb, vb, va);
++      else m.quadrado(va, vb, fb, fa);
++    };
++    const n = grade[0].length - 1;
++    for (let j = 0; j + 1 < grade.length; j++) {
++      const dela = naLinha?.(j) ?? materiais;
++      for (let i = 0; i < n; i++) {
++        if (aberto?.(j, i)) continue;
++        const naBorda = Math.max(borda[j][i], borda[j][i + 1], borda[j + 1][i], borda[j + 1][i + 1]) <= chanfro * 1.02;
++        for (const lado of ['frente', 'verso'] as const) {
++          const material = naBorda ? dela.borda : dela[lado];
++          const [a, b, c, d] = [vertice(material, lado, j + 1, i), vertice(material, lado, j + 1, i + 1), vertice(material, lado, j, i + 1), vertice(material, lado, j, i)];
++          peca.malha(material).quadrado(a, b, c, d, lado === 'verso');
++        }
++      }
++      if (esquerda(j)) parede([j, 0], [j + 1, 0], 'esquerda');
++      if (direita(j)) parede([j, n], [j + 1, n], 'direita');
++    }
++    for (let i = 0; i < n; i++) {
++      parede([0, i], [0, i + 1], 'topo');
++      parede([grade.length - 1, i], [grade.length - 1, i + 1], 'fundo');
++    }
++  }
++}
++
++/** Colunas de `x0` a `x1`: `n` partes iguais no meio e, do lado em que há corte, duas linhas a mais para o chanfro. */
++export function colunas(x0: number, x1: number, n: number, chanfro: number, corteAEsquerda = true, corteADireita = true): number[] {
++  const a = corteAEsquerda ? x0 + chanfro : x0;
++  const b = corteADireita ? x1 - chanfro : x1;
++  const meio = Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
++  return [...(corteAEsquerda ? [x0, x0 + chanfro * 0.3] : []), ...meio, ...(corteADireita ? [x1 - chanfro * 0.3, x1] : [])];
++}
++
++/**
++ * Preenche com um anel o vão quadrado deixado em volta de um furo redondo. `volta` são os pontos planos do contorno do vão, em
++ * sentido anti-horário, começando no canto de baixo à esquerda.
++ */
++export function anelDoFuro<M extends string>(
++  peca: Peca<M>,
++  op: { centro: V2; raio: number; volta: V2[]; porLado: number; superficie: Superficie; espessura: number; materiais: Materiais<M> },
++): void {
++  const { centro, raio, volta, porLado, superficie, espessura, materiais } = op;
++  const total = volta.length * porLado;
++  const inicio = Math.atan2(volta[0][1] - centro[1], volta[0][0] - centro[0]);
++  const circulo: V2[] = Array.from({ length: total }, (_, k) => {
++    const a = inicio + (2 * Math.PI * k) / total;
++    return [centro[0] + raio * Math.cos(a), centro[1] + raio * Math.sin(a)];
++  });
++  const ponto = (p: V2, lado: 1 | -1): V3 => somar(superficie(p[0], p[1]), escalar(normalDe(superficie, p[0], p[1]), (lado * espessura) / 2));
++  for (const lado of [1, -1] as const) {
++    const m = peca.malha(lado === 1 ? materiais.frente : materiais.verso);
++    const fora = volta.map((p) => m.vertice(ponto(p, lado), p));
++    const dentro = circulo.map((p) => m.vertice(ponto(p, lado), p));
++    for (let q = 0; q < volta.length; q++) {
++      const meio = Math.floor(porLado / 2);
++      for (let k = 0; k < porLado; k++) {
++        const i = q * porLado + k;
++        m.triangulo(dentro[i], k < meio ? fora[q] : fora[(q + 1) % volta.length], dentro[(i + 1) % total], lado === -1);
++      }
++      m.triangulo(dentro[q * porLado + meio], fora[q], fora[(q + 1) % volta.length], lado === -1);
++    }
++  }
++  const b = peca.malha(materiais.borda);
++  for (let k = 0; k < total; k++) {
++    const [p, q] = [circulo[k], circulo[(k + 1) % total]];
++    b.quadrado(b.vertice(ponto(p, 1), [k, 0]), b.vertice(ponto(q, 1), [k + 1, 0]), b.vertice(ponto(q, -1), [k + 1, espessura]), b.vertice(ponto(p, -1), [k, espessura]));
++  }
++}
++
++/** Ponto no espaço a partir de um quadro. */
++export const doQuadro = (q: { origem: V3; ex: V3; ey: V3; ez: V3 }, x: number, y: number, z: number): V3 => noQuadro(q.origem, q.ex, q.ey, q.ez, x, y, z);
+diff --git a/modelos/comum/glb.ts b/modelos/comum/glb.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f059664ddca11179ebc3302b48a40b3469e41f8
+--- /dev/null
++++ b/modelos/comum/glb.ts
+@@ -0,0 +1,143 @@
++import type { MalhaPronta } from './malha';
++
++/**
++ * Grava o modelo num arquivo .glb (glTF 2.0 binário). As posições, as normais e as coordenadas de textura vão em inteiros
++ * (KHR_mesh_quantization): o arquivo fica com menos da metade do tamanho e o aparelho lê sem baixar nenhum decodificador.
++ */
++export type TexturaDoMaterial = { imagem: string; /** Tamanho de um azulejo da textura, em mm. */ azulejo: readonly [number, number] };
++export type MaterialDoModelo = {
++  /** Cor de base em sRGB, de 0 a 255. */
++  cor: readonly [number, number, number];
++  aspereza: number;
++  metal: number;
++  corTextura?: TexturaDoMaterial;
++  relevo?: TexturaDoMaterial & { forca: number };
++};
++export type ParteDoModelo = { material: string; malha: MalhaPronta; /** Luz gravada em cada vértice, em vermelho, verde e azul, de 0 a 1. */ luz: Float32Array };
++
++const linear = (c: number) => {
++  const x = c / 255;
++  return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
++};
++const arredondar = (x: number, casas = 5) => Number(x.toFixed(casas));
++
++/** Subdivisões de milímetro nas coordenadas de textura. */
++const UV_POR_MM = 16;
++
++export function gravarGlb({ nome, partes, materiais, imagens }: { nome: string; partes: ParteDoModelo[]; materiais: Record<string, MaterialDoModelo>; imagens: Record<string, Buffer> }): Buffer {
++  const min = [Infinity, Infinity, Infinity];
++  const max = [-Infinity, -Infinity, -Infinity];
++  for (const { malha } of partes) for (let i = 0; i < malha.posicoes.length; i++) {
++    min[i % 3] = Math.min(min[i % 3], malha.posicoes[i]);
++    max[i % 3] = Math.max(max[i % 3], malha.posicoes[i]);
++  }
++  const centro = min.map((v, i) => (v + max[i]) / 2);
++  const alcance = Math.max(...min.map((v, i) => (max[i] - v) / 2));
++
++  const pedacos: Buffer[] = [];
++  let bytes = 0;
++  const vistas: object[] = [];
++  const guardar = (b: Buffer, extra: object = {}): number => {
++    const sobra = (4 - (b.length % 4)) % 4;
++    vistas.push({ buffer: 0, byteOffset: bytes, byteLength: b.length, ...extra });
++    pedacos.push(b, Buffer.alloc(sobra));
++    bytes += b.length + sobra;
++    return vistas.length - 1;
++  };
++
++  const acessores: object[] = [];
++  const acessor = (a: object) => acessores.push(a) - 1;
++  const nomes = Object.keys(materiais).filter((m) => partes.some((p) => p.material === m));
++  const primitivas = nomes.map((material, indiceDoMaterial) => {
++    const minhas = partes.filter((p) => p.material === material);
++    const vertices = minhas.reduce((s, p) => s + p.malha.posicoes.length / 3, 0);
++    const LARGURA = 20;
++    const v = Buffer.alloc(vertices * LARGURA);
++    const indices: number[] = [];
++    const pmin = [Infinity, Infinity, Infinity];
++    const pmax = [-Infinity, -Infinity, -Infinity];
++    let base = 0;
++    for (const { malha, luz } of minhas) {
++      const n = malha.posicoes.length / 3;
++      for (let i = 0; i < n; i++) {
++        const o = (base + i) * LARGURA;
++        for (let c = 0; c < 3; c++) {
++          const q = Math.round(((malha.posicoes[i * 3 + c] - centro[c]) / alcance) * 32767);
++          v.writeInt16LE(q, o + c * 2);
++          pmin[c] = Math.min(pmin[c], q);
++          pmax[c] = Math.max(pmax[c], q);
++          v.writeInt8(Math.round(malha.normais[i * 3 + c] * 127), o + 8 + c);
++          v.writeUInt8(Math.round(Math.min(1, Math.max(0, luz[i * 3 + c])) * 255), o + 16 + c);
++        }
++        v.writeInt16LE(Math.round(malha.uvs[i * 2] * UV_POR_MM), o + 12);
++        v.writeInt16LE(Math.round(malha.uvs[i * 2 + 1] * UV_POR_MM), o + 14);
++        v.writeUInt8(255, o + 19);
++      }
++      for (const i of malha.indices) indices.push(i + base);
++      base += n;
++    }
++    const vista = guardar(v, { byteStride: LARGURA, target: 34962 });
++    const longo = vertices > 65535;
++    const idx = Buffer.alloc(indices.length * (longo ? 4 : 2));
++    indices.forEach((i, k) => (longo ? idx.writeUInt32LE(i, k * 4) : idx.writeUInt16LE(i, k * 2)));
++    const comum = { bufferView: vista, count: vertices };
++    return {
++      attributes: {
++        POSITION: acessor({ ...comum, byteOffset: 0, componentType: 5122, normalized: true, type: 'VEC3', min: pmin, max: pmax }),
++        NORMAL: acessor({ ...comum, byteOffset: 8, componentType: 5120, normalized: true, type: 'VEC3' }),
++        TEXCOORD_0: acessor({ ...comum, byteOffset: 12, componentType: 5122, type: 'VEC2' }),
++        COLOR_0: acessor({ ...comum, byteOffset: 16, componentType: 5121, normalized: true, type: 'VEC4' }),
++      },
++      indices: acessor({ bufferView: guardar(idx, { target: 34963 }), componentType: longo ? 5125 : 5123, count: indices.length, type: 'SCALAR' }),
++      material: indiceDoMaterial,
++    };
++  });
++
++  const usadas = [...new Set(nomes.flatMap((m) => [materiais[m].corTextura?.imagem, materiais[m].relevo?.imagem]).filter((i): i is string => !!i))];
++  const imagensDoArquivo = usadas.map((i) => ({ name: i, mimeType: 'image/webp', bufferView: guardar(imagens[i]) }));
++  const textura = ({ imagem, azulejo }: TexturaDoMaterial) => ({
++    index: usadas.indexOf(imagem),
++    extensions: { KHR_texture_transform: { scale: azulejo.map((mm) => arredondar(1 / (UV_POR_MM * mm), 8)) } },
++  });
++  const json = {
++    asset: { version: '2.0', generator: 'catalogo Pacce Coleiras (modelos/)' },
++    extensionsUsed: ['KHR_mesh_quantization', 'KHR_texture_transform', 'EXT_texture_webp'],
++    extensionsRequired: ['KHR_mesh_quantization', 'KHR_texture_transform', 'EXT_texture_webp'],
++    scene: 0,
++    scenes: [{ nodes: [0] }],
++    nodes: [{ name: nome, mesh: 0, scale: Array(3).fill(arredondar(alcance / 1000, 8)), translation: centro.map((c) => arredondar(c / 1000, 8)) }],
++    meshes: [{ name: nome, primitives: primitivas }],
++    materials: nomes.map((n) => {
++      const m = materiais[n];
++      return {
++        name: n,
++        pbrMetallicRoughness: {
++          baseColorFactor: [...m.cor.map((c) => arredondar(linear(c))), 1],
++          metallicFactor: m.metal,
++          roughnessFactor: m.aspereza,
++          ...(m.corTextura && { baseColorTexture: textura(m.corTextura) }),
++        },
++        ...(m.relevo && { normalTexture: { ...textura(m.relevo), scale: m.relevo.forca } }),
++      };
++    }),
++    samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }],
++    textures: usadas.map((_, i) => ({ sampler: 0, extensions: { EXT_texture_webp: { source: i } } })),
++    images: imagensDoArquivo,
++    accessors: acessores,
++    bufferViews: vistas,
++    buffers: [{ byteLength: bytes }],
++  };
++  const texto = Buffer.from(JSON.stringify(json));
++  const jsonBytes = Buffer.concat([texto, Buffer.alloc((4 - (texto.length % 4)) % 4, 0x20)]);
++  const bin = Buffer.concat(pedacos);
++  const cabeca = Buffer.alloc(20);
++  cabeca.writeUInt32LE(0x46546c67, 0);
++  cabeca.writeUInt32LE(2, 4);
++  cabeca.writeUInt32LE(12 + 8 + jsonBytes.length + 8 + bin.length, 8);
++  cabeca.writeUInt32LE(jsonBytes.length, 12);
++  cabeca.writeUInt32LE(0x4e4f534a, 16);
++  const meio = Buffer.alloc(8);
++  meio.writeUInt32LE(bin.length, 0);
++  meio.writeUInt32LE(0x004e4942, 4);
++  return Buffer.concat([cabeca, jsonBytes, meio, bin]);
++}
+diff --git a/modelos/comum/luz.ts b/modelos/comum/luz.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5417a510af7dacddc08dbe4e822ba4d508c49894
+--- /dev/null
++++ b/modelos/comum/luz.ts
+@@ -0,0 +1,70 @@
++import { produtoEscalar, suavizar, unitario, type V3 } from './vetor';
++
++/**
++ * A luz de estúdio do visualizador: uma caixa grande na frente à esquerda e no alto, como na foto da loja, outras mais fracas em
++ * volta (o cinto é visto de todos os lados) e um teto claro. É a mesma luz que calcula as sombras gravadas no modelo.
++ */
++export type Caixa = { de: V3; abertura: number; borda: number; forca: number; cor: V3 };
++const em = (azimute: number, altura: number): V3 => {
++  const [a, h] = [(azimute * Math.PI) / 180, (altura * Math.PI) / 180];
++  return [Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)];
++};
++export const CAIXAS: Caixa[] = [
++  { de: em(-38, 44), abertura: 20, borda: 9, forca: 9, cor: [1, 0.98, 0.95] },
++  { de: em(62, 24), abertura: 12, borda: 8, forca: 2.8, cor: [0.96, 0.98, 1] },
++  { de: em(154, 40), abertura: 20, borda: 9, forca: 6.4, cor: [1, 0.98, 0.96] },
++  { de: em(-114, 24), abertura: 13, borda: 8, forca: 3, cor: [0.96, 0.98, 1] },
++];
++
++/** O claro geral do estúdio, sem as caixas: mais forte em cima. */
++export const ambiente = (alto: number): number => 0.1 + 0.27 * suavizar(-0.9, 1, alto);
++
++/** Luz que vem da direção `d` (unitária). */
++export function radiancia(d: V3): V3 {
++  const base = ambiente(d[1]);
++  const cor: [number, number, number] = [base, base, base * 1.01];
++  for (const c of CAIXAS) {
++    const angulo = (Math.acos(Math.min(1, Math.max(-1, produtoEscalar(d, c.de)))) * 180) / Math.PI;
++    const k = c.forca * suavizar(c.abertura + c.borda, c.abertura, angulo);
++    for (let i = 0; i < 3; i++) cor[i] += k * c.cor[i];
++  }
++  return cor;
++}
++
++/** Direção do ponto (u, v) de uma imagem equirretangular, com v = 0 em cima, na convenção do three.js. */
++export function direcaoDe(u: number, v: number): V3 {
++  const [f, t] = [(u - 0.5) * 2 * Math.PI, (0.5 - v) * Math.PI];
++  return unitario([Math.cos(f) * Math.cos(t), Math.sin(t), Math.sin(f) * Math.cos(t)]);
++}
++
++/** A luz num arquivo .hdr (Radiance RGBE, com compressão por repetição), o formato que o visualizador lê sem decodificador. */
++export function gravarHdr(largura = 256, altura = 128): Buffer {
++  const linhas: number[] = [];
++  for (let y = 0; y < altura; y++) {
++    const canais: number[][] = [[], [], [], []];
++    for (let x = 0; x < largura; x++) {
++      const c = radiancia(direcaoDe((x + 0.5) / largura, (y + 0.5) / altura));
++      const maior = Math.max(...c);
++      const e = Math.ceil(Math.log2(maior) + 1e-9);
++      c.forEach((v, i) => canais[i].push(Math.min(255, Math.floor((v / 2 ** e) * 256))));
++      canais[3].push(e + 128);
++    }
++    linhas.push(2, 2, largura >> 8, largura & 255);
++    for (const canal of canais) {
++      let i = 0;
++      while (i < largura) {
++        let n = 1;
++        while (n < 127 && i + n < largura && canal[i + n] === canal[i]) n++;
++        if (n > 2) {
++          linhas.push(128 + n, canal[i]);
++          i += n;
++          continue;
++        }
++        const inicio = i;
++        while (i < largura && i - inicio < 128 && !(canal[i] === canal[i + 1] && canal[i] === canal[i + 2])) i++;
++        linhas.push(i - inicio, ...canal.slice(inicio, i));
++      }
++    }
++  }
++  return Buffer.concat([Buffer.from(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${altura} +X ${largura}\n`), Buffer.from(linhas)]);
++}
+diff --git a/modelos/comum/malha.ts b/modelos/comum/malha.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fac328945fc23cc9ddd3b65cf9acf47a0d321a71
+--- /dev/null
++++ b/modelos/comum/malha.ts
+@@ -0,0 +1,131 @@
++import { produtoEscalar, produtoVetorial, subtrair, tamanho, type V2, type V3 } from './vetor';
++
++/** Uma malha de triângulos de um material só. O lado de fora é o que se vê com os vértices em sentido anti-horário. */
++export class Malha {
++  readonly posicoes: V3[] = [];
++  /** Em milímetros sobre a peça plana: a escala da textura é do material, na gravação. */
++  readonly uvs: V2[] = [];
++  readonly triangulos: [number, number, number][] = [];
++
++  vertice(p: V3, uv: V2 = [0, 0]): number {
++    this.posicoes.push(p);
++    this.uvs.push(uv);
++    return this.posicoes.length - 1;
++  }
++
++  triangulo(a: number, b: number, c: number, virar = false): void {
++    if (virar) this.triangulos.push([a, c, b]);
++    else this.triangulos.push([a, b, c]);
++  }
++
++  quadrado(a: number, b: number, c: number, d: number, virar = false): void {
++    // Corta pela diagonal mais curta: numa superfície dobrada, dá um vinco menos visível.
++    const [pa, pb, pc, pd] = [a, b, c, d].map((i) => this.posicoes[i]);
++    if (tamanho(subtrair(pa, pc)) <= tamanho(subtrair(pb, pd))) {
++      this.triangulo(a, b, c, virar);
++      this.triangulo(a, c, d, virar);
++    } else {
++      this.triangulo(a, b, d, virar);
++      this.triangulo(b, c, d, virar);
++    }
++  }
++}
++
++/** Uma peça do produto (a alça, um rebite, a fivela) com as malhas dela, uma por material. */
++export class Peca<M extends string = string> {
++  readonly malhas = new Map<M, Malha>();
++  constructor(readonly nome: string) {}
++
++  malha(material: M): Malha {
++    let m = this.malhas.get(material);
++    if (!m) this.malhas.set(material, (m = new Malha()));
++    return m;
++  }
++}
++
++/** A malha pronta para gravar: vértices com normal, sem repetir os iguais. */
++export type MalhaPronta = { posicoes: Float32Array; normais: Float32Array; uvs: Float32Array; indices: Uint32Array };
++
++const COS_DA_QUINA = Math.cos((50 * Math.PI) / 180);
++
++/**
++ * Calcula as normais da peça inteira de uma vez, com os materiais juntos: o couro passa liso para a aresta cortada. Faces que se
++ * encontram num ângulo maior que 50 graus ficam com quina.
++ */
++export function comNormais<M extends string>(peca: Peca<M>): Map<M, MalhaPronta> {
++  const chave = (p: V3) => `${Math.round(p[0] * 2000)},${Math.round(p[1] * 2000)},${Math.round(p[2] * 2000)}`;
++  type Face = { normal: V3; pesos: V3 };
++  const vizinhas = new Map<string, { face: Face; canto: number }[]>();
++  const facesDe = new Map<M, Face[]>();
++  for (const [material, malha] of peca.malhas) {
++    const faces = malha.triangulos.map((t) => {
++      const [a, b, c] = t.map((i) => malha.posicoes[i]);
++      const n = produtoVetorial(subtrair(b, a), subtrair(c, a));
++      const area = tamanho(n);
++      const normal: V3 = area < 1e-9 ? [0, 0, 0] : [n[0] / area, n[1] / area, n[2] / area];
++      const angulo = (p: V3, q: V3, r: V3) => {
++        const u = subtrair(q, p);
++        const v = subtrair(r, p);
++        const d = tamanho(u) * tamanho(v);
++        return d < 1e-12 ? 0 : Math.acos(Math.min(1, Math.max(-1, produtoEscalar(u, v) / d)));
++      };
++      const face: Face = { normal, pesos: area < 1e-9 ? [0, 0, 0] : [angulo(a, b, c), angulo(b, c, a), angulo(c, a, b)] };
++      [a, b, c].forEach((p, canto) => {
++        const k = chave(p);
++        const lista = vizinhas.get(k);
++        if (lista) lista.push({ face, canto });
++        else vizinhas.set(k, [{ face, canto }]);
++      });
++      return face;
++    });
++    facesDe.set(material, faces);
++  }
++
++  const prontas = new Map<M, MalhaPronta>();
++  for (const [material, malha] of peca.malhas) {
++    const posicoes: number[] = [];
++    const normais: number[] = [];
++    const uvs: number[] = [];
++    const indices: number[] = [];
++    const vistos = new Map<string, number>();
++    malha.triangulos.forEach((t, f) => {
++      const face = facesDe.get(material)![f];
++      if (tamanho(face.normal) < 0.5) return;
++      for (const i of t) {
++        const p = malha.posicoes[i];
++        const k = chave(p);
++        let nx = 0;
++        let ny = 0;
++        let nz = 0;
++        for (const { face: outra, canto } of vizinhas.get(k)!) {
++          if (produtoEscalar(outra.normal, face.normal) < COS_DA_QUINA) continue;
++          const peso = outra.pesos[canto];
++          nx += outra.normal[0] * peso;
++          ny += outra.normal[1] * peso;
++          nz += outra.normal[2] * peso;
++        }
++        const c = Math.hypot(nx, ny, nz) || 1;
++        const n: V3 = [nx / c, ny / c, nz / c];
++        const uv = malha.uvs[i];
++        const id = `${k}|${Math.round(n[0] * 200)},${Math.round(n[1] * 200)},${Math.round(n[2] * 200)}|${Math.round(uv[0] * 200)},${Math.round(uv[1] * 200)}`;
++        let v = vistos.get(id);
++        if (v === undefined) {
++          v = posicoes.length / 3;
++          vistos.set(id, v);
++          posicoes.push(...p);
++          normais.push(...n);
++          uvs.push(...uv);
++        }
++        indices.push(v);
++      }
++    });
++    if (indices.length === 0) continue;
++    prontas.set(material, {
++      posicoes: new Float32Array(posicoes),
++      normais: new Float32Array(normais),
++      uvs: new Float32Array(uvs),
++      indices: new Uint32Array(indices),
++    });
++  }
++  return prontas;
++}
+diff --git a/modelos/comum/metal.ts b/modelos/comum/metal.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe4fe0f1d370447ccb9cf1af6fb3d19f43efb10f
+--- /dev/null
++++ b/modelos/comum/metal.ts
+@@ -0,0 +1,71 @@
++import type { Peca } from './malha';
++import { doQuadro } from './folha';
++import { escalar, produtoEscalar, produtoVetorial, somar, subtrair, tamanho, unitario, type V2, type V3 } from './vetor';
++
++/** Um arame redondo ao longo de um caminho. Fechado, dá a volta; aberto, termina em pontas arredondadas. */
++export function arame<M extends string>(peca: Peca<M>, material: M, caminho: V3[], raio: number, { fechado = false, lados = 10 } = {}): void {
++  const m = peca.malha(material);
++  const n = caminho.length;
++  const tangente = (i: number): V3 => {
++    const antes = caminho[fechado ? (i - 1 + n) % n : Math.max(0, i - 1)];
++    const depois = caminho[fechado ? (i + 1) % n : Math.min(n - 1, i + 1)];
++    return unitario(subtrair(depois, antes));
++  };
++  const t0 = tangente(0);
++  let u = unitario(produtoVetorial(t0, Math.abs(t0[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
++  const quadros: { u: V3; v: V3 }[] = [];
++  for (let i = 0; i < n; i++) {
++    const t = tangente(i);
++    u = unitario(subtrair(u, escalar(t, produtoEscalar(u, t))));
++    quadros.push({ u, v: produtoVetorial(t, u) });
++  }
++  // Num arame fechado o quadro volta girado: a diferença é diluída ao longo da volta.
++  let torcao = 0;
++  if (fechado) {
++    const t = tangente(0);
++    const fim = unitario(subtrair(u, escalar(t, produtoEscalar(u, t))));
++    torcao = Math.atan2(produtoEscalar(fim, quadros[0].v), produtoEscalar(fim, quadros[0].u));
++  }
++  let andado = 0;
++  const aneis: number[][] = [];
++  const anel = (c: V3, q: { u: V3; v: V3 }, r: number, giro: number) =>
++    Array.from({ length: lados + 1 }, (_, k) => {
++      const a = (2 * Math.PI * k) / lados + giro;
++      return m.vertice(somar(c, somar(escalar(q.u, r * Math.cos(a)), escalar(q.v, r * Math.sin(a)))), [andado, (k / lados) * 2 * Math.PI * raio]);
++    });
++  for (let i = 0; i < n + (fechado ? 1 : 0); i++) {
++    const c = caminho[i % n];
++    if (i > 0) andado += tamanho(subtrair(c, caminho[i - 1]));
++    aneis.push(anel(c, quadros[i % n], raio, fechado ? (-torcao * i) / n : 0));
++  }
++  if (!fechado) {
++    const ponta = (i: number, sentido: 1 | -1) => {
++      const t = escalar(tangente(i), sentido);
++      return [0.5, 0.87].map((s) => anel(somar(caminho[i], escalar(t, raio * s)), quadros[i], raio * Math.sqrt(1 - s * s), 0)).concat([Array(lados + 1).fill(m.vertice(somar(caminho[i], escalar(t, raio)), [andado, 0]))]);
++    };
++    aneis.unshift(...ponta(0, -1).reverse());
++    aneis.push(...ponta(n - 1, 1));
++  }
++  for (let i = 0; i + 1 < aneis.length; i++) for (let k = 0; k < lados; k++) m.quadrado(aneis[i][k], aneis[i][k + 1], aneis[i + 1][k + 1], aneis[i + 1][k]);
++}
++
++/** Uma peça torneada: o perfil (raio, altura) girado em volta do eixo z do quadro. O perfil sobe por fora e desce por dentro. */
++export function torneado<M extends string>(peca: Peca<M>, material: M, quadro: Parameters<typeof doQuadro>[0], perfil: V2[], lados = 20): void {
++  const m = peca.malha(material);
++  const aneis = perfil.map(([r, h]) => Array.from({ length: lados + 1 }, (_, k) => {
++    const a = (2 * Math.PI * k) / lados;
++    return m.vertice(doQuadro(quadro, r * Math.cos(a), r * Math.sin(a), h), [k, h]);
++  }));
++  for (let i = 0; i + 1 < aneis.length; i++) for (let k = 0; k < lados; k++) m.quadrado(aneis[i][k], aneis[i][k + 1], aneis[i + 1][k + 1], aneis[i + 1][k]);
++}
++
++/** Retângulo de cantos redondos no plano, em sentido anti-horário, começando no meio do lado direito. */
++export function retanguloRedondo(largura: number, altura: number, raio: number, porCanto = 5): V2[] {
++  const [x, y] = [largura / 2 - raio, altura / 2 - raio];
++  const canto = (cx: number, cy: number, inicio: number): V2[] =>
++    Array.from({ length: porCanto + 1 }, (_, i) => {
++      const a = inicio + ((Math.PI / 2) * i) / porCanto;
++      return [cx + raio * Math.cos(a), cy + raio * Math.sin(a)];
++    });
++  return [[largura / 2, 0], ...canto(x, y, 0), [0, altura / 2], ...canto(-x, y, Math.PI / 2), [-largura / 2, 0], ...canto(-x, -y, Math.PI), [0, -altura / 2], ...canto(x, -y, (3 * Math.PI) / 2)];
++}
+diff --git a/modelos/comum/oclusao.ts b/modelos/comum/oclusao.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..060a5572489b202a6b611944c9340132ba97e8f0
+--- /dev/null
++++ b/modelos/comum/oclusao.ts
+@@ -0,0 +1,87 @@
++import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
++import { MeshBVH } from 'three-mesh-bvh';
++import { ambiente, CAIXAS } from './luz';
++import type { MalhaPronta } from './malha';
++
++/** Raios por vértice: para o claro geral e para cada caixa de luz. */
++const RAIOS = 48;
++const POR_CAIXA = 8;
++/** Até quantos mm uma peça escurece a vizinha no claro geral. */
++const ALCANCE = 90;
++
++/** Pontos bem espalhados no disco unitário (sequência de Hammersley). */
++const noDisco = (n: number) =>
++  Array.from({ length: n }, (_, i) => {
++    let v = 0;
++    for (let bits = i, f = 0.5; bits > 0; bits >>= 1, f /= 2) v += (bits & 1) * f;
++    return { r: Math.sqrt((i + 0.5) / n), f: 2 * Math.PI * v };
++  });
++
++/**
++ * Que parte da luz do estúdio chega a cada vértice, de 0 a 1. O visualizador ilumina sem sombra; esta conta, gravada no modelo, põe
++ * a sombra das abas, da cinta e de dentro das bolsas, e o aparelho não calcula nada.
++ */
++export function luzGravada(malhas: MalhaPronta[]): Float32Array[] {
++  const total = malhas.reduce((s, m) => s + m.posicoes.length, 0);
++  const posicoes = new Float32Array(total);
++  const indices: number[] = [];
++  let base = 0;
++  for (const m of malhas) {
++    posicoes.set(m.posicoes, base * 3);
++    for (const i of m.indices) indices.push(i + base);
++    base += m.posicoes.length / 3;
++  }
++  const geometria = new BufferGeometry();
++  geometria.setAttribute('position', new BufferAttribute(posicoes, 3));
++  geometria.setIndex(indices);
++  const bvh = new MeshBVH(geometria);
++
++  const gerais = noDisco(RAIOS);
++  const daCaixa = noDisco(POR_CAIXA);
++  const raio = new Ray(new Vector3(), new Vector3());
++  const [n, u, w] = [new Vector3(), new Vector3(), new Vector3()];
++  const caixas = CAIXAS.map((c) => {
++    const d = new Vector3(...c.de);
++    const a = new Vector3(0, 1, 0).cross(d).normalize();
++    const meia = ((c.abertura + c.borda / 2) * Math.PI) / 180;
++    return { d, a, b: new Vector3().crossVectors(d, a), seno: Math.sin(meia), peso: c.forca * 2 * Math.PI * (1 - Math.cos(meia)) };
++  });
++  const origem = new Vector3();
++  const bate = (longe: number) => {
++    raio.origin.copy(origem).addScaledVector(raio.direction, 0.05);
++    return bvh.raycastFirst(raio, DoubleSide, 0, longe);
++  };
++  return malhas.map((m) => {
++    const saida = new Float32Array(m.posicoes.length / 3);
++    for (let k = 0; k < saida.length; k++) {
++      n.fromArray(m.normais, k * 3);
++      origem.fromArray(m.posicoes, k * 3).addScaledVector(n, 0.3);
++      u.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize();
++      w.crossVectors(n, u);
++      let chega = 0;
++      let cheia = 0;
++      for (const { r, f } of gerais) {
++        const [c, s, h] = [r * Math.cos(f), r * Math.sin(f), Math.sqrt(1 - r * r)];
++        raio.direction.set(u.x * c + w.x * s + n.x * h, u.y * c + w.y * s + n.y * h, u.z * c + w.z * s + n.z * h);
++        const l = (ambiente(raio.direction.y) * Math.PI) / RAIOS;
++        const batida = bate(ALCANCE);
++        cheia += l;
++        chega += batida ? l * (batida.distance / ALCANCE) : l;
++      }
++      for (const c of caixas) {
++        const frontal = n.dot(c.d);
++        if (frontal <= 0.02) continue;
++        let livres = 0;
++        for (const { r, f } of daCaixa) {
++          const [p, q] = [r * c.seno * Math.cos(f), r * c.seno * Math.sin(f)];
++          raio.direction.copy(c.d).multiplyScalar(Math.sqrt(1 - p * p - q * q)).addScaledVector(c.a, p).addScaledVector(c.b, q);
++          if (raio.direction.dot(n) > 0 && !bate(700)) livres++;
++        }
++        cheia += c.peso * frontal;
++        chega += (c.peso * frontal * livres) / POR_CAIXA;
++      }
++      saida[k] = chega / cheia;
++    }
++    return saida;
++  });
++}
+diff --git a/modelos/comum/ruido.ts b/modelos/comum/ruido.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ece38a60aae7ad7e72c36b368da3fcc0279583f
+--- /dev/null
++++ b/modelos/comum/ruido.ts
+@@ -0,0 +1,60 @@
++import { misturar } from './vetor';
++
++/** Ruídos determinísticos: a mesma entrada dá sempre o mesmo modelo, byte a byte. */
++
++/** Sorteio fixo por célula inteira, de 0 a 1. */
++export function sorteio(x: number, y: number, z = 0, semente = 0): number {
++  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(semente | 0, 1274126177);
++  h = Math.imul(h ^ (h >>> 13), 1274126177);
++  h ^= h >>> 16;
++  return (h >>> 0) / 4294967295;
++}
++
++const curva = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
++const dentro = (i: number, periodo: number) => (periodo > 0 ? ((i % periodo) + periodo) % periodo : i);
++
++/** Ruído suave em 2D, de -1 a 1. Com `periodo`, repete a cada `periodo` células nos dois eixos (para texturas que se emendam). */
++export function ruido2(x: number, y: number, periodo = 0, semente = 0): number {
++  const xi = Math.floor(x);
++  const yi = Math.floor(y);
++  const tx = curva(x - xi);
++  const ty = curva(y - yi);
++  const v = (i: number, j: number) => sorteio(dentro(xi + i, periodo), dentro(yi + j, periodo), 0, semente);
++  return misturar(misturar(v(0, 0), v(1, 0), tx), misturar(v(0, 1), v(1, 1), tx), ty) * 2 - 1;
++}
++
++/** Soma de oitavas do `ruido2`, cada uma com o dobro da frequência e metade da força. O período dobra junto, então a emenda continua certa. */
++export function oitavas2(x: number, y: number, n: number, periodo = 0, semente = 0): number {
++  let soma = 0;
++  let forca = 1;
++  let total = 0;
++  for (let i = 0; i < n; i++) {
++    const f = 2 ** i;
++    soma += ruido2(x * f, y * f, periodo * f, semente + i * 101) * forca;
++    total += forca;
++    forca *= 0.5;
++  }
++  return soma / total;
++}
++
++/** Células irregulares (o desenho do grão do couro): a distância à borda da célula mais próxima, 0 no sulco e ~1 no meio do grão. */
++export function celulas(x: number, y: number, periodo: number, semente = 0): number {
++  const xi = Math.floor(x);
++  const yi = Math.floor(y);
++  let d1 = 9;
++  let d2 = 9;
++  for (let j = -1; j <= 1; j++) {
++    for (let i = -1; i <= 1; i++) {
++      const cx = dentro(xi + i, periodo);
++      const cy = dentro(yi + j, periodo);
++      const px = xi + i + 0.1 + 0.8 * sorteio(cx, cy, 1, semente);
++      const py = yi + j + 0.1 + 0.8 * sorteio(cx, cy, 2, semente);
++      const d = Math.hypot(px - x, py - y);
++      if (d < d1) {
++        d2 = d1;
++        d1 = d;
++      } else if (d < d2) d2 = d;
++    }
++  }
++  return d2 - d1;
++}
+diff --git a/modelos/comum/texturas.ts b/modelos/comum/texturas.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6c717a6c6d482b1ef276baf906303dc0c14a0a7
+--- /dev/null
++++ b/modelos/comum/texturas.ts
+@@ -0,0 +1,91 @@
++import sharp from 'sharp';
++import { celulas, oitavas2, sorteio } from './ruido';
++import { limitar, suavizar } from './vetor';
++
++/** Texturas desenhadas por conta: repetem sem emenda e não têm nada de nenhuma foto. */
++
++type Altura = (u: number, v: number) => number;
++
++/** Transforma um relevo (altura em mm de um azulejo de `mm` milímetros) num mapa de normais em webp. */
++async function mapaDeNormais(altura: Altura, lado: number, mm: readonly [number, number], qualidade: number): Promise<Buffer> {
++  const h = new Float32Array(lado * lado);
++  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) h[y * lado + x] = altura(x / lado, y / lado);
++  const em = (x: number, y: number) => h[((y + lado) % lado) * lado + ((x + lado) % lado)];
++  const px = Buffer.alloc(lado * lado * 3);
++  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
++    const dx = ((em(x + 1, y) - em(x - 1, y)) * lado) / (2 * mm[0]);
++    const dy = ((em(x, y + 1) - em(x, y - 1)) * lado) / (2 * mm[1]);
++    const c = 1 / Math.hypot(dx, dy, 1);
++    // A linha 0 da imagem é v = 0 e, na peça, y cresce para cima junto com v: as duas derivadas entram com o mesmo sinal.
++    [-dx * c, -dy * c, c].forEach((n, i) => (px[(y * lado + x) * 3 + i] = Math.round((n * 0.5 + 0.5) * 255)));
++  }
++  return sharp(px, { raw: { width: lado, height: lado, channels: 3 } }).webp({ quality: qualidade, smartSubsample: true, effort: 6 }).toBuffer();
++}
++
++async function mapaDeCor(cor: (u: number, v: number) => readonly [number, number, number], lado: number, qualidade: number): Promise<Buffer> {
++  const px = Buffer.alloc(lado * lado * 3);
++  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) cor(x / lado, y / lado).forEach((c, i) => (px[(y * lado + x) * 3 + i] = Math.round(limitar(c, 0, 1) * 255)));
++  return sharp(px, { raw: { width: lado, height: lado, channels: 3 } }).webp({ quality: qualidade, effort: 6 }).toBuffer();
++}
++
++/** Grão do couro: células miúdas separadas por sulcos, com ondulação mais larga por baixo. Azulejo de 36 mm. */
++export const GRAO = [36, 36] as const;
++export const graoDoCouro = () =>
++  mapaDeNormais(
++    (u, v) => {
++      const torto = 0.35 * oitavas2(u * 12, v * 12, 2, 12, 3);
++      const c = celulas(u * 34 + torto, v * 34 + torto, 34, 11);
++      return 0.075 * suavizar(0, 0.42, c) + 0.05 * oitavas2(u * 70, v * 70, 2, 70, 5) + 0.16 * oitavas2(u * 7, v * 7, 3, 7, 9);
++    },
++    512,
++    GRAO,
++    82,
++  );
++
++/** Manchas suaves do couro. Multiplica a cor do material. Azulejo de 90 mm. */
++export const MANCHAS = [90, 90] as const;
++export const manchasDoCouro = () =>
++  mapaDeCor(
++    (u, v) => {
++      const larga = oitavas2(u * 5, v * 5, 4, 5, 21);
++      const fina = oitavas2(u * 60, v * 60, 3, 60, 22);
++      const t = 0.88 + 0.13 * larga + 0.05 * fina;
++      return [t, t - 0.012 - 0.02 * larga, t - 0.02 - 0.03 * larga];
++    },
++    512,
++    78,
++  );
++
++/** O carnal: fibras curtas e felpudas. Azulejo de 24 mm. */
++export const FELPA = [24, 24] as const;
++export const felpaDoCarnal = () =>
++  mapaDeNormais((u, v) => 0.11 * oitavas2(u * 40, v * 24, 3, 8, 31) + 0.06 * oitavas2(u * 96, v * 96, 2, 96, 33), 256, FELPA, 80);
++
++/** Trama do polipropileno: gomos inclinados em fileiras, com o vizinho deslocado de meio gomo. Azulejo de 2 × 2 gomos. */
++export const TRAMA = [4.8, 4.4] as const;
++const gomos = (u: number, v: number) => {
++  const [x, y] = [u * TRAMA[0], v * TRAMA[1]];
++  let alto = 0;
++  let qual = 0;
++  for (let i = -1; i <= 3; i++) for (let j = -2; j <= 3; j++) {
++    const dx = x - (i + 0.5) * 2.4;
++    const dy = y - (j + (Math.abs(i % 2) === 1 ? 0.5 : 0)) * 2.2;
++    const a = 0.42;
++    const p = (dx * Math.cos(a) - dy * Math.sin(a)) / 1.02;
++    const q = (dx * Math.sin(a) + dy * Math.cos(a)) / 1.4;
++    const h = 1 - p * p - q * q;
++    if (h > alto) {
++      alto = h;
++      qual = p;
++    }
++  }
++  return { alto: Math.sqrt(alto), fio: qual };
++};
++export const relevoDaTrama = () =>
++  mapaDeNormais((u, v) => { const { alto, fio } = gomos(u, v); return 0.42 * alto + 0.02 * Math.cos(fio * 16); }, 256, TRAMA, 86);
++export const corDaTrama = () =>
++  mapaDeCor((u, v) => {
++    const { alto, fio } = gomos(u, v);
++    const t = 0.34 + 0.5 * alto + 0.12 * Math.cos(fio * 16) + 0.05 * (sorteio(Math.floor(u * 256), Math.floor(v * 256)) - 0.5);
++    return [t, t, t];
++  }, 256, 80);
+diff --git a/modelos/comum/vetor.ts b/modelos/comum/vetor.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1855f8a22e0ff15159e969da92666fec8052c60e
+--- /dev/null
++++ b/modelos/comum/vetor.ts
+@@ -0,0 +1,32 @@
++/** Contas de vetor e de curva usadas na montagem dos modelos 3D. As medidas são em milímetros. */
++export type V3 = readonly [number, number, number];
++export type V2 = readonly [number, number];
++
++export const somar = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
++export const subtrair = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
++export const escalar = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
++export const produtoEscalar = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
++export const produtoVetorial = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
++export const tamanho = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
++export function unitario(a: V3): V3 {
++  const t = tamanho(a);
++  return t < 1e-12 ? [0, 0, 0] : [a[0] / t, a[1] / t, a[2] / t];
++}
++/** `origem + eixoX·x + eixoY·y + eixoZ·z`. */
++export const noQuadro = (origem: V3, eixoX: V3, eixoY: V3, eixoZ: V3, x: number, y: number, z: number): V3 => [
++  origem[0] + eixoX[0] * x + eixoY[0] * y + eixoZ[0] * z,
++  origem[1] + eixoX[1] * x + eixoY[1] * y + eixoZ[1] * z,
++  origem[2] + eixoX[2] * x + eixoY[2] * y + eixoZ[2] * z,
++];
++export const misturar = (a: number, b: number, t: number): number => a + (b - a) * t;
++export const misturarV3 = (a: V3, b: V3, t: number): V3 => [misturar(a[0], b[0], t), misturar(a[1], b[1], t), misturar(a[2], b[2], t)];
++export const limitar = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
++/** Vai de 0 (em `a`) a 1 (em `b`) sem quina nas pontas. */
++export function suavizar(a: number, b: number, x: number): number {
++  const t = limitar((x - a) / (b - a), 0, 1);
++  return t * t * (3 - 2 * t);
++}
++/** `n + 1` valores igualmente espaçados de `a` a `b`. */
++export const passos = (a: number, b: number, n: number): number[] => Array.from({ length: n + 1 }, (_, i) => misturar(a, b, i / n));
++/** Valores de `a` a `b` com espaçamento de no máximo `passo`. */
++export const aCada = (a: number, b: number, passo: number): number[] => passos(a, b, Math.max(1, Math.ceil(Math.abs(b - a) / passo - 1e-9)));
+diff --git a/modelos/fontes.ts b/modelos/fontes.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d459e2b3abc59ae5c37d1900b0906954368250a
+--- /dev/null
++++ b/modelos/fontes.ts
+@@ -0,0 +1,26 @@
++import { createHash } from 'node:crypto';
++import fs from 'node:fs';
++import path from 'node:path';
++import type { Modelo3D } from '../src/lib/modelos/modelos';
++import { cintoDeCarpinteiro } from './cinto-carpinteiro';
++
++/** O que cada modelo declara. `npm run modelos` monta o arquivo e grava a ficha em `src/lib/modelos/prontos.json`. */
++export type FonteDoModelo = Omit<Modelo3D, 'glb' | 'luz' | 'miniatura'> & { /** Nome dos arquivos prontos. */ nome: string; gerar: () => Promise<Buffer> };
++
++export const FONTES: FonteDoModelo[] = [cintoDeCarpinteiro];
++
++export const PASTA_DOS_PRONTOS = path.resolve('public/modelos');
++
++/** Nome com hash do conteúdo, como o das fotos: conteúdo novo, nome novo, e o navegador pode guardar por um ano. */
++export const nomeComHash = (nome: string, conteudo: Buffer, extensao: string) => `${nome}-${createHash('sha256').update(conteudo).digest('hex').slice(0, 8)}.${extensao}`;
++
++/**
++ * Impressão digital de tudo o que decide os modelos (os .ts desta pasta, menos os testes). `npm run modelos` a grava junto com os
++ * arquivos prontos, e um teste a confere: quem muda uma medida e esquece de gerar de novo descobre ali.
++ */
++export function impressaoDasFontes(pasta = path.resolve('modelos')): string {
++  const arquivos = fs.readdirSync(pasta, { recursive: true, encoding: 'utf8' }).map((a) => a.replaceAll('\\', '/'));
++  const hash = createHash('sha256');
++  for (const a of arquivos.filter((a) => a.endsWith('.ts') && !a.endsWith('.test.ts')).sort()) hash.update(`${a}\n${fs.readFileSync(path.join(pasta, a), 'utf8').replaceAll('\r\n', '\n')}`);
++  return hash.digest('hex').slice(0, 16);
++}
+diff --git a/modelos/gerar.ts b/modelos/gerar.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f90fff18088204d1d1bb733b056cfe96b6fcbdcf
+--- /dev/null
++++ b/modelos/gerar.ts
+@@ -0,0 +1,33 @@
++import fs from 'node:fs';
++import path from 'node:path';
++import type { Modelo3D } from '../src/lib/modelos/modelos';
++import { gravarHdr } from './comum/luz';
++import { FONTES, impressaoDasFontes, nomeComHash, PASTA_DOS_PRONTOS } from './fontes';
++import { fotografarMiniatura } from './miniatura';
++
++/**
++ * `npm run modelos`: monta os modelos 3D e grava os arquivos prontos em public/modelos/, com a ficha em src/lib/modelos/prontos.json.
++ * Os prontos vão para o Git; o build do site só copia. Rode depois de mexer em qualquer coisa desta pasta. Leva perto de um minuto.
++ */
++const luz = gravarHdr();
++const arquivos = new Map<string, Buffer>();
++const guardar = (nome: string, conteudo: Buffer, extensao: string) => {
++  const arquivo = nomeComHash(nome, conteudo, extensao);
++  arquivos.set(arquivo, conteudo);
++  return `/modelos/${arquivo}`;
++};
++
++const modelos: Modelo3D[] = [];
++for (const { nome, gerar, ...ficha } of FONTES) {
++  const glb = await gerar();
++  const miniatura = await fotografarMiniatura(glb, luz, ficha.camera);
++  modelos.push({ ...ficha, glb: guardar(nome, glb, 'glb'), luz: guardar('estudio', luz, 'hdr'), miniatura: guardar(nome, miniatura, 'webp') });
++}
++
++fs.rmSync(PASTA_DOS_PRONTOS, { recursive: true, force: true });
++fs.mkdirSync(PASTA_DOS_PRONTOS, { recursive: true });
++for (const [arquivo, conteudo] of arquivos) {
++  fs.writeFileSync(path.join(PASTA_DOS_PRONTOS, arquivo), conteudo);
++  console.log(`${arquivo}: ${Math.round(conteudo.length / 1024)} KB`);
++}
++fs.writeFileSync('src/lib/modelos/prontos.json', `${JSON.stringify({ fonte: impressaoDasFontes(), modelos }, null, 2)}\n`);
+diff --git a/modelos/miniatura.ts b/modelos/miniatura.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9da0db2f934869b5d8530654b2bffcdc666add68
+--- /dev/null
++++ b/modelos/miniatura.ts
+@@ -0,0 +1,36 @@
++import fs from 'node:fs';
++import { chromium } from '@playwright/test';
++import sharp from 'sharp';
++import type { Camera3D } from '../src/lib/modelos/modelos';
++
++const VISUALIZADOR = 'node_modules/@google/model-viewer/dist/model-viewer.min.js';
++const LADO = 192;
++
++/**
++ * A miniatura "3D" da galeria: o próprio modelo, fotografado no visualizador, na câmera em que ele abre. O desenho é feito pelo
++ * processador (SwiftShader), e não pela placa de vídeo, para sair igual em qualquer computador.
++ */
++export async function fotografarMiniatura(glb: Buffer, luz: Buffer, camera: Camera3D): Promise<Buffer> {
++  const navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
++  try {
++    const pagina = await navegador.newPage({ viewport: { width: LADO * 3, height: LADO * 3 } });
++    const respostas: Record<string, { contentType: string; body: string | Buffer }> = {
++      '/': {
++        contentType: 'text/html',
++        body: `<!doctype html><style>body{margin:0}model-viewer{width:100vw;height:100vh}</style><script type="module" src="/visualizador.js"></script>
++<model-viewer src="/modelo.glb" environment-image="/luz.hdr" shadow-intensity="0" interaction-prompt="none" interpolation-decay="0"
++  camera-orbit="${camera.giro}deg ${camera.altura}deg ${camera.distancia}m" field-of-view="${camera.campo * 0.92}deg" camera-target="${camera.alvo.map((v) => `${v}m`).join(' ')}"><span slot="progress-bar"></span></model-viewer>`,
++      },
++      '/visualizador.js': { contentType: 'text/javascript', body: fs.readFileSync(VISUALIZADOR) },
++      '/modelo.glb': { contentType: 'model/gltf-binary', body: glb },
++      '/luz.hdr': { contentType: 'image/vnd.radiance', body: luz },
++    };
++    await pagina.route('http://modelo.local/**', (rota) => rota.fulfill(respostas[new URL(rota.request().url()).pathname] ?? { status: 404 }));
++    await pagina.goto('http://modelo.local/');
++    await pagina.waitForFunction(() => (document.querySelector('model-viewer') as unknown as { loaded?: boolean } | null)?.loaded, undefined, { timeout: 60_000 });
++    const png = await pagina.screenshot({ omitBackground: true });
++    return await sharp(png).resize(LADO, LADO).webp({ quality: 88 }).toBuffer();
++  } finally {
++    await navegador.close();
++  }
++}
+diff --git a/package-lock.json b/package-lock.json
+index 3ed6e7f0c2c8d3759010f7314259a7ed6ca05215..7ea02409fff48525bcc88b7b6a5fbed5ba766450 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,9 +8,11 @@
+       "name": "catalogo-real-acessorios",
+       "version": "0.1.0",
+       "dependencies": {
++        "@google/model-viewer": "4.4.0",
+         "next": "16.3.8",
+         "react": "19.3.0",
+         "react-dom": "19.3.0",
++        "three": "0.183.2",
+         "zod": "4.6.5"
+       },
+       "devDependencies": {
+@@ -25,6 +27,7 @@
+         "@types/qrcode": "1.5.6",
+         "@types/react": "19.3.0",
+         "@types/react-dom": "19.3.0",
++        "@types/three": "0.183.1",
+         "@vitejs/plugin-react": "6.1.1",
+         "jsdom": "30.1.1",
+         "pdfjs-dist": "6.3.289",
+@@ -32,6 +35,7 @@
+         "sharp": "0.35.5",
+         "svgo": "4.1.0",
+         "tailwindcss": "4.3.3",
++        "three-mesh-bvh": "0.10.1",
+         "tsx": "4.23.15",
+         "typescript": "6.0.3",
+         "vite": "8.3.2",
+@@ -297,6 +301,13 @@
+         "node": ">=20.19.0"
+       }
+     },
++    "node_modules/@dimforge/rapier3d-compat": {
++      "version": "0.12.0",
++      "resolved": "https://registry.npmjs.org/@dimforge/rapier3d-compat/-/rapier3d-compat-0.12.0.tgz",
++      "integrity": "sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==",
++      "dev": true,
++      "license": "Apache-2.0"
++    },
+     "node_modules/@emnapi/runtime": {
+       "version": "1.11.3",
+       "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz",
+@@ -768,6 +779,22 @@
+         }
+       }
+     },
++    "node_modules/@google/model-viewer": {
++      "version": "4.4.0",
++      "resolved": "https://registry.npmjs.org/@google/model-viewer/-/model-viewer-4.4.0.tgz",
++      "integrity": "sha512-8z1SB5sPlzKoak5mdx/D31brBakPYm3Qi31EfAucHAUrtrHHCbabypkKvSwReYhUpPaxyJ46oT47uWE/hrs1Zw==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@monogrid/gainmap-js": "^3.1.0",
++        "lit": "^3.2.1"
++      },
++      "engines": {
++        "node": ">=6.0.0"
++      },
++      "peerDependencies": {
++        "three": "^0.183.0"
++      }
++    },
+     "node_modules/@img/colour": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz",
+@@ -1345,6 +1372,33 @@
+         "@jridgewell/sourcemap-codec": "^1.4.14"
+       }
+     },
++    "node_modules/@lit-labs/ssr-dom-shim": {
++      "version": "1.6.0",
++      "resolved": "https://registry.npmjs.org/@lit-labs/ssr-dom-shim/-/ssr-dom-shim-1.6.0.tgz",
++      "integrity": "sha512-VHb0ALPMTlgKjM6yIxxoQNnpKyUKLD04VzeQdsiXkMqkvYlAHxq9glGLmgbb889/1GsohSOAjvQYoiBppXFqrQ==",
++      "license": "BSD-3-Clause"
++    },
++    "node_modules/@lit/reactive-element": {
++      "version": "2.1.2",
++      "resolved": "https://registry.npmjs.org/@lit/reactive-element/-/reactive-element-2.1.2.tgz",
++      "integrity": "sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "@lit-labs/ssr-dom-shim": "^1.5.0"
++      }
++    },
++    "node_modules/@monogrid/gainmap-js": {
++      "version": "3.7.5",
++      "resolved": "https://registry.npmjs.org/@monogrid/gainmap-js/-/gainmap-js-3.7.5.tgz",
++      "integrity": "sha512-LX0QK3/vHShDDq60g2DxWq2IeGa6m2dYBOlpbDHJ7e35PKKUvxNSnUnoFezKNezGxKZ+HUEnPKapE5sx3nG93g==",
++      "license": "MIT",
++      "dependencies": {
++        "promise-worker-transferable": "^1.0.4"
++      },
++      "peerDependencies": {
++        "three": ">= 0.159.0"
++      }
++    },
+     "node_modules/@napi-rs/canvas": {
+       "version": "1.0.10",
+       "resolved": "https://registry.npmjs.org/@napi-rs/canvas/-/canvas-1.0.10.tgz",
+@@ -1760,7 +1814,6 @@
+       "integrity": "sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==",
+       "dev": true,
+       "license": "MIT",
+-      "peer": true,
+       "engines": {
+         "node": "^14.21.3 || >=16"
+       },
+@@ -2612,6 +2665,13 @@
+         }
+       }
+     },
++    "node_modules/@tweenjs/tween.js": {
++      "version": "23.1.3",
++      "resolved": "https://registry.npmjs.org/@tweenjs/tween.js/-/tween.js-23.1.3.tgz",
++      "integrity": "sha512-vJmvvwFxYuGnF2axRtPYocag6Clbb5YS7kLL+SO/TeVFzHqDIWrNKYtcsPMibjDx9O+bu+psAy9NKfWklassUA==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@types/aria-query": {
+       "version": "5.0.4",
+       "resolved": "https://registry.npmjs.org/@types/aria-query/-/aria-query-5.0.4.tgz",
+@@ -2650,7 +2710,6 @@
+       "integrity": "sha512-zJRE40jpHtKqE/C4fgHrAKQLJuSpzEnP9ff9Y7YtoR3Wd2pwqzlekDeEuUQXjRd+QCYnVnNwuJYmhdk9XV8gvA==",
+       "dev": true,
+       "license": "MIT",
+-      "peer": true,
+       "dependencies": {
+         "undici-types": "~6.21.0"
+       }
+@@ -2687,6 +2746,42 @@
+         "@types/react": "^19.3.0"
+       }
+     },
++    "node_modules/@types/stats.js": {
++      "version": "0.17.4",
++      "resolved": "https://registry.npmjs.org/@types/stats.js/-/stats.js-0.17.4.tgz",
++      "integrity": "sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/three": {
++      "version": "0.183.1",
++      "resolved": "https://registry.npmjs.org/@types/three/-/three-0.183.1.tgz",
++      "integrity": "sha512-f2Pu5Hrepfgavttdye3PsH5RWyY/AvdZQwIVhrc4uNtvF7nOWJacQKcoVJn0S4f0yYbmAE6AR+ve7xDcuYtMGw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@dimforge/rapier3d-compat": "~0.12.0",
++        "@tweenjs/tween.js": "~23.1.3",
++        "@types/stats.js": "*",
++        "@types/webxr": ">=0.5.17",
++        "@webgpu/types": "*",
++        "fflate": "~0.8.2",
++        "meshoptimizer": "~1.0.1"
++      }
++    },
++    "node_modules/@types/trusted-types": {
++      "version": "2.0.7",
++      "resolved": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz",
++      "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==",
++      "license": "MIT"
++    },
++    "node_modules/@types/webxr": {
++      "version": "0.5.24",
++      "resolved": "https://registry.npmjs.org/@types/webxr/-/webxr-0.5.24.tgz",
++      "integrity": "sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@vitejs/plugin-react": {
+       "version": "6.1.1",
+       "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.1.1.tgz",
+@@ -2765,6 +2860,13 @@
+         "url": "https://opencollective.com/vitest"
+       }
+     },
++    "node_modules/@webgpu/types": {
++      "version": "0.1.74",
++      "resolved": "https://registry.npmjs.org/@webgpu/types/-/types-0.1.74.tgz",
++      "integrity": "sha512-lgiI4hbuLcI9unnm2cL/tvCaQU45dp0xcLWJh5uB/9MBGvIA4F8XIk7nSiBeg+K4xWGYwgZKn80LmERI5CxoTA==",
++      "dev": true,
++      "license": "BSD-3-Clause"
++    },
+     "node_modules/abs-svg-path": {
+       "version": "0.1.1",
+       "resolved": "https://registry.npmjs.org/abs-svg-path/-/abs-svg-path-0.1.1.tgz",
+@@ -3512,6 +3614,12 @@
+       "dev": true,
+       "license": "ISC"
+     },
++    "node_modules/immediate": {
++      "version": "3.0.6",
++      "resolved": "https://registry.npmjs.org/immediate/-/immediate-3.0.6.tgz",
++      "integrity": "sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==",
++      "license": "MIT"
++    },
+     "node_modules/indent-string": {
+       "version": "4.0.0",
+       "resolved": "https://registry.npmjs.org/indent-string/-/indent-string-4.0.0.tgz",
+@@ -3546,6 +3654,12 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/is-promise": {
++      "version": "2.2.2",
++      "resolved": "https://registry.npmjs.org/is-promise/-/is-promise-2.2.2.tgz",
++      "integrity": "sha512-+lP4/6lKUBfQjZ2pdxThZvLUAafmZb8OAxFb8XXtiQmS35INgr85hdOGoEs124ez1FCnZJt6jau/T+alh58QFQ==",
++      "license": "MIT"
++    },
+     "node_modules/is-url": {
+       "version": "1.2.4",
+       "resolved": "https://registry.npmjs.org/is-url/-/is-url-1.2.4.tgz",
+@@ -3621,6 +3735,15 @@
+         }
+       }
+     },
++    "node_modules/lie": {
++      "version": "3.3.0",
++      "resolved": "https://registry.npmjs.org/lie/-/lie-3.3.0.tgz",
++      "integrity": "sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==",
++      "license": "MIT",
++      "dependencies": {
++        "immediate": "~3.0.5"
++      }
++    },
+     "node_modules/lightningcss": {
+       "version": "1.32.0",
+       "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.32.0.tgz",
+@@ -3903,6 +4026,37 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/lit": {
++      "version": "3.3.3",
++      "resolved": "https://registry.npmjs.org/lit/-/lit-3.3.3.tgz",
++      "integrity": "sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "@lit/reactive-element": "^2.1.0",
++        "lit-element": "^4.2.0",
++        "lit-html": "^3.3.0"
++      }
++    },
++    "node_modules/lit-element": {
++      "version": "4.2.2",
++      "resolved": "https://registry.npmjs.org/lit-element/-/lit-element-4.2.2.tgz",
++      "integrity": "sha512-aFKhNToWxoyhkNDmWZwEva2SlQia+jfG0fjIWV//YeTaWrVnOxD89dPKfigCUspXFmjzOEUQpOkejH5Ly6sG0w==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "@lit-labs/ssr-dom-shim": "^1.5.0",
++        "@lit/reactive-element": "^2.1.0",
++        "lit-html": "^3.3.0"
++      }
++    },
++    "node_modules/lit-html": {
++      "version": "3.3.3",
++      "resolved": "https://registry.npmjs.org/lit-html/-/lit-html-3.3.3.tgz",
++      "integrity": "sha512-el8M6jK2o3RXBnrSHX3ZKrsN8zEV63pSExTO1wYJz7QndGYZ8353e2a5PPX+qHe2aGayfnchQmkAojaWAREOIA==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "@types/trusted-types": "^2.0.2"
++      }
++    },
+     "node_modules/locate-path": {
+       "version": "5.0.0",
+       "resolved": "https://registry.npmjs.org/locate-path/-/locate-path-5.0.0.tgz",
+@@ -3973,6 +4127,13 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/meshoptimizer": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/meshoptimizer/-/meshoptimizer-1.0.1.tgz",
++      "integrity": "sha512-Vix+QlA1YYT3FwmBBZ+49cE5y/b+pRrcXKqGpS5ouh33d3lSp2PoTpCw19E0cKDFWalembrHnIaZetf27a+W2g==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/min-indent": {
+       "version": "1.0.1",
+       "resolved": "https://registry.npmjs.org/min-indent/-/min-indent-1.0.1.tgz",
+@@ -4323,6 +4484,16 @@
+         "node": "^10.13.0 || ^12.13.0 || ^14.15.0 || >=15.0.0"
+       }
+     },
++    "node_modules/promise-worker-transferable": {
++      "version": "1.0.4",
++      "resolved": "https://registry.npmjs.org/promise-worker-transferable/-/promise-worker-transferable-1.0.4.tgz",
++      "integrity": "sha512-bN+0ehEnrXfxV2ZQvU2PetO0n4gqBD4ulq3MI1WOPLgr7/Mg9yRQkX5+0v1vagr74ZTsl7XtzlaYDo2EuCeYJw==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "is-promise": "^2.1.0",
++        "lie": "^3.0.2"
++      }
++    },
+     "node_modules/prop-types": {
+       "version": "15.8.1",
+       "resolved": "https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz",
+@@ -4725,6 +4896,23 @@
+         "url": "https://opencollective.com/webpack"
+       }
+     },
++    "node_modules/three": {
++      "version": "0.183.2",
++      "resolved": "https://registry.npmjs.org/three/-/three-0.183.2.tgz",
++      "integrity": "sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hNulAGwF6KIjtwI5jgQ==",
++      "license": "MIT",
++      "peer": true
++    },
++    "node_modules/three-mesh-bvh": {
++      "version": "0.10.1",
++      "resolved": "https://registry.npmjs.org/three-mesh-bvh/-/three-mesh-bvh-0.10.1.tgz",
++      "integrity": "sha512-iFaMOwSfUV34x6t5b5rxjfQ/uiobViRUh2xEZhFsNjsFB20mYeNfSSkLgSibysLuxMA0yPXhSrXiTvZNBjKRIw==",
++      "dev": true,
++      "license": "MIT",
++      "peerDependencies": {
++        "three": ">= 0.159.0"
++      }
++    },
+     "node_modules/tiny-inflate": {
+       "version": "1.0.3",
+       "resolved": "https://registry.npmjs.org/tiny-inflate/-/tiny-inflate-1.0.3.tgz",
+diff --git a/package.json b/package.json
+index 323facf39d1418a9d75a24375a178be783dddeb4..4be44c806ca65046f30036aa98c85d776b0563ab 100644
+--- a/package.json
++++ b/package.json
+@@ -25,12 +25,15 @@
+     "validar": "tsx scripts/validar-conteudo.ts",
+     "imagens": "tsx scripts/gerar-imagens.ts",
+     "importar": "tsx scripts/importar-prototipo.ts",
+-    "logos": "tsx scripts/gerar-logos.ts"
++    "logos": "tsx scripts/gerar-logos.ts",
++    "modelos": "tsx modelos/gerar.ts"
+   },
+   "dependencies": {
++    "@google/model-viewer": "4.4.0",
+     "next": "16.3.8",
+     "react": "19.3.0",
+     "react-dom": "19.3.0",
++    "three": "0.183.2",
+     "zod": "4.6.5"
+   },
+   "devDependencies": {
+@@ -45,6 +48,7 @@
+     "@types/qrcode": "1.5.6",
+     "@types/react": "19.3.0",
+     "@types/react-dom": "19.3.0",
++    "@types/three": "0.183.1",
+     "@vitejs/plugin-react": "6.1.1",
+     "jsdom": "30.1.1",
+     "pdfjs-dist": "6.3.289",
+@@ -52,6 +56,7 @@
+     "sharp": "0.35.5",
+     "svgo": "4.1.0",
+     "tailwindcss": "4.3.3",
++    "three-mesh-bvh": "0.10.1",
+     "tsx": "4.23.15",
+     "typescript": "6.0.3",
+     "vite": "8.3.2",
