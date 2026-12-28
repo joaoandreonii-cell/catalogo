@@ -6,3 +6,5 @@
 *.woff2 binary
 *.ttf binary
 *.ico binary
+*.glb binary
+*.hdr binary

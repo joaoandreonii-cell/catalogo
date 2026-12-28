@@ -1,4 +1,176 @@
 {
-  "fonte": "",
-  "modelos": []
+  "fonte": "c745d14c3dd0cd52",
+  "modelos": [
+    {
+      "produto": "cinto-para-carpinteiro-couro-cromo",
+      "variante": "polipropileno",
+      "descricao": "Cinto de carpinteiro em 3D: porta-martelo, porta-trena e porta-pregos de couro presos à cinta preta de polipropileno",
+      "camera": {
+        "giro": -20,
+        "altura": 74,
+        "distancia": 1.05,
+        "campo": 27,
+        "alvo": [
+          0.012,
+          -0.075,
+          0.03
+        ]
+      },
+      "destaques": [
+        {
+          "titulo": "Porta-martelo e esquadro",
+          "texto": "Alça rebitada para o cabo do martelo. A régua do esquadro passa por trás, entre as duas camadas de couro.",
+          "posicao": [
+            -0.1847,
+            -0.1035,
+            0.0855
+          ],
+          "normal": [
+            -0.71,
+            0.05,
+            0.7
+          ],
+          "camera": {
+            "giro": -30,
+            "altura": 66,
+            "distancia": 0.55,
+            "campo": 21,
+            "alvo": [
+              -0.1847,
+              -0.1055,
+              0.0855
+            ]
+          }
+        },
+        {
+          "titulo": "Porta-trena e lápis",
+          "texto": "Bolsa reforçada com rebites para a trena. Na lateral, um tubo de couro guarda o lápis.",
+          "posicao": [
+            -0.0663,
+            -0.087,
+            0.1575
+          ],
+          "normal": [
+            -0.03,
+            0.07,
+            1
+          ],
+          "camera": {
+            "giro": -26,
+            "altura": 66,
+            "distancia": 0.55,
+            "campo": 21,
+            "alvo": [
+              -0.0663,
+              -0.105,
+              0.1575
+            ]
+          }
+        },
+        {
+          "titulo": "Cinta de polipropileno",
+          "texto": "Cinta reforçada, com cerca de 40 mm de largura, 2 mm de espessura e 1,2 m de comprimento. Os ilhoses de metal servem para o ajuste.",
+          "posicao": [
+            0.0643,
+            0,
+            0.1142
+          ],
+          "normal": [
+            0.19,
+            0,
+            0.98
+          ],
+          "camera": {
+            "giro": 14,
+            "altura": 80,
+            "distancia": 0.5,
+            "campo": 15,
+            "alvo": [
+              0.0643,
+              -0.026,
+              0.1142
+            ]
+          }
+        },
+        {
+          "titulo": "Porta-pregos",
+          "texto": "A bolsa maior, reforçada com rebites nas laterais. Suporta mais de 1 kg.",
+          "posicao": [
+            0.1416,
+            -0.1394,
+            0.1666
+          ],
+          "normal": [
+            0.52,
+            0.1,
+            0.85
+          ],
+          "camera": {
+            "giro": 14,
+            "altura": 62,
+            "distancia": 0.65,
+            "campo": 24,
+            "alvo": [
+              0.1416,
+              -0.1434,
+              0.1666
+            ]
+          }
+        },
+        {
+          "titulo": "Fivela e passador",
+          "texto": "De ferro niquelado. O passador segura a sobra da cinta depois do ajuste.",
+          "posicao": [
+            -0.047,
+            0.006,
+            0.1229
+          ],
+          "normal": [
+            -0.11,
+            0,
+            0.99
+          ],
+          "camera": {
+            "giro": -8,
+            "altura": 78,
+            "distancia": 0.5,
+            "campo": 13,
+            "alvo": [
+              -0.021,
+              -0.018,
+              0.1229
+            ]
+          }
+        },
+        {
+          "titulo": "Rebites",
+          "texto": "Rebites de ferro no lugar da costura, para resistir mais ao uso no canteiro de obras.",
+          "posicao": [
+            0.2051,
+            -0.12,
+            0.1252
+          ],
+          "normal": [
+            0.52,
+            0.1,
+            0.85
+          ],
+          "camera": {
+            "giro": 42,
+            "altura": 76,
+            "distancia": 0.5,
+            "campo": 15,
+            "alvo": [
+              0.2051,
+              -0.134,
+              0.1252
+            ]
+          }
+        }
+      ],
+      "glb": "/modelos/cinto-carpinteiro-b8f9bcea.glb",
+      "luz": "/modelos/estudio-58ce489b.hdr",
+      "miniatura": "/modelos/cinto-carpinteiro-9d26a1a4.webp"
+    }
+  ]
 }
