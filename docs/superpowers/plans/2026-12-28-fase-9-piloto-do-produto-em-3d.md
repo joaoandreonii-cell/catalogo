@@ -409,7 +409,7 @@ git push -u origin fase-9-produto-em-3d
 
 A Cloudflare publica a branch em `https://fase-9-produto-em-3d.catalogo-3yn.pages.dev`, sem mexer no site no ar. Se o build da prévia parar em "Defina a variável de build SITE_URL", ela falta em **Preview**: é o João quem cadastra (`docs/operacao.md`, 2.5, item 5). Com o link no ar, meça o PageSpeed da página do cinto no celular, pelo navegador (a API sem chave responde 429). Meta: 90 ou mais em desempenho e acessibilidade.
 
-- [ ] **Passo 6: o João confere** no computador, no Chrome do Android e no Safari do iPhone: girar, inclinar, aproximar com a pinça, abrir os seis destaques, rolar a página com o dedo sobre o 3D e ler os textos. As duas dúvidas da §12 da spec também são dele: a cor dos rebites e as medidas das bolsas.
+- [ ] **Passo 6: o João confere** no computador, no Chrome do Android e no Safari do iPhone: girar, inclinar, aproximar com a pinça, abrir os seis destaques, rolar a página com o dedo sobre o 3D e ler os textos. Da §12 da spec, só falta a resposta dele sobre as medidas das bolsas, que é opcional: os rebites são pretos, confirmado em 28/12/2026.
 
 - [ ] **Passo 7: peça o OK para ir ao ar** (spec, §10.3). Só com o OK:
 

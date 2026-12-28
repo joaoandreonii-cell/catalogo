@@ -137,7 +137,7 @@ Os quatro primeiros já existem na foto de hoje, só com o título. O João revi
 
 ## 12. Dúvidas que não travam o piloto
 
-- **Cor dos rebites:** a loja escreve "ferro niquelado", mas nas fotos do couro cromo eles são pretos. O modelo segue as fotos, e o texto diz só "rebites de ferro".
+- **Cor dos rebites (respondida):** são **pretos**, confirmado pelo João em 28/12/2026. É como estão nas fotos do couro cromo e no modelo; o "ferro niquelado" só aparece na página da loja. O texto do destaque diz só "rebites de ferro".
 - **Medidas das bolsas:** as calculadas pela cinta podem sair alguns milímetros diferentes. Se o João medir largura, altura e profundidade das três, o modelo usa as medidas reais.
 - **Fotos originais da câmera:** as da loja têm no máximo 2000 px. As originais deixariam o couro mais nítido de perto.
 
