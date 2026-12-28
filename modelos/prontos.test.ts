@@ -10,7 +10,12 @@ const ler = (url: string) => fs.readFileSync(path.join('public', url));
 describe('arquivos prontos (npm run modelos)', () => {
   it('são os do código de hoje: quem muda uma fonte tem de rodar `npm run modelos` de novo', () => {
     expect(prontos.fonte).toBe(impressaoDasFontes());
-    expect(prontos.modelos.map((m) => [m.produto, m.variante])).toEqual(FONTES.map((f) => [f.produto, f.variante]));
+  });
+
+  it('a ficha pronta diz o mesmo que a fonte (textos, posições e câmeras): ninguém a edita à mão', () => {
+    const daPagina = prontos.modelos.map(({ glb: _glb, luz: _luz, miniatura: _miniatura, ...ficha }) => ficha);
+    const daFonte = FONTES.map(({ nome: _nome, gerar: _gerar, ...ficha }) => ficha);
+    expect(daPagina).toEqual(JSON.parse(JSON.stringify(daFonte)));
   });
 
   it('cada arquivo citado existe com o hash do próprio conteúdo no nome, e nada sobra na pasta', () => {
