@@ -25,6 +25,7 @@ import { medidasDaGrade } from '@/lib/grade/medidas';
 import { faixaReferencias } from '@/lib/grade/resumo';
 import { variantesDasFotos } from '@/lib/grade/variantes';
 import { dimensoesDe, lerDimensoes } from '@/lib/imagens/dimensoes';
+import { modeloDaPagina } from '@/lib/modelos/modelos';
 import { imagemOg, metadadosDaPagina, textosDoSite } from '@/lib/site/metadados';
 
 type Props = { params: Promise<{ id: string }> };
@@ -73,6 +74,7 @@ export default async function PaginaProduto({ params }: Props) {
     fotos: produto.fotos,
     dimensoes: produto.fotos.map((f) => dimensoesDe(f.arquivo, dims)),
     variantes: variantesDasFotos(produto, conteudo.cores),
+    modelo: modeloDaPagina(produto, conteudo.cores),
   };
 
   return (

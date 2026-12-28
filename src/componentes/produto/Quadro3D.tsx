@@ -1,0 +1,198 @@
+'use client';
+
+import type { ModelViewerElement } from '@google/model-viewer';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { letraPonto, Marcador } from '@/componentes/vitrine/anatomia';
+import type { Camera3D, Modelo3D } from '@/lib/modelos/modelos';
+import { baixarVisualizador } from '@/lib/modelos/visualizador';
+
+/** O aparelho não tem WebGL 2, um arquivo não baixou, ou o aparelho fechou o desenho com o 3D aberto (falta de memória de vídeo). */
+export type FalhaDo3D = 'aparelho' | 'conexao' | 'parou';
+
+type Props = {
+  modelo: Modelo3D;
+  /** Quantas vezes o 3D já falhou nesta página: o visualizador guarda a falha de um endereço, e a nova tentativa precisa de outro. */
+  falhas: number;
+  /** O modelo já está desenhado; antes disso a foto continua embaixo e o quadro mostra a barra de progresso. */
+  aberto: boolean;
+  ativo: number | null;
+  aoAbrir: () => void;
+  aoFalhar: (motivo: FalhaDo3D) => void;
+  aoTocar: (indice: number) => void;
+  aoFechar: () => void;
+};
+
+/** O leitor de tela ouve de que lado o modelo está, em português. */
+const LADOS = { front: 'Visto de frente', back: 'Visto de trás', left: 'Visto pela esquerda', right: 'Visto pela direita' };
+const A11Y = JSON.stringify(
+  Object.fromEntries(Object.entries(LADOS).flatMap(([lado, texto]) => [[lado, texto], [`upper-${lado}`, `${texto}, por cima`], [`lower-${lado}`, `${texto}, por baixo`]])),
+);
+
+const alvoDe = (camera: Camera3D) => camera.alvo.map((v) => `${v}m`).join(' ');
+const querMenosMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Com o que o aparelho desenha em 3D: a placa de vídeo, o processador (uns 3 quadros por segundo) ou nada. */
+function desenhoDoAparelho(): 'placa' | 'processador' | null {
+  const desenha = (failIfMajorPerformanceCaveat: boolean) => document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat }) !== null;
+  return desenha(true) ? 'placa' : desenha(false) ? 'processador' : null;
+}
+
+/** Leva a câmera a uma vista. `giro` está em graus, no quadro do visualizador (já com o quanto o giro automático andou). */
+function levarA(mv: ModelViewerElement, camera: Camera3D, giro: number, semAnimacao: boolean) {
+  mv.autoRotate = false;
+  mv.cameraTarget = alvoDe(camera);
+  mv.cameraOrbit = `${giro}deg ${camera.altura}deg ${camera.distancia}m`;
+  // Um valor igual ao último pedido é ignorado, mesmo que a pessoa tenha mexido no zoom depois: o "auto" antes força a troca.
+  mv.fieldOfView = 'auto';
+  mv.fieldOfView = `${camera.campo}deg`;
+  if (semAnimacao) void mv.updateComplete.then(() => mv.jumpCameraToGoal());
+}
+
+/** O modelo 3D dentro do quadro da galeria (spec da fase 9, §3). O visualizador e o modelo só são baixados quando ele é montado. */
+export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoTocar, aoFechar }: Props) {
+  const [desenho] = useState(desenhoDoAparelho);
+  // Num computador sem placa de vídeo, o giro contínuo travaria a página: o modelo só se mexe quando a pessoa pede.
+  const parado = desenho === 'processador' || querMenosMovimento();
+  const [baixado, setBaixado] = useState(false);
+  const [progresso, setProgresso] = useState(0);
+  const visualizador = useRef<ModelViewerElement>(null);
+  const abriu = useEffectEvent(aoAbrir);
+  const falhou = useEffectEvent(aoFalhar);
+  const fechar = useEffectEvent(aoFechar);
+
+  useEffect(() => {
+    let vivo = true;
+    if (!desenho) {
+      falhou('aparelho');
+      return;
+    }
+    baixarVisualizador().then(
+      () => vivo && setBaixado(true),
+      () => vivo && falhou('conexao'),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [desenho]);
+
+  useLayoutEffect(() => {
+    const mv = visualizador.current;
+    if (!mv) return;
+    const controle = new AbortController();
+    const ouvir = (tipo: string, fazer: (e: CustomEvent) => void) => mv.addEventListener(tipo, fazer as EventListener, { signal: controle.signal });
+    ouvir('progress', (e) => setProgresso((p) => Math.max(p, e.detail.totalProgress)));
+    ouvir('load', () => abriu());
+    ouvir('error', (e) => falhou(e.detail.type === 'webglcontextlost' ? 'parou' : 'conexao'));
+    ouvir('camera-change', (e) => {
+      if (e.detail.source === 'user-interaction') mv.autoRotate = false;
+    });
+    return () => controle.abort();
+  }, [baixado]);
+
+  const anterior = useRef<number | null>(null);
+  useEffect(() => {
+    const mv = visualizador.current;
+    if (!mv || anterior.current === ativo) return;
+    anterior.current = ativo;
+    if (ativo === null) {
+      // Sai do destaque para a vista inteira, do lado em que a pessoa está.
+      levarA(mv, modelo.camera, (mv.getCameraOrbit().theta * 180) / Math.PI, parado);
+    } else {
+      const { camera } = modelo.destaques[ativo];
+      levarA(mv, camera, camera.giro + (mv.turntableRotation * 180) / Math.PI, parado);
+    }
+  }, [ativo, modelo, parado]);
+
+  useEffect(() => {
+    if (ativo === null) return;
+    const ouvirTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') fechar();
+    };
+    window.addEventListener('keydown', ouvirTecla);
+    return () => window.removeEventListener('keydown', ouvirTecla);
+  }, [ativo]);
+
+  const porcento = Math.round((baixado ? 10 + progresso * 90 : 5));
+  const destaque = ativo === null ? null : modelo.destaques[ativo];
+
+  return (
+    <>
+      {baixado && (
+        <model-viewer
+          ref={visualizador}
+          className={`absolute inset-0 size-full ${aberto ? '' : 'pointer-events-none opacity-0'}`}
+          src={falhas === 0 ? modelo.glb : `${modelo.glb}?${falhas}`}
+          alt={modelo.descricao}
+          a11y={A11Y}
+          loading="eager"
+          environment-image={modelo.luz}
+          shadow-intensity="0"
+          interaction-prompt="none"
+          camera-controls
+          touch-action="pan-y"
+          auto-rotate={!parado}
+          auto-rotate-delay="0"
+          rotation-per-second="14deg"
+          interpolation-decay="110"
+          camera-orbit={`${modelo.camera.giro}deg ${modelo.camera.altura}deg ${modelo.camera.distancia}m`}
+          camera-target={alvoDe(modelo.camera)}
+          field-of-view={`${modelo.camera.campo}deg`}
+          min-camera-orbit="auto 12deg 0.4m"
+          max-camera-orbit={`auto 108deg ${modelo.camera.distancia * 1.2}m`}
+          min-field-of-view="8deg"
+          max-field-of-view={`${modelo.camera.campo}deg`}
+        >
+          {/* No lugar da barra de progresso de fábrica: a do catálogo está aqui embaixo. */}
+          <span slot="progress-bar" />
+          {modelo.destaques.map((d, i) => (
+            // A lista embaixo do quadro faz o mesmo para o teclado e o leitor de tela: aqui, só o toque e o mouse.
+            <button
+              key={i}
+              type="button"
+              slot={`hotspot-${letraPonto(i)}`}
+              data-position={d.posicao.map((v) => `${v}m`).join(' ')}
+              data-normal={d.normal.join(' ')}
+              data-testid={`marcador-${letraPonto(i)}`}
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={() => aoTocar(i)}
+              className="grid size-11 cursor-pointer place-items-center"
+            >
+              <Marcador indice={i} ativo={ativo === i} />
+            </button>
+          ))}
+        </model-viewer>
+      )}
+      {!aberto && (
+        <div
+          role="progressbar"
+          aria-label="Abrindo o 3D"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={porcento}
+          className="absolute left-1/2 top-1/2 w-48 -translate-x-1/2 -translate-y-1/2 bg-marinho p-3 font-mono text-xs font-semibold uppercase tracking-wide text-white"
+        >
+          Abrindo o 3D…
+          <span className="mt-2 block h-1.5 bg-white/25">
+            <span className="block h-full bg-amarelo" style={{ width: `${porcento}%` }} />
+          </span>
+        </div>
+      )}
+      <div aria-live="polite" className="absolute inset-x-2 bottom-2">
+        {destaque && (
+          <div className="border-2 border-marinho bg-papel p-3 pt-1">
+            <div className="flex items-center gap-2">
+              <Marcador indice={ativo!} tamanho="pequeno" />
+              <p className="min-w-0 flex-1 font-bold leading-tight text-marinho">{destaque.titulo}</p>
+              <button type="button" onClick={aoFechar} className="-mr-3 grid size-11 shrink-0 place-items-center text-2xl leading-none text-marinho">
+                <span aria-hidden="true">×</span>
+                <span className="sr-only">Fechar</span>
+              </button>
+            </div>
+            <p className="text-sm leading-snug">{destaque.texto}</p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
