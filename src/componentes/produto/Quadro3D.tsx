@@ -1,7 +1,7 @@
 'use client';
 
 import type { ModelViewerElement } from '@google/model-viewer';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent as ToqueDoReact } from 'react';
 import { letraPonto, Marcador } from '@/componentes/vitrine/anatomia';
 import type { Camera3D, Modelo3D } from '@/lib/modelos/modelos';
 import { baixarVisualizador } from '@/lib/modelos/visualizador';
@@ -22,18 +22,26 @@ type Props = {
   aoFechar: () => void;
 };
 
-/** O leitor de tela ouve de que lado o modelo está, em português. */
+/** O leitor de tela ouve em português de que lado o modelo está e como girá-lo. */
 const LADOS = { front: 'Visto de frente', back: 'Visto de trás', left: 'Visto pela esquerda', right: 'Visto pela direita' };
-const A11Y = JSON.stringify(
-  Object.fromEntries(Object.entries(LADOS).flatMap(([lado, texto]) => [[lado, texto], [`upper-${lado}`, `${texto}, por cima`], [`lower-${lado}`, `${texto}, por baixo`]])),
-);
+const A11Y = JSON.stringify({
+  ...Object.fromEntries(Object.entries(LADOS).flatMap(([lado, texto]) => [[lado, texto], [`upper-${lado}`, `${texto}, por cima`], [`lower-${lado}`, `${texto}, por baixo`]])),
+  'interaction-prompt': 'Use o mouse, o toque ou as setas do teclado para girar.',
+});
+/** Quantos pixels o dedo anda num marcador antes de o toque virar arrasto. */
+const FOLGA_DO_TOQUE = 6;
 
 const alvoDe = (camera: Camera3D) => camera.alvo.map((v) => `${v}m`).join(' ');
 const querMenosMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Com o que o aparelho desenha em 3D: a placa de vídeo, o processador (uns 3 quadros por segundo) ou nada. */
 function desenhoDoAparelho(): 'placa' | 'processador' | null {
-  const desenha = (failIfMajorPerformanceCaveat: boolean) => document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat }) !== null;
+  const desenha = (failIfMajorPerformanceCaveat: boolean) => {
+    const contexto = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat });
+    // O navegador só aceita alguns desenhos por página e fecha o mais antigo quando passa da conta: o do teste é devolvido na hora.
+    contexto?.getExtension('WEBGL_lose_context')?.loseContext();
+    return contexto !== null;
+  };
   return desenha(true) ? 'placa' : desenha(false) ? 'processador' : null;
 }
 
@@ -56,9 +64,9 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
   const [baixado, setBaixado] = useState(false);
   const [progresso, setProgresso] = useState(0);
   const visualizador = useRef<ModelViewerElement>(null);
+  const cartao = useRef<HTMLDivElement>(null);
   const abriu = useEffectEvent(aoAbrir);
   const falhou = useEffectEvent(aoFalhar);
-  const fechar = useEffectEvent(aoFechar);
 
   useEffect(() => {
     let vivo = true;
@@ -81,7 +89,11 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
     const controle = new AbortController();
     const ouvir = (tipo: string, fazer: (e: CustomEvent) => void) => mv.addEventListener(tipo, fazer as EventListener, { signal: controle.signal });
     ouvir('progress', (e) => setProgresso((p) => Math.max(p, e.detail.totalProgress)));
-    ouvir('load', () => abriu());
+    ouvir('load', () => {
+      // Depois de o aparelho perder o vídeo, o primeiro desenho sai em branco. Sem o giro automático não viria outro: este pedido o garante.
+      mv.jumpCameraToGoal();
+      abriu();
+    });
     ouvir('error', (e) => falhou(e.detail.type === 'webglcontextlost' ? 'parou' : 'conexao'));
     ouvir('camera-change', (e) => {
       if (e.detail.source === 'user-interaction') mv.autoRotate = false;
@@ -104,13 +116,22 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
   }, [ativo, modelo, parado]);
 
   useEffect(() => {
-    if (ativo === null) return;
-    const ouvirTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') fechar();
-    };
-    window.addEventListener('keydown', ouvirTecla);
-    return () => window.removeEventListener('keydown', ouvirTecla);
+    // Numa janela baixa, o pé do quadro, onde o cartão abre, pode estar fora da tela.
+    if (ativo !== null) cartao.current?.scrollIntoView({ block: 'nearest' });
   }, [ativo]);
+
+  // O marcador fica por cima do modelo e receberia sozinho o arrasto que começa nele. Quando o dedo anda, o gesto é entregue ao
+  // visualizador do ponto em que pousou; um toque parado continua sendo o clique do marcador.
+  const pouso = useRef<PointerEvent | null>(null);
+  function seguirDedo(e: ToqueDoReact) {
+    const inicio = pouso.current;
+    if (inicio?.pointerId !== e.pointerId || Math.hypot(e.clientX - inicio.clientX, e.clientY - inicio.clientY) < FOLGA_DO_TOQUE) return;
+    pouso.current = null;
+    visualizador.current?.shadowRoot?.querySelector('.userInput')?.dispatchEvent(new PointerEvent('pointerdown', inicio));
+  }
+  const soltarDedo = () => {
+    pouso.current = null;
+  };
 
   const porcento = Math.round((baixado ? 10 + progresso * 90 : 5));
   const destaque = ativo === null ? null : modelo.destaques[ativo];
@@ -129,6 +150,7 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
           shadow-intensity="0"
           interaction-prompt="none"
           camera-controls
+          disable-tap
           touch-action="pan-y"
           auto-rotate={!parado}
           auto-rotate-delay="0"
@@ -152,11 +174,18 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
               slot={`hotspot-${letraPonto(i)}`}
               data-position={d.posicao.map((v) => `${v}m`).join(' ')}
               data-normal={d.normal.join(' ')}
+              data-visibility-attribute="na-frente"
               data-testid={`marcador-${letraPonto(i)}`}
               aria-hidden="true"
               tabIndex={-1}
               onClick={() => aoTocar(i)}
-              className="grid size-11 cursor-pointer place-items-center"
+              onPointerDown={(e) => {
+                pouso.current = e.nativeEvent;
+              }}
+              onPointerMove={seguirDedo}
+              onPointerUp={soltarDedo}
+              onPointerCancel={soltarDedo}
+              className="grid size-11 cursor-pointer touch-pan-y place-items-center not-data-na-frente:opacity-25"
             >
               <Marcador indice={i} ativo={ativo === i} />
             </button>
@@ -178,12 +207,13 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
           </span>
         </div>
       )}
-      <div aria-live="polite" className="absolute inset-x-2 bottom-2">
+      {/* Do botão "Voltar à foto" ao pé do quadro: com a letra do aparelho aumentada, o texto que não couber rola dentro do cartão. */}
+      <div aria-live="polite" className="pointer-events-none absolute inset-x-2 bottom-2 top-16 flex flex-col justify-end">
         {destaque && (
-          <div className="border-2 border-marinho bg-papel p-3 pt-1">
-            <div className="flex items-center gap-2">
+          <div ref={cartao} className="pointer-events-auto max-h-full scroll-mt-20 overflow-y-auto border-2 border-marinho bg-papel p-3 pt-1">
+            <div className="sticky top-0 flex items-center gap-2 bg-papel">
               <Marcador indice={ativo!} tamanho="pequeno" />
-              <p className="min-w-0 flex-1 font-bold leading-tight text-marinho">{destaque.titulo}</p>
+              <p className="min-w-0 flex-1 break-words font-bold leading-tight text-marinho">{destaque.titulo}</p>
               <button type="button" onClick={aoFechar} className="-mr-3 grid size-11 shrink-0 place-items-center text-2xl leading-none text-marinho">
                 <span aria-hidden="true">×</span>
                 <span className="sr-only">Fechar</span>

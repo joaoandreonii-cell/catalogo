@@ -11,6 +11,7 @@ type Atributos = {
   'shadow-intensity': string;
   'interaction-prompt': 'none';
   'camera-controls': boolean;
+  'disable-tap': boolean;
   'touch-action': 'pan-y';
   'auto-rotate': boolean;
   'auto-rotate-delay': string;
@@ -26,6 +27,10 @@ type Atributos = {
 };
 
 declare module 'react' {
+  interface HTMLAttributes<T> {
+    /** Num marcador: o visualizador liga e desliga `data-<nome>` nele, conforme a peça está na frente ou atrás. */
+    'data-visibility-attribute'?: string;
+  }
   namespace JSX {
     interface IntrinsicElements {
       'model-viewer': DetailedHTMLProps<HTMLAttributes<ModelViewerElement>, ModelViewerElement> & Atributos;

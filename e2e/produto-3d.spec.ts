@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { semViolacoesGraves } from './apoio-pedido';
 
@@ -26,10 +26,21 @@ async function partesDeCouro(page: Page): Promise<number> {
 
 const giro = (page: Page) => page.evaluate(() => (document.querySelector('model-viewer') as unknown as { getCameraOrbit(): { theta: number } }).getCameraOrbit().theta);
 
-/** Um dedo que desce no quadro, abaixo do cinto, e anda `dx` e `dy` pixels. */
-async function arrastar(page: Page, dx: number, dy: number) {
-  const caixa = (await quadro(page).boundingBox())!;
-  const [x, y] = [caixa.x + caixa.width / 2, caixa.y + caixa.height * 0.85];
+const marcador = (page: Page, letra: string) => page.getByTestId(`marcador-${letra}`);
+const cartaoAberto = (page: Page) => quadro(page).getByRole('button', { name: 'Fechar' }).locator('xpath=ancestor::div[2]');
+
+/** Põe a câmera de um lado do cinto, sem esperar a animação. */
+const olharDe = (page: Page, graus: number) =>
+  page.evaluate((g) => {
+    const mv = document.querySelector('model-viewer') as unknown as { cameraOrbit: string; updateComplete: Promise<boolean>; jumpCameraToGoal(): void };
+    mv.cameraOrbit = `${g}deg 74deg 1.05m`;
+    return mv.updateComplete.then(() => mv.jumpCameraToGoal());
+  }, graus);
+
+/** Um dedo que desce no quadro, abaixo do cinto (ou no meio de `onde`), e anda `dx` e `dy` pixels. */
+async function arrastar(page: Page, dx: number, dy: number, onde?: Locator) {
+  const caixa = (await (onde ?? quadro(page)).boundingBox())!;
+  const [x, y] = [caixa.x + caixa.width / 2, caixa.y + caixa.height * (onde ? 0.5 : 0.85)];
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 6, y: y + (dy * i) / 6 }] });
@@ -103,13 +114,127 @@ test.describe('produto em 3D', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     for (const [i, letra] of ['A', 'B', 'C', 'D', 'E', 'F'].entries()) {
       await partes(page).getByRole('button').nth(i).click();
-      const cartao = quadro(page).getByRole('button', { name: 'Fechar' }).locator('xpath=ancestor::div[2]');
+      const cartao = cartaoAberto(page);
       await expect(cartao).toBeVisible();
       await expect(async () => {
-        const [m, c, q] = [await page.getByTestId(`marcador-${letra}`).boundingBox(), await cartao.boundingBox(), await quadro(page).boundingBox()];
+        const [m, c, q] = [await marcador(page, letra).boundingBox(), await cartao.boundingBox(), await quadro(page).boundingBox()];
         expect(m!.y + m!.height - 8, `marcador ${letra}`).toBeLessThanOrEqual(c!.y);
         expect(m!.y).toBeGreaterThanOrEqual(q!.y);
       }).toPass({ timeout: 8_000 });
     }
+  });
+
+  test('o marcador da peça que está atrás do cinto fica apagado, e volta quando ela vem para a frente', async ({ page }) => {
+    await abrir3D(page);
+    const pregos = marcador(page, 'D');
+    await expect(pregos).toHaveCSS('opacity', '1');
+    await olharDe(page, 180);
+    await expect(pregos).toHaveCSS('opacity', '0.25');
+    await olharDe(page, -20);
+    await expect(pregos).toHaveCSS('opacity', '1');
+  });
+
+  for (const [nome, width, height] of [
+    ['notebook', 1366, 650],
+    ['celular deitado', 844, 390],
+  ] as const) {
+    test.describe(`${nome}, janela baixa`, () => {
+      test.skip(({ isMobile }) => isMobile !== (nome === 'celular deitado'), 'tela do outro aparelho');
+      test.use({ viewport: { width, height } });
+      const alturaDoTopo = async (page: Page) => (await page.locator('header').first().boundingBox())!.height;
+
+      test('o 3D aberto pela miniatura vem para a tela', async ({ page }) => {
+        await page.goto(CINTO);
+        await page.getByRole('button', { name: 'Modelo em 3D: Polipropileno' }).click();
+        await expect(partes(page).getByRole('button', { name: 'Porta-pregos' })).toBeEnabled({ timeout: 30_000 });
+        const [topo, q] = [await alturaDoTopo(page), (await quadro(page).boundingBox())!];
+        const naTela = Math.min(q.y + q.height, height) - Math.max(q.y, topo);
+        expect(naTela, 'pixels do quadro na tela').toBeGreaterThan(Math.min(q.height, height - topo) - 2);
+      });
+
+      test('o cartão aberto pelo marcador aparece inteiro, junto com a peça', async ({ page }) => {
+        await abrir3D(page);
+        await marcador(page, 'D').click();
+        await expect(async () => {
+          const [topo, m, c] = [await alturaDoTopo(page), (await marcador(page, 'D').boundingBox())!, (await cartaoAberto(page).boundingBox())!];
+          expect(c.y + c.height, 'fim do cartão').toBeLessThanOrEqual(height);
+          expect(m.y, 'marcador').toBeGreaterThanOrEqual(topo);
+          expect(m.y + m.height - 8, 'marcador').toBeLessThanOrEqual(c.y);
+        }).toPass({ timeout: 8_000 });
+      });
+    });
+  }
+
+  test('o aparelho perde o vídeo no meio: volta a foto, com um aviso, e o cinto aparece quando a pessoa abre de novo', async ({ playwright, baseURL, isMobile }) => {
+    test.skip(isMobile, 'uma vez basta');
+    // Num navegador só deste teste: derrubar o vídeo dele atrapalharia os outros.
+    const navegador = await playwright.chromium.launch();
+    try {
+      const page = await navegador.newPage({ baseURL, reducedMotion: 'reduce' });
+      await abrir3D(page);
+      const controle = await navegador.newBrowserCDPSession();
+      await controle.send('Browser.crashGpuProcess').catch(() => {});
+      await expect(page.getByText('O 3D parou.')).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(1_200);
+      await verEm3D(page).click();
+      await expect(partes(page).getByRole('button', { name: 'Porta-pregos' })).toBeEnabled({ timeout: 30_000 });
+      await expect.poll(() => partesDeCouro(page)).toBeGreaterThan(0.02);
+    } finally {
+      await navegador.close();
+    }
+  });
+
+  test('com a letra do aparelho no dobro do tamanho, o cartão cabe no quadro, abaixo do botão, e o "×" continua à mão', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'tela estreita');
+    await abrir3D(page);
+    for (const [largura, letra] of [[390, '200%'], [320, '150%']] as const) {
+      await page.setViewportSize({ width: largura, height: 740 });
+      await page.evaluate((tamanho) => (document.documentElement.style.fontSize = tamanho), letra);
+      for (const i of [0, 2, 5]) {
+        await partes(page).getByRole('button').nth(i).click();
+        const [c, b, q] = [(await cartaoAberto(page).boundingBox())!, (await page.getByRole('button', { name: 'Voltar à foto' }).boundingBox())!, (await quadro(page).boundingBox())!];
+        expect(c.y, `${largura} px, destaque ${i}: topo do cartão`).toBeGreaterThanOrEqual(b.y + b.height);
+        expect(c.y + c.height).toBeLessThanOrEqual(q.y + q.height);
+        const titulo = cartaoAberto(page).locator('p').first();
+        expect(await titulo.evaluate((el) => el.scrollWidth - el.clientWidth), `${largura} px, destaque ${i}: o título passa por baixo do "×"`).toBeLessThanOrEqual(0);
+        // O texto que não couber rola dentro do cartão, e o título com o "×" fica no lugar.
+        await cartaoAberto(page).evaluate((el) => (el.scrollTop = el.scrollHeight));
+        const x = (await quadro(page).getByRole('button', { name: 'Fechar' }).boundingBox())!;
+        expect(x.y).toBeGreaterThanOrEqual(c.y);
+        expect(x.y + x.height).toBeLessThanOrEqual(c.y + c.height + 1);
+      }
+    }
+  });
+
+  test('um toque no couro não tira o cinto do lugar', async ({ page, isMobile }) => {
+    await abrir3D(page);
+    const alvo = () => page.evaluate(() => (document.querySelector('model-viewer') as unknown as { getCameraTarget(): object }).getCameraTarget());
+    const antes = await alvo();
+    const caixa = (await quadro(page).boundingBox())!;
+    const couro = [caixa.x + caixa.width * 0.73, caixa.y + caixa.height * 0.68] as const;
+    if (isMobile) await page.touchscreen.tap(...couro);
+    else await page.mouse.click(...couro);
+    await page.waitForTimeout(600);
+    expect(await alvo()).toEqual(antes);
+  });
+
+  test('arrastar a partir de um marcador também gira o cinto; um toque nele abre o cartão', async ({ page, isMobile }) => {
+    await abrir3D(page);
+    const antes = await giro(page);
+    if (isMobile) await arrastar(page, -120, 0, marcador(page, 'B'));
+    else {
+      const m = (await marcador(page, 'B').boundingBox())!;
+      await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(m.x + m.width / 2 - 120, m.y + m.height / 2, { steps: 8 });
+      await page.mouse.up();
+    }
+    await expect.poll(async () => Math.abs((await giro(page)) - antes)).toBeGreaterThan(0.3);
+    await expect(cartaoAberto(page)).toHaveCount(0);
+
+    await olharDe(page, -20);
+    if (isMobile) await marcador(page, 'B').tap();
+    else await marcador(page, 'B').click();
+    await expect(cartaoAberto(page)).toBeVisible();
   });
 });

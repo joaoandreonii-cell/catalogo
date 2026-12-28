@@ -47,18 +47,32 @@ class VisualizadorFalso extends HTMLElement {
   getCameraOrbit() {
     return { theta: Math.PI, phi: 1, radius: 1 };
   }
+  /** A área de dentro do visualizador que ouve o arrasto. */
+  arrastos: PointerEvent[] = [];
+  constructor() {
+    super();
+    const area = document.createElement('div');
+    area.className = 'userInput';
+    area.addEventListener('pointerdown', (e) => this.arrastos.push(e));
+    this.attachShadow({ mode: 'open' }).append(area);
+  }
 }
 
 beforeAll(() => {
   customElements.define('model-viewer', VisualizadorFalso);
   Element.prototype.scrollIntoView = vi.fn();
 });
-/** Com o que o aparelho de mentira desenha em 3D. */
+/** Com o que o aparelho de mentira desenha em 3D, e quantos desenhos de teste ele devolveu. */
 let desenho: 'placa' | 'processador' | null;
+const devolver = vi.fn();
 beforeEach(() => {
   vi.restoreAllMocks();
   desenho = 'placa';
-  const contexto = (_tipo: string, op?: WebGLContextAttributes) => (desenho === 'placa' || (desenho === 'processador' && !op?.failIfMajorPerformanceCaveat) ? {} : null);
+  devolver.mockClear();
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  const desenhoDeTeste = { getExtension: (nome: string) => (nome === 'WEBGL_lose_context' ? { loseContext: devolver } : null) };
+  const contexto = (_tipo: string, op?: WebGLContextAttributes) =>
+    desenho === 'placa' || (desenho === 'processador' && !op?.failIfMajorPerformanceCaveat) ? desenhoDeTeste : null;
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(contexto as never);
   vi.mocked(baixarVisualizador).mockReset().mockResolvedValue({});
 });
@@ -77,6 +91,8 @@ async function abrir() {
   await tocarEm3D();
   avisar('load');
 }
+/** Os elementos que o catálogo trouxe para a tela, na ordem. */
+const trazidos = () => vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[];
 
 describe('Galeria com modelo 3D (spec da fase 9, §3)', () => {
   it('abre na foto, como hoje, com o botão e a miniatura 3D; nada é baixado antes do toque', () => {
@@ -167,6 +183,7 @@ describe('Galeria com modelo 3D (spec da fase 9, §3)', () => {
     mostrar();
     await abrir();
     expect(mv()).not.toHaveAttribute('auto-rotate');
+    mv().jumpCameraToGoal.mockClear();
     fireEvent.click(parte('Porta-pregos'));
     await waitFor(() => expect(mv().jumpCameraToGoal).toHaveBeenCalled());
   });
@@ -239,6 +256,101 @@ describe('Galeria com modelo 3D (spec da fase 9, §3)', () => {
     await waitFor(() => expect(mv()).not.toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à foto' }), { detail: 1 });
     expect(mv()).toBeNull();
+  });
+
+  it('ao abrir, pede mais um desenho: depois de o aparelho perder o vídeo, o primeiro sai em branco, e sem o giro não viria outro', async () => {
+    mostrar();
+    await tocarEm3D();
+    expect(mv().jumpCameraToGoal).not.toHaveBeenCalled();
+    avisar('load');
+    expect(mv().jumpCameraToGoal).toHaveBeenCalledTimes(1);
+  });
+
+  it('o teste do aparelho devolve os desenhos que pediu: o navegador só aceita alguns por página', () => {
+    desenho = 'processador';
+    mostrar();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver em 3D' }));
+    // Sem placa, só o segundo pedido volta com um desenho.
+    expect(devolver).toHaveBeenCalledTimes(1);
+  });
+
+  it('cada marcador diz ao visualizador para onde a peça olha e por onde avisar que ela está na frente', async () => {
+    mostrar();
+    await abrir();
+    for (const letra of ['A', 'B']) {
+      expect(screen.getByTestId(`marcador-${letra}`)).toHaveAttribute('data-normal', '0 0 1');
+      expect(screen.getByTestId(`marcador-${letra}`)).toHaveAttribute('data-visibility-attribute', 'na-frente');
+    }
+  });
+
+  it('o leitor de tela ouve o lado do modelo e a instrução de uso em português', async () => {
+    mostrar();
+    await tocarEm3D();
+    const falas = JSON.parse(mv().getAttribute('a11y')!);
+    expect(falas.front).toBe('Visto de frente');
+    expect(falas['upper-back']).toBe('Visto de trás, por cima');
+    expect(falas['interaction-prompt']).toBe('Use o mouse, o toque ou as setas do teclado para girar.');
+  });
+
+  it('um toque simples no modelo não tira o cinto do lugar', async () => {
+    mostrar();
+    await tocarEm3D();
+    expect(mv()).toHaveAttribute('disable-tap');
+  });
+
+  it.each([
+    ['pelo marcador', () => screen.getByTestId('marcador-B')],
+    ['pela lista', () => parte('Porta-pregos')],
+  ])('o cartão aberto %s é trazido para a tela', async (_nome, onde) => {
+    mostrar();
+    await abrir();
+    fireEvent.click(onde());
+    expect(trazidos().at(-1)).toContainElement(screen.getByText('A bolsa maior.'));
+    expect(trazidos().at(-1)).not.toContainElement(mv() as unknown as HTMLElement);
+  });
+
+  it.each(['Ver em 3D', 'Modelo em 3D: Polipropileno'])('"%s" traz o quadro para a tela', async (nome) => {
+    mostrar();
+    expect(trazidos()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: nome }));
+    await waitFor(() => expect(mv()).not.toBeNull());
+    expect(trazidos()).toHaveLength(1);
+    expect(trazidos()[0]).toContainElement(mv() as unknown as HTMLElement);
+  });
+
+  it('só o Esc fecha o cartão, e só quando não é de outra parte da página: o foco fica onde a pessoa está', async () => {
+    render(<input aria-label="Quantidade" />);
+    mostrar();
+    await abrir();
+    fireEvent.click(parte('Porta-pregos'));
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(screen.getByText('A bolsa maior.')).toBeInTheDocument();
+    const quantidade = screen.getByLabelText('Quantidade');
+    quantidade.focus();
+    fireEvent.keyDown(quantidade, { key: 'Escape' });
+    expect(screen.getByText('A bolsa maior.')).toBeInTheDocument();
+    expect(quantidade).toHaveFocus();
+    parte('Porta-martelo').focus();
+    fireEvent.keyDown(parte('Porta-martelo'), { key: 'Escape' });
+    expect(screen.queryByText('A bolsa maior.')).toBeNull();
+    expect(parte('Porta-pregos')).toHaveFocus();
+  });
+
+  it('o arrasto que começa num marcador gira o modelo; o tremor de um toque, não', async () => {
+    mostrar();
+    await abrir();
+    const marcador = screen.getByTestId('marcador-B');
+    fireEvent.pointerDown(marcador, { pointerId: 7, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(marcador, { pointerId: 7, clientX: 103, clientY: 101 });
+    expect(mv().arrastos).toHaveLength(0);
+    fireEvent.pointerMove(marcador, { pointerId: 7, clientX: 88, clientY: 101 });
+    fireEvent.pointerMove(marcador, { pointerId: 7, clientX: 70, clientY: 101 });
+    // Uma vez só, com o dedo no lugar em que ele pousou: dali em diante quem ouve é o visualizador.
+    expect(mv().arrastos.map((e) => [e.pointerId, e.clientX, e.clientY])).toEqual([[7, 100, 100]]);
+    fireEvent.pointerDown(marcador, { pointerId: 8, clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(marcador, { pointerId: 8, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(marcador, { pointerId: 8, clientX: 60, clientY: 100 });
+    expect(mv().arrastos).toHaveLength(1);
   });
 
   it('aparelho sem WebGL 2: avisa sem baixar nada', () => {

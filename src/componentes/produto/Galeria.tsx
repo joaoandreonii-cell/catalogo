@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LegendaPontos, letraPonto, Marcador } from '@/componentes/vitrine/anatomia';
 import type { Foto } from '@/lib/conteudo/esquemas';
 import type { VarianteDaFoto } from '@/lib/grade/variantes';
@@ -43,6 +43,7 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
   const [fase, setFase] = useState<'foto' | 'abrindo' | '3d'>('foto');
   const [falhas, setFalhas] = useState(0);
   const [aviso, setAviso] = useState('');
+  const galeria = useRef<HTMLDivElement>(null);
   const quadro = useRef<HTMLDivElement>(null);
   const lista = useRef<HTMLOListElement>(null);
   const foto = fotos[atual];
@@ -72,11 +73,35 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
     setAviso(AVISOS[motivo]);
   }
 
+  function tocarDestaque(i: number) {
+    setPontoAtivo(pontoAtivo === i ? null : i);
+    quadro.current?.scrollIntoView({ block: 'nearest' });
+  }
+
   function fecharDestaque() {
     // Quem fechou pelo "×" ou pelo Esc continua do item que abriu; sem isso, o foco do teclado volta ao topo da página.
     if (pontoAtivo !== null) lista.current?.querySelectorAll('button')[pontoAtivo]?.focus({ preventScroll: true });
     setPontoAtivo(null);
   }
+
+  // Quem abre pela miniatura, ou com a janela baixa, pode estar com o quadro fora da tela.
+  useEffect(() => {
+    if (no3D) quadro.current?.scrollIntoView({ block: 'nearest' });
+  }, [no3D]);
+
+  const fecharPeloEsc = useEffectEvent(fecharDestaque);
+  const destaqueAberto = no3D && pontoAtivo !== null;
+  useEffect(() => {
+    if (!destaqueAberto) return;
+    const ouvirTecla = (e: KeyboardEvent) => {
+      // O Esc de quem está na busca ou num campo da grade é de lá: não fecha o cartão nem tira o foco da pessoa.
+      const foco = document.activeElement;
+      const daqui = !foco || foco === document.body || galeria.current?.contains(foco);
+      if (e.key === 'Escape' && daqui) fecharPeloEsc();
+    };
+    window.addEventListener('keydown', ouvirTecla);
+    return () => window.removeEventListener('keydown', ouvirTecla);
+  }, [destaqueAberto]);
 
   useEffect(
     () =>
@@ -90,8 +115,12 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
   );
 
   return (
-    <div className="min-w-0">
-      <div ref={quadro} className="relative aspect-square scroll-mt-20 overflow-hidden bg-fundo-foto">
+    <div ref={galeria} className="min-w-0">
+      {/* No celular deitado, o quadro da largura da página não cabe na altura: com o 3D aberto, ele encolhe até caber. */}
+      <div
+        ref={quadro}
+        className={`relative aspect-square scroll-mt-20 overflow-hidden bg-fundo-foto ${no3D ? '[@media(max-height:500px)]:mx-auto [@media(max-height:500px)]:max-w-[calc(100svh-6rem)]' : ''}`}
+      >
         {fase !== '3d' && (
           <div
             data-testid="caixa-foto"
@@ -133,7 +162,7 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
             ativo={pontoAtivo}
             aoAbrir={() => setFase('3d')}
             aoFalhar={falhar}
-            aoTocar={(i) => setPontoAtivo(pontoAtivo === i ? null : i)}
+            aoTocar={tocarDestaque}
             aoFechar={fecharDestaque}
           />
         )}
@@ -166,10 +195,7 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
                 type="button"
                 disabled={fase === 'abrindo'}
                 aria-pressed={pontoAtivo === i}
-                onClick={() => {
-                  setPontoAtivo(pontoAtivo === i ? null : i);
-                  quadro.current?.scrollIntoView({ block: 'nearest' });
-                }}
+                onClick={() => tocarDestaque(i)}
                 className={`flex min-h-11 w-full items-center gap-2 px-1 text-left uppercase disabled:opacity-60 ${pontoAtivo === i ? 'bg-amarelo-claro' : 'enabled:hover:bg-amarelo-claro'}`}
               >
                 <Marcador indice={i} tamanho="pequeno" />
