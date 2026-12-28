@@ -18,7 +18,10 @@ type Props = {
   agora?: () => number;
 };
 
-type Estado = { tipo: 'tentando'; pendentes: EnvioSalvo[] } | { tipo: 'resultado'; resultado: ResultadoDasTentativas };
+type Estado =
+  | { tipo: 'tentando'; pendentes: EnvioSalvo[] }
+  /** `focar`: a tentativa veio do botão "Tentar agora", e o foco vai para este resultado. */
+  | { tipo: 'resultado'; resultado: ResultadoDasTentativas; focar: boolean };
 
 const juntar = (textos: string[]) => (textos.length < 2 ? textos.join('') : `${textos.slice(0, -1).join(', ')} e ${textos.at(-1)}`);
 
@@ -41,7 +44,7 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
   const [estado, setEstado] = useState<Estado | null>(null);
   const vivo = useRef(true);
 
-  const tentar = useCallback(async () => {
+  const tentar = useCallback(async (focar: boolean) => {
     const pendentes = pendentesParaTentar(envios, email, agora());
     if (pendentes.length === 0) return;
     setEstado({ tipo: 'tentando', pendentes });
@@ -52,7 +55,7 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
       if (armazemPedido.obter().itens.length === 0) envios.esquecerGravados();
       aoGravar?.();
     }
-    if (vivo.current) setEstado({ tipo: 'resultado', resultado });
+    if (vivo.current) setEstado({ tipo: 'resultado', resultado, focar });
   }, [api, envios, email, aoGravar, agora]);
 
   // Uma vez por vez que a página abre (ou que entra outra conta): repetir é pelo botão. A função mais nova fica numa referência para
@@ -61,21 +64,18 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
   ultimaTentativa.current = tentar;
   useEffect(() => {
     vivo.current = true;
-    void ultimaTentativa.current();
+    void ultimaTentativa.current(false);
     return () => {
       vivo.current = false;
     };
   }, [email]);
 
   // "Tentar agora": o botão que a pessoa tocou sai da tela (entra "Tentando de novo…" e depois o resultado), e o foco iria para o início
-  // da página. Quando o resultado chega, o foco vai para ele.
+  // da página. Quando o resultado chega, o foco vai para ele. O pedido de foco anda junto com o resultado, e não numa referência à
+  // parte: o efeito do resultado anterior pode rodar só depois do toque no botão, e gastaria o pedido na caixa que está saindo.
   const resultadoNaTela = useRef<HTMLDivElement>(null);
-  const focarNoResultado = useRef(false);
   useEffect(() => {
-    if (estado?.tipo === 'resultado' && focarNoResultado.current) {
-      focarNoResultado.current = false;
-      resultadoNaTela.current?.focus();
-    }
+    if (estado?.tipo === 'resultado' && estado.focar) resultadoNaTela.current?.focus();
   }, [estado]);
 
   if (!estado) return null;
@@ -94,14 +94,7 @@ export function AvisoDoHistorico({ email, api, envios, aoGravar, agora = () => D
       {faltam.length > 0 && (
         <div role="alert" className={ERRO}>
           <p>{naoEntrou(faltam)} Vamos tentar de novo na próxima vez que você abrir esta página.</p>
-          <button
-            type="button"
-            onClick={() => {
-              focarNoResultado.current = true;
-              void tentar();
-            }}
-            className={`${BOTAO_SECUNDARIO} mt-3`}
-          >
+          <button type="button" onClick={() => void tentar(true)} className={`${BOTAO_SECUNDARIO} mt-3`}>
             Tentar agora
           </button>
         </div>

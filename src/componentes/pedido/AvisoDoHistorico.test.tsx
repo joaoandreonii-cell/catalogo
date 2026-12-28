@@ -70,6 +70,24 @@ describe('AvisoDoHistorico', () => {
     await waitFor(() => expect(entrou.parentElement).toHaveFocus());
   });
 
+  it('"Tentar agora" tocado assim que aparece também leva o foco ao resultado novo', async () => {
+    envios.registrar(EMAIL, [CINTO], '', ENVIADO);
+    gravarPedido.mockRejectedValueOnce(erro(0, 'rede'));
+    // O observador roda logo que o botão entra na página, antes dos efeitos (useEffect) do resultado que falhou: é a ordem que, de vez
+    // em quando, também acontecia com o clique depois do findByRole.
+    const observador = new MutationObserver(() => {
+      const botao = screen.queryByRole('button', { name: 'Tentar agora' });
+      if (!botao) return;
+      observador.disconnect();
+      fireEvent.click(botao);
+    });
+    observador.observe(document.body, { childList: true, subtree: true });
+    mostrar();
+    const entrou = await screen.findByText('O pedido enviado em 03/11/2026 14:32 entrou no seu histórico.');
+    expect(gravarPedido).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(entrou.parentElement).toHaveFocus());
+  });
+
   it('vários pedidos: diz quantos e quando foram enviados', async () => {
     envios.registrar(EMAIL, [CINTO], '', ENVIADO);
     envios.registrar(EMAIL, [{ ...CINTO, quantidades: { _: 7 } }], '', ENVIADO + 60_000);
