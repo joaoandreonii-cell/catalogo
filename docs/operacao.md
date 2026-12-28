@@ -141,7 +141,7 @@ Se o `SITE_URL` não for o endereço real do site, o `npm run conferir` (2.6) ac
 npm run conferir -- https://<projeto>.pages.dev
 ```
 
-Tem de terminar em **"17 de 17 conferências passaram."**
+Tem de terminar em **"18 de 18 conferências passaram."**
 - Se "Variáveis do painel na Cloudflare" falhar, a mensagem diz quais faltam.
 - Se "API (Pages Functions)", "API da tela Clientes", "API da área do cliente", "Preços só para quem entrou" ou "Histórico de pedidos só para quem entrou" falhar com 404, as Functions não foram publicadas: confira se a pasta `functions/` (com as subpastas `functions/api/clientes/` e `functions/api/cliente/`) está no repositório e o log do build.
 - Se só "Navegação entre páginas (segmentos do Next)" falhar, o site funciona (cada clique carrega a página inteira, um pouco mais devagar): anote e siga; quem cuida do código vê depois.
@@ -243,7 +243,7 @@ Quando o token vence, o painel não abre: mostra "Não foi possível abrir o pai
    - Se o DNS do domínio estiver na Cloudflare, a Cloudflare cria o registro sozinha.
    - Se estiver em outro lugar, crie no provedor o registro **CNAME** que a Cloudflare mostrar (`catalogo` → `<projeto>.pages.dev`) e espere a verificação (de minutos a horas).
 2. Troque `SITE_URL` (Production e Preview) pelo endereço novo, com `https://`, e use **Retry deployment**: os QR codes e os botões de pedido dos PDFs, o sitemap e as prévias dos links passam a usar o domínio.
-3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 17 de 17.
+3. `npm run conferir -- https://catalogo.pacce.com.br` tem de dar 18 de 18.
 4. No painel, entre de novo (a sessão é por endereço).
 5. **Regra contra tentativas em rajada** (só com a zona do domínio na Cloudflare): **Security** → **WAF** → **Rate limiting rules** → **Create rule**:
    - *If incoming requests match:* **URI Path** *equals* `/api/login`;
@@ -402,7 +402,7 @@ Faça com um e-mail seu e o WhatsApp da loja. **O pedido de teste chega de verda
 6. **Bloqueie** o cliente: o site volta a ser o de quem não entrou, sem nenhum valor. **Desbloqueie**, entre de novo e **exclua** o cliente de teste.
 
 **O que o agente confere por fora,** sem precisar de você:
-- o `npm run conferir`: 17 de 17, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente) e "Histórico de pedidos só para quem entrou" (as três rotas do histórico respondem 401 sem a sessão);
+- o `npm run conferir`: 18 de 18, inclusive "Preços só para quem entrou" (a rota dos preços responde 401 sem a sessão do cliente) e "Histórico de pedidos só para quem entrou" (as três rotas do histórico respondem 401 sem a sessão);
 - a página anônima não faz nenhuma chamada a `/api`, e nenhum arquivo do site nem o PDF tem preço;
 - o PageSpeed das páginas públicas continua com 90 ou mais em desempenho e acessibilidade.
 
@@ -422,7 +422,7 @@ O número do pedido aparece só em **Seus pedidos** e no painel: a mensagem do W
 
 Só o botão **Enviar pelo WhatsApp** guarda o pedido no histórico, no clique (mesmo que a pessoa responda "Não, manter" depois, o pedido já foi guardado). **Copiar pedido** não guarda: o pedido colado à mão no WhatsApp não aparece em **Seus pedidos** nem no painel.
 
-**O que o agente confere por fora,** sem precisar de você: o `npm run conferir` com 17 de 17, e que `catalogo.json`, `out/` e os PDFs continuam sem preço.
+**O que o agente confere por fora,** sem precisar de você: o `npm run conferir` com 18 de 18, e que `catalogo.json`, `out/` e os PDFs continuam sem preço.
 
 ## 12. Incidente com dados de clientes
 

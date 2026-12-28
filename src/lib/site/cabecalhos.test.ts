@@ -40,14 +40,14 @@ describe('public/_headers (spec §13)', () => {
     expect(r.get('/pdf/*')).toEqual({ 'Cache-Control': 'no-cache' });
   });
 
-  it('o que tem hash no nome (scripts, estilos e fontes do Next, e as fotos) fica guardado por um ano', () => {
-    for (const caminho of ['/_next/static/*', '/img/*']) {
+  it('o que tem hash no nome (scripts, estilos e fontes do Next, as fotos e os modelos 3D) fica guardado por um ano', () => {
+    for (const caminho of ['/_next/static/*', '/img/*', '/modelos/*']) {
       expect(r.get(caminho), caminho).toEqual({ 'Cache-Control': 'public, max-age=31536000, immutable' });
     }
   });
 
   it('só estas regras: as outras páginas e arquivos ficam com o padrão da Cloudflare (revalidar sempre)', () => {
-    expect([...r.keys()]).toEqual(['/*', '/admin', '/admin/*', '/entrar', '/cadastro', '/conta', '/versao.json', '/catalogo.json', '/pdf/*', '/_next/static/*', '/img/*']);
+    expect([...r.keys()]).toEqual(['/*', '/admin', '/admin/*', '/entrar', '/cadastro', '/conta', '/versao.json', '/catalogo.json', '/pdf/*', '/_next/static/*', '/img/*', '/modelos/*']);
   });
 });
 

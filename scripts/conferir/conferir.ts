@@ -1,4 +1,5 @@
 import { urlWebp } from '../../src/lib/imagens/variantes';
+import PRONTOS from '../../src/lib/modelos/prontos.json';
 import { tamanhoArquivo } from '../../src/lib/texto/tamanho';
 
 /**
@@ -120,6 +121,18 @@ const CONFERENCIAS: [string, Conferir][] = [
       // guardado por um ano fica num endereço que ninguém pede de novo (veja useUrlDaFoto).
       const r = await pedir(urlWebp(arquivo, 400));
       return [...status(r, 200), ...(r.status === 200 ? cache(r, IMUTAVEL) : [])];
+    },
+  ],
+  [
+    'Modelos em 3D guardados por um ano',
+    async ({ pedir }) => {
+      // Os arquivos que a ficha dos modelos cita (fase 9): o modelo, a luz do estúdio e a miniatura.
+      const erros: string[] = [];
+      for (const arquivo of new Set(PRONTOS.modelos.flatMap((m) => [m.glb, m.luz, m.miniatura]))) {
+        const r = await pedir(arquivo, { method: 'HEAD' });
+        erros.push(...(r.status === 200 ? cache(r, IMUTAVEL) : status(r, 200)).map((erro) => `${arquivo} ${erro}`));
+      }
+      return erros;
     },
   ],
   [

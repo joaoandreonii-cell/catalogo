@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import PRONTOS from '../../src/lib/modelos/prontos.json';
 import { conferirSite, formatarConferencias, type Buscar, type Conferencia } from './conferir';
 
 const BASE = 'https://catalogo.exemplo.dev';
@@ -6,6 +7,8 @@ const SHA = '0123456789abcdef0123456789abcdef01234567';
 const HTML = { 'content-type': 'text/html; charset=utf-8' };
 const JSON_ = { 'content-type': 'application/json; charset=utf-8' };
 const PAINEL = { ...HTML, 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' };
+const UM_ANO = { 'cache-control': 'public, max-age=31536000, immutable' };
+const MODELO = PRONTOS.modelos[0];
 
 type Resposta = { status?: number; cabecalhos?: Record<string, string>; corpo?: string };
 
@@ -24,6 +27,7 @@ function siteCerto(): Record<string, Resposta> {
     },
     'HEAD /pdf/catalogo-completo.pdf': { cabecalhos: { 'content-type': 'application/pdf', 'content-length': '1782579', 'cache-control': 'no-cache' } },
     'GET /img/coleira-0a1b2c3d-400.webp': { cabecalhos: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable' }, corpo: 'webp' },
+    ...Object.fromEntries([MODELO.glb, MODELO.luz, MODELO.miniatura].map((arquivo) => [`HEAD ${arquivo}`, { cabecalhos: UM_ANO }])),
     'GET /robots.txt': { cabecalhos: { 'content-type': 'text/plain' }, corpo: `User-Agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n` },
     'GET /sitemap.xml': { cabecalhos: { 'content-type': 'application/xml' }, corpo: `<urlset><url><loc>${BASE}/</loc></url></urlset>` },
     'GET /api/estado': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },
@@ -72,6 +76,7 @@ describe('conferirSite', () => {
       'Preços fora do site público',
       'PDF completo',
       'Fotos guardadas por um ano',
+      'Modelos em 3D guardados por um ano',
       'SITE_URL no sitemap e no robots.txt',
       'API (Pages Functions)',
       'API da tela Clientes',
@@ -151,6 +156,12 @@ describe('conferirSite', () => {
     ['catálogo ainda com max-age', (s) => void (s['GET /catalogo.json'].cabecalhos = { ...JSON_, 'cache-control': 'public, max-age=60' }), 'Catálogo (catalogo.json): Cache-Control "public, max-age=60", esperado "no-cache"'],
     ['PDF completo acima de 8 MB', (s) => void (s['HEAD /pdf/catalogo-completo.pdf'].cabecalhos!['content-length'] = String(9 * 1024 * 1024)), 'PDF completo: 9,0 MB, acima dos 8 MB do critério'],
     ['fotos sem o cache longo', (s) => void (s['GET /img/coleira-0a1b2c3d-400.webp'].cabecalhos = { 'content-type': 'image/webp' }), 'Fotos guardadas por um ano: Cache-Control "(nenhum)", esperado "public, max-age=31536000, immutable"'],
+    ['o modelo em 3D que não subiu', (s) => void delete s[`HEAD ${MODELO.glb}`], `Modelos em 3D guardados por um ano: ${MODELO.glb} respondeu 404, esperado 200`],
+    [
+      'a luz do 3D sem o cache longo',
+      (s) => void (s[`HEAD ${MODELO.luz}`].cabecalhos = {}),
+      `Modelos em 3D guardados por um ano: ${MODELO.luz} Cache-Control "(nenhum)", esperado "public, max-age=31536000, immutable"`,
+    ],
     [
       'sem os arquivos de segmento do Next (o build do Windows os grava em subpastas)',
       (s) => void delete s['GET /__next.!KHNpdGUp.__PAGE__.txt'],
