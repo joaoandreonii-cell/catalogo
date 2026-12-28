@@ -453,7 +453,7 @@ Os prazos são os da Resolução CD/ANPD nº 15/2024, com o prazo em dobro que a
 
 - **De onde vem.** Um programa do próprio projeto, na pasta `modelos/`, monta o cinto peça por peça, com medidas em milímetros. Ele grava os arquivos prontos em `public/modelos/` e a ficha deles em `src/lib/modelos/prontos.json`. O build do site só copia esses arquivos, e nada vem de outro endereço.
 - **Ele gira sozinho até o primeiro toque,** menos em dois casos: quando a pessoa pediu menos movimento no aparelho, e em computador sem placa de vídeo (ou com a aceleração gráfica do navegador desligada), em que o giro contínuo travaria a página.
-- **O painel não mexe no 3D.** O modelo é ligado ao produto e ao item *Polipropileno* da grade. Se a loja excluir um dos dois, o botão some e o site publica normalmente. Trocar o nome, a REF, as fotos ou os textos do produto não desliga o 3D.
+- **O painel não mexe no 3D.** O modelo é ligado ao produto e ao item *Polipropileno* da grade. Se a loja excluir um dos dois, o 3D some e o site publica normalmente. Trocar o nome, a REF ou os textos do produto não desliga o 3D. Já ao trocar a foto da cinta de polipropileno, é preciso escolher de novo, em **A foto 1 mostra**, o item *Polipropileno*: o botão só aparece na foto ligada a ele. Sem isso, sobra a miniatura **3D**, embaixo do quadro.
 - **Cadastrar um produto não cria o 3D dele.** Cada produto precisa do seu modelo, feito por quem programa.
 - **Corrigir o modelo** é trabalho de quem programa:
   1. Mude as medidas em `modelos/cinto-carpinteiro/medidas.ts`, as cores em `modelos/cinto-carpinteiro/gerar.ts` (`MATERIAIS`) ou os textos dos destaques em `modelos/cinto-carpinteiro/destaques.ts`.

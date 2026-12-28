@@ -137,6 +137,13 @@ describe('docs/operacao.md, 13 (o produto em 3D)', () => {
     expect(citados.filter((arquivo) => !fs.existsSync(path.resolve(arquivo)))).toEqual([]);
     expect(ler('docs/operacao.md')).toContain('13. [O produto em 3D](#13-o-produto-em-3d)');
   });
+
+  it('avisa que a foto nova do cinto tem de ser ligada ao Polipropileno, senão o botão "Ver em 3D" some (também no guia do painel)', () => {
+    const guia = ler('docs/guia-do-painel.md').split('**O cinto em 3D.**')[1]?.split('## 6.')[0] ?? '';
+    const operacao = ler('docs/operacao.md').split('## 13. O produto em 3D')[1] ?? '';
+    for (const texto of [guia, operacao]) expect(texto).toMatch(/troc[^.]*foto[^.]*\*\*A foto \d mostra\*\*[^.]*\*Polipropileno\*/i);
+    expect(operacao).not.toMatch(/as fotos ou os textos do produto não desliga/);
+  });
 });
 
 describe('o guia do painel e as capturas da tela Clientes (fase 8d)', () => {
