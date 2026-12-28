@@ -20,6 +20,7 @@ Nada aqui pede programação. Os comandos rodam na pasta do projeto, num termina
 10. [Problemas comuns](#10-problemas-comuns)
 11. [Área do cliente](#11-área-do-cliente)
 12. [Incidente com dados de clientes](#12-incidente-com-dados-de-clientes)
+13. [O produto em 3D](#13-o-produto-em-3d)
 
 ## 1. Como o catálogo funciona
 
@@ -312,6 +313,9 @@ O endereço `<projeto>.pages.dev` continua funcionando. Para mandar quem chega p
 | O cliente diz que o código não chega | o e-mail não tem cadastro aprovado (a tela é a mesma de propósito), foi para o spam, ou o Resend está desligado ou no limite do dia | confira na tela Clientes se ele está ativo e com o e-mail certo; se estiver, peça que olhe o spam |
 | "Muitos códigos pedidos" ou "Muitos pedidos de cadastro" | o limite contra abuso: 5 códigos por e-mail e 20 por conexão por hora, e 5 pedidos de cadastro por conexão por dia | espere o tempo da mensagem; um cliente de verdade raramente chega lá |
 | "O e-mail não foi enviado; avise o cliente pelo WhatsApp." | limite do dia do Resend (100), domínio que deixou de estar verificado ou Resend fora do ar | avise o cliente; se repetir, confira o domínio e a chave no Resend (seção 11.2) |
+| "O 3D não abriu. Confira a conexão e toque de novo" | a internet caiu enquanto o modelo (1,6 MB) era baixado | toque de novo em **Ver em 3D**; se acontecer com todos, rode o `npm run conferir`: a conferência Modelos em 3D guardados por um ano diz se falta algum arquivo |
+| "O 3D parou." | o aparelho ficou sem memória de vídeo, por exemplo com muitas abas abertas | toque de novo em **Ver em 3D**; se repetir, feche outras abas |
+| "Este aparelho não consegue mostrar o 3D" | navegador antigo, sem WebGL 2, ou com o WebGL desligado | use um navegador atualizado; a foto continua valendo |
 
 ## 11. Área do cliente
 
@@ -442,3 +446,16 @@ Um incidente é qualquer acesso, perda ou vazamento dos dados dos clientes que n
 4. **Registrar:** guarde o registro do incidente por pelo menos **5 anos**, mesmo quando não precisar comunicar. Anote o que houve, o que foi feito, se foi comunicado e por quê.
 
 Os prazos são os da Resolução CD/ANPD nº 15/2024, com o prazo em dobro que a Resolução CD/ANPD nº 2/2022 dá às empresas de pequeno porte. Eles foram conferidos em 25/10/2026: confira a versão em vigor no site da ANPD e, se puder, com o advogado ou o contador da loja.
+
+## 13. O produto em 3D
+
+É um piloto (fase 9): só o **Cinto para Carpinteiro em Couro Cromo** na cinta de polipropileno, a Ref. 1727, tem modelo em 3D. Ele abre pelo botão **Ver em 3D**, sobre a foto.
+
+- **De onde vem.** Um programa do próprio projeto, na pasta `modelos/`, monta o cinto peça por peça, com medidas em milímetros. Ele grava os arquivos prontos em `public/modelos/` e a ficha deles em `src/lib/modelos/prontos.json`. O build do site só copia esses arquivos, e nada vem de outro endereço.
+- **Ele gira sozinho até o primeiro toque,** menos em dois casos: quando a pessoa pediu menos movimento no aparelho, e em computador sem placa de vídeo (ou com a aceleração gráfica do navegador desligada), em que o giro contínuo travaria a página.
+- **O painel não mexe no 3D.** O modelo é ligado ao produto e ao item *Polipropileno* da grade. Se a loja excluir um dos dois, o botão some e o site publica normalmente. Trocar o nome, a REF, as fotos ou os textos do produto não desliga o 3D.
+- **Cadastrar um produto não cria o 3D dele.** Cada produto precisa do seu modelo, feito por quem programa.
+- **Corrigir o modelo** é trabalho de quem programa:
+  1. Mude as medidas em `modelos/cinto-carpinteiro/medidas.ts`, as cores em `modelos/cinto-carpinteiro/gerar.ts` (`MATERIAIS`) ou os textos dos destaques em `modelos/cinto-carpinteiro/destaques.ts`.
+  2. Rode `npm run modelos`. Leva perto de um minuto e troca os arquivos prontos.
+  3. Confira a página e faça um commit só, com as fontes e os arquivos prontos. Se alguém esquecer o passo 2, o `npm test` acusa.

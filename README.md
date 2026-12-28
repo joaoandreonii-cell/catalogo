@@ -7,8 +7,9 @@ Catálogo virtual de atacado da Pacce Coleiras: o lojista navega pelos produtos,
 - **Painel:** telas estáticas que falam com uma API nas Pages Functions (`functions/api/`), que grava no GitHub com um token que nunca sai do servidor.
 - **PDFs:** gerados no build (`@react-pdf/renderer`), nunca no navegador.
 - **Área do cliente (fase 8):** clientes aprovados entram com um código enviado por e-mail e veem os preços (Lojista ou Atacado) e o histórico dos próprios pedidos. Os clientes e os pedidos ficam num banco D1 da Cloudflare, nunca no Git, e o site estático e os PDFs continuam sem preço. Ela só aparece no site quando a chave pública do Turnstile está cadastrada (seção 11 de [Operação](docs/operacao.md)).
+- **Produto em 3D (fase 9, piloto):** um cinto tem um modelo que o lojista gira na página do produto. O modelo é montado por um programa em `modelos/` e servido pelo próprio site (seção 13 de [Operação](docs/operacao.md)).
 
-O desenho completo está no [spec](docs/superpowers/specs/2026-10-01-catalogo-real-acessorios-design.md) e, para a área do cliente e os preços, no [spec da fase 8](docs/superpowers/specs/2026-10-22-fase-8-area-do-cliente-design.md); os planos de cada fase, em [docs/superpowers/plans](docs/superpowers/plans).
+O desenho completo está no [spec](docs/superpowers/specs/2026-10-01-catalogo-real-acessorios-design.md). A área do cliente e os preços têm o [spec da fase 8](docs/superpowers/specs/2026-10-22-fase-8-area-do-cliente-design.md), e o 3D, o [spec da fase 9](docs/superpowers/specs/2026-12-26-produto-em-3d-design.md). Os planos de cada fase ficam em [docs/superpowers/plans](docs/superpowers/plans).
 
 ## Documentos
 
@@ -22,6 +23,7 @@ content/            o catálogo: config, linhas, categorias, cores, produtos/*.j
 src/app/            páginas do site, em (site)/, e do painel, em admin/
 src/componentes/    telas (vitrine, grade, pedido, painel)
 src/lib/            regras sem tela: conteúdo, grade, pedido, PDF, painel e a API (src/lib/api roda nos Workers)
+modelos/            o programa que monta os modelos 3D; os arquivos prontos ficam em public/modelos/
 functions/api/      as Pages Functions: um arquivo por rota, que chama src/lib/api (painel em clientes/ e na raiz; área do cliente em cliente/)
 scripts/            build (validar, imagens, PDFs, índices), servidores locais, conferência e capturas do guia
 scripts/fixtures/   a cópia fixa do conteúdo inicial (com os cintos já mesclados, fase 7b), gabarito dos testes
@@ -68,6 +70,7 @@ Abra `http://127.0.0.1:4175/admin` e entre com essa senha. `PAINEL_CONTEUDO=scri
 | `npm run conferir -- <url>` | confere o site publicado, só lendo (cabeçalhos, páginas, navegação, versão, preços fora do site, PDF, modelos em 3D, API do painel, da tela Clientes e da área do cliente, e os preços e o histórico de pedidos só para quem entrou): 18 conferências |
 | `npm run guia:capturas` | refaz as imagens do guia do painel (depois de `npm run build:teste`) |
 | `npm run logos` | refaz os logos de `public/marca`, o ícone do site e o `favicon.ico` a partir do PDF do logo (`assets/marca/logo-pacce.pdf`) |
+| `npm run modelos` | monta os modelos 3D de novo, em `public/modelos/` (depois de mexer em `modelos/`; perto de um minuto) |
 | `npm run importar` | a importação do protótipo (fase 1; não roda de novo) |
 | `npm test` | testes unitários e de componente (Vitest) |
 | `npm run test:watch` | os mesmos, refazendo a cada mudança |

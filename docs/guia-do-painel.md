@@ -60,6 +60,8 @@ Os pontos explicam detalhes do produto sobre a foto (até 6 por foto). Abra **Po
 
 Para mudar um ponto de lugar, arraste-o, use as setas do teclado com ele selecionado, ou mude os números de posição.
 
+**O cinto em 3D.** O Cinto para Carpinteiro em Couro Cromo tem também um modelo em 3D, que o lojista abre pelo botão **Ver em 3D**, na foto do item *Polipropileno*. O 3D não se edita no painel nem aparece em **Ver como vai ficar**: para mudar um texto ou uma medida dele, fale com quem cuida do site. Se você excluir o produto ou tirar o *Polipropileno* da grade, o botão some, e o resto da página continua igual.
+
 ## 6. Ficha técnica
 
 Pares de rótulo e valor, como "Material: Couro". Use **Adicionar item**, e ↑ e ↓ para a ordem.

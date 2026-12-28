@@ -129,6 +129,16 @@ describe('docs/operacao.md, 11.4 (ligar a área do cliente)', () => {
   });
 });
 
+describe('docs/operacao.md, 13 (o produto em 3D)', () => {
+  it('está no sumário, e todo arquivo que ela manda abrir existe', () => {
+    const secao = ler('docs/operacao.md').split('## 13. O produto em 3D')[1] ?? '';
+    const citados = [...secao.matchAll(/`((?:modelos|public|src)\/[^`]*)`/g)].map((m) => m[1]);
+    expect(citados).toHaveLength(6);
+    expect(citados.filter((arquivo) => !fs.existsSync(path.resolve(arquivo)))).toEqual([]);
+    expect(ler('docs/operacao.md')).toContain('13. [O produto em 3D](#13-o-produto-em-3d)');
+  });
+});
+
 describe('o guia do painel e as capturas da tela Clientes (fase 8d)', () => {
   it('a legenda da captura da lista não promete o "Último pedido" em todos os clientes (a captura mostra só o primeiro)', () => {
     const legenda = ler('docs/guia-do-painel.md')
