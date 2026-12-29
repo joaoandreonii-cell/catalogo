@@ -40,5 +40,11 @@
     "linha": "acessorios",
     "nome": "Personalizáveis",
     "ordem": 3
+  },
+  {
+    "id": "guia-peitoral",
+    "linha": "pet",
+    "nome": "Guia + Peitoral",
+    "ordem": 2
   }
 ]

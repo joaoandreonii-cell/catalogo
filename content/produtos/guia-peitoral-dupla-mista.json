@@ -1,0 +1,154 @@
+{
+  "id": "guia-peitoral-dupla-mista",
+  "nome": "Guia + Peitoral Dupla Mista",
+  "linha": "pet",
+  "categoria": "guia-peitoral",
+  "ordem": 10,
+  "ativo": true,
+  "ref": "1804",
+  "resumo": "Conjunto de guia e peitoral em fita dupla de polipropileno e poliéster, com fivela e mosquetão de metal, em 12 tamanhos e 5 cores.",
+  "descricao": "Confeccionada com uma fita de polipropileno e uma de poliéster (materiais sintéticos derivados do petróleo), costuradas uma sobre a outra.\n\nPossui meia argola, fivela e passador em ferro niquelado, e mosquetão em metal (zamak).\n\nCuidados com o produto:\n\n- Lavável em máquina\n- Evitar contato com superfícies superaquecidas\n- Evitar armazenar em locais junto a produtos que contenham sal, como a ração (evita a oxidação dos metais)\n- Evitar contato com produtos corrosivos",
+  "ficha": [
+    {
+      "rotulo": "Material",
+      "valor": "Polipropileno e poliéster, fita dupla costurada"
+    },
+    {
+      "rotulo": "Ferragens",
+      "valor": "Meia argola, fivela e passador em ferro niquelado; mosquetão em zamak"
+    },
+    {
+      "rotulo": "Limpeza",
+      "valor": "Lavável em máquina"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "guia-peitoral-dupla-mista-b9a2ab2b.jpg",
+      "alt": "Guia + Peitoral Dupla Mista preta com estampa de patinhas e ossos",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-581450d5.jpg",
+      "alt": "Guia + Peitoral Dupla Mista azul com estampa de patinhas coloridas",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-771b7e7f.jpg",
+      "alt": "Guia + Peitoral Dupla Mista vermelha com estampa de patinhas coloridas",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-8e51f620.jpg",
+      "alt": "Guia + Peitoral Dupla Mista rosa com estampa de corações",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-3604d771.jpg",
+      "alt": "Peitoral vermelho visto de perto, preso à guia pelo mosquetão",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-45bd0666.jpg",
+      "alt": "Detalhe da fivela e dos ilhoses de regulagem do peitoral preto",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-22b571f2.jpg",
+      "alt": "Detalhe da fivela e do passador em ferro niquelado",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-25113661.jpg",
+      "alt": "Detalhe do mosquetão de metal que prende a guia ao peitoral",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-dupla-mista-0bfe02a7.jpg",
+      "alt": "Detalhe da alça da guia em fita dupla",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "n-00",
+          "rotulo": "Nº 00"
+        },
+        {
+          "id": "n-0",
+          "rotulo": "Nº 0"
+        },
+        {
+          "id": "n-01",
+          "rotulo": "Nº 01"
+        },
+        {
+          "id": "n-02",
+          "rotulo": "Nº 02"
+        },
+        {
+          "id": "n-03",
+          "rotulo": "Nº 03"
+        },
+        {
+          "id": "n-04",
+          "rotulo": "Nº 04"
+        },
+        {
+          "id": "n-05",
+          "rotulo": "Nº 05"
+        },
+        {
+          "id": "n-06",
+          "rotulo": "Nº 06"
+        },
+        {
+          "id": "n-07",
+          "rotulo": "Nº 07"
+        },
+        {
+          "id": "n-08",
+          "rotulo": "Nº 08"
+        },
+        {
+          "id": "n-09",
+          "rotulo": "Nº 09"
+        },
+        {
+          "id": "n-10",
+          "rotulo": "Nº 10"
+        }
+      ]
+    },
+    "secundario": {
+      "nome": "Cor",
+      "tipo": "cor",
+      "valores": [
+        {
+          "id": "azul"
+        },
+        {
+          "id": "preto"
+        },
+        {
+          "id": "rosa"
+        },
+        {
+          "id": "verde"
+        },
+        {
+          "id": "vermelho"
+        }
+      ]
+    },
+    "indisponiveis": []
+  },
+  "revisar": [
+    "medidas",
+    "referencia"
+  ]
+}

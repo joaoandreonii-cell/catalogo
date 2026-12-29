@@ -1,0 +1,148 @@
+{
+  "id": "guia-peitoral-regulavel-dupla-mista",
+  "nome": "Guia + Peitoral Regulável Dupla Mista",
+  "linha": "pet",
+  "categoria": "guia-peitoral",
+  "ordem": 20,
+  "ativo": true,
+  "ref": "1706",
+  "resumo": "Conjunto de guia e peitoral regulável em fita dupla de polipropileno e poliéster, com fecho em poliacetal, em 7 tamanhos e 5 cores.",
+  "descricao": "Confeccionada com uma fita de polipropileno e uma de poliéster (materiais sintéticos derivados do petróleo), costuradas uma sobre a outra. Por ser regulável, proporciona maior possibilidade de ajuste ao tamanho do pet.\n\nPossui fecho em poliacetal (plástico de alta resistência); argolas, meia argolas e reguladores em ferro niquelado; e mosquetão em metal (zamak).\n\nCuidados com o produto:\n\n- Lavável em máquina\n- Evitar contato com superfícies superaquecidas\n- Evitar armazenar em locais junto a produtos que contenham sal, como a ração (evita a oxidação dos metais)\n- Evitar contato com produtos corrosivos",
+  "ficha": [
+    {
+      "rotulo": "Material",
+      "valor": "Polipropileno e poliéster, fita dupla costurada"
+    },
+    {
+      "rotulo": "Fecho",
+      "valor": "Poliacetal (plástico de alta resistência)"
+    },
+    {
+      "rotulo": "Ferragens",
+      "valor": "Argolas, meia argolas e reguladores em ferro niquelado; mosquetão em zamak"
+    },
+    {
+      "rotulo": "Limpeza",
+      "valor": "Lavável em máquina"
+    }
+  ],
+  "fotos": [
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-2f8654a1.jpg",
+      "alt": "Guia + Peitoral Regulável Dupla Mista azul com estampa de cachorrinhos",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-d270f0f4.jpg",
+      "alt": "Guia + Peitoral Regulável Dupla Mista vermelha com estampa de patinhas coloridas",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-ffe0d31b.jpg",
+      "alt": "Guia + Peitoral Regulável Dupla Mista preta com estampa pet colorida",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-1b8d0131.jpg",
+      "alt": "Guia + Peitoral Regulável Dupla Mista rosa com estampa de patinhas",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-c978ef3e.jpg",
+      "alt": "Guia + Peitoral Regulável Dupla Mista verde com estampa camuflada",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-80d560a5.jpg",
+      "alt": "Detalhe do regulador e das argolas do peitoral verde",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-b06fa249.jpg",
+      "alt": "Detalhe da costura da fita dupla no peitoral verde",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-2a8f8936.jpg",
+      "alt": "Detalhe do fecho em poliacetal do peitoral azul",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-fb82f5bf.jpg",
+      "alt": "Detalhe dos reguladores em ferro niquelado do peitoral azul",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-cf190123.jpg",
+      "alt": "Detalhe do mosquetão de metal e do fecho no conjunto rosa",
+      "pontos": []
+    },
+    {
+      "arquivo": "guia-peitoral-regulavel-dupla-mista-d03033ed.jpg",
+      "alt": "Detalhe da alça da guia em fita dupla",
+      "pontos": []
+    }
+  ],
+  "grade": {
+    "principal": {
+      "nome": "Tamanho",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "n-02",
+          "rotulo": "Nº 02"
+        },
+        {
+          "id": "n-04",
+          "rotulo": "Nº 04"
+        },
+        {
+          "id": "n-06",
+          "rotulo": "Nº 06"
+        },
+        {
+          "id": "n-08",
+          "rotulo": "Nº 08"
+        },
+        {
+          "id": "n-10",
+          "rotulo": "Nº 10"
+        },
+        {
+          "id": "n-12",
+          "rotulo": "Nº 12"
+        },
+        {
+          "id": "n-14",
+          "rotulo": "Nº 14"
+        }
+      ]
+    },
+    "secundario": {
+      "nome": "Cor",
+      "tipo": "cor",
+      "valores": [
+        {
+          "id": "azul"
+        },
+        {
+          "id": "preto"
+        },
+        {
+          "id": "rosa"
+        },
+        {
+          "id": "verde"
+        },
+        {
+          "id": "vermelho"
+        }
+      ]
+    },
+    "indisponiveis": []
+  },
+  "revisar": [
+    "medidas",
+    "referencia"
+  ]
+}
