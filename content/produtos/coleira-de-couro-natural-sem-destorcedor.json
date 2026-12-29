@@ -5,9 +5,9 @@
   "categoria": "coleiras",
   "ordem": 50,
   "ativo": true,
-  "ref": "12",
-  "resumo": "Coleira de Couro - Atanado",
-  "descricao": "Coleira de Couro Natural Atanado\nColeira resistente, em couro de alta qualidade, oferecendo durabilidade e conforto para o seu cão.Características:\n\n- Couro natural atanado: Proporciona resistência e flexibilidade\n- Design clássico\n- Permite um ajuste perfeito ao pescoço do seu cão\n- Durabilidade: Feita para durar, esta coleira acompanhará o seu cão por muitos anos.\n- Segurança e controle: Permite que você mantenha seu cão seguro e controlado durante os passeios\n\n## Cuidados\n\n- Limpe com um pano úmido\n- Evite o contato com produtos químicos\n- Guarde em local seco e arejado.",
+  "ref": null,
+  "resumo": "Coleira em couro atanado na cor natural, com fivela, meia argola, passador e rebite em ferro niquelado, em 13 tamanhos.",
+  "descricao": "Confeccionada em couro atanado (curtido em tanino) na cor natural.\n\nPossui fivela, meia argola, passador e rebite em ferro niquelado.\n\n## Cuidados com o produto\n\n- Limpar com um pano úmido\n- Evitar o contato com produtos corrosivos\n- Evitar armazenar em locais junto a produtos que contenham sal, como a ração (evita a oxidação dos metais)\n- Guardar em local seco e arejado\n- Se molhar, secar à sombra",
   "ficha": [
     {
       "rotulo": "Couro",
@@ -31,72 +31,88 @@
       "tipo": "texto",
       "valores": [
         {
+          "id": "n-01",
+          "rotulo": "Nº 01",
+          "ref": "12"
+        },
+        {
           "id": "n-02",
           "rotulo": "Nº 02",
-          "medida": "29 cm"
+          "medida": "29 cm",
+          "ref": "13"
         },
         {
           "id": "n-03",
           "rotulo": "Nº 03",
-          "medida": "31 cm"
+          "medida": "31 cm",
+          "ref": "14"
         },
         {
           "id": "n-04",
           "rotulo": "Nº 04",
-          "medida": "34 cm"
+          "medida": "34 cm",
+          "ref": "15"
         },
         {
           "id": "n-05",
           "rotulo": "Nº 05",
-          "medida": "39 cm"
+          "medida": "39 cm",
+          "ref": "16"
         },
         {
           "id": "n-06",
           "rotulo": "Nº 06",
-          "medida": "43 cm"
+          "medida": "43 cm",
+          "ref": "17"
         },
         {
           "id": "n-07",
           "rotulo": "Nº 07",
-          "medida": "46 cm"
+          "medida": "46 cm",
+          "ref": "18"
         },
         {
           "id": "n-08",
           "rotulo": "Nº 08",
-          "medida": "51 cm"
+          "medida": "51 cm",
+          "ref": "19"
         },
         {
           "id": "n-09",
           "rotulo": "Nº 09",
-          "medida": "56 cm"
+          "medida": "56 cm",
+          "ref": "20"
         },
         {
           "id": "n-10",
           "rotulo": "Nº 10",
-          "medida": "62 cm"
+          "medida": "62 cm",
+          "ref": "21"
         },
         {
           "id": "n-11",
           "rotulo": "Nº 11",
-          "medida": "65 cm"
+          "medida": "65 cm",
+          "ref": "22"
         },
         {
           "id": "n-12",
           "rotulo": "Nº 12",
-          "medida": "77 cm"
+          "medida": "77 cm",
+          "ref": "1791"
         },
         {
           "id": "n-13",
           "rotulo": "Nº 13",
-          "medida": "83 cm"
+          "medida": "83 cm",
+          "ref": "1792"
         }
       ]
     },
     "secundario": null,
     "indisponiveis": []
   },
-  "pdfPaginaInteira": false,
   "revisar": [
-    "referencia"
+    "medidas"
   ]
 }

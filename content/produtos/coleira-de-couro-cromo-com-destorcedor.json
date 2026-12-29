@@ -5,10 +5,14 @@
   "categoria": "coleiras",
   "ordem": 20,
   "ativo": true,
-  "ref": "1667",
-  "resumo": "Coleira em couro com destorcedor, que evita que a coleira enrole ou deslize durante a caminhada.",
-  "descricao": "Coleira de Couro Cromo com Destorcedor\nColeira resistente, em couro de alta qualidade, oferecendo durabilidade e conforto para o seu cão.\nO destorcedor proporciona maior controle e segurança durante as caminhadas, evitando que a coleira se enrole ou deslize.\n\n## Características\n\n- Couro natural atanado: Proporciona resistência e flexibilidade\n- Design clássico\n- Permite um ajuste perfeito ao pescoço do seu cão\n- Durabilidade: Feita para durar, esta coleira acompanhará o seu cão por muitos anos\n- Segurança e controle: Permite que você mantenha seu cão seguro e controlado durante os passeios\n- Disponível em diversos tamanhos: escolha a opção ideal para o seu cão.\n\n## Cuidados\n\n- Limpe com um pano úmido\n- Evite o contato com produtos químicos\n- Guarde em local seco e arejado.",
+  "ref": null,
+  "resumo": "Coleira em couro curtido em cromo, tom marrom avermelhado, com destorcedor em ferro zincado que evita a torção da corrente ou da guia.",
+  "descricao": "Confeccionada em couro legítimo curtido em cromo, material resistente e maleável, tingido em tom marrom avermelhado. Contém destorcedor em ferro zincado que evita a torção da corrente e/ou da guia durante o uso.\n\nPossui fivela, passador e rebite em ferro niquelado.\n\n## Cuidados com o produto\n\n- Limpar com um pano úmido\n- Evitar o contato com produtos corrosivos\n- Evitar armazenar em locais junto a produtos que contenham sal, como a ração (evita a oxidação dos metais)\n- Guardar em local seco e arejado\n- Se molhar, secar à sombra",
   "ficha": [
+    {
+      "rotulo": "Couro",
+      "valor": "Cromo"
+    },
     {
       "rotulo": "Destorcedor",
       "valor": "Sim"
@@ -33,41 +37,43 @@
         {
           "id": "n-08",
           "rotulo": "Nº 08",
-          "medida": "51 cm"
+          "medida": "51 cm",
+          "ref": "1667"
         },
         {
           "id": "n-09",
           "rotulo": "Nº 09",
-          "medida": "56 cm"
+          "medida": "56 cm",
+          "ref": "1668"
         },
         {
           "id": "n-10",
           "rotulo": "Nº 10",
-          "medida": "62 cm"
+          "medida": "62 cm",
+          "ref": "1669"
         },
         {
           "id": "n-11",
           "rotulo": "Nº 11",
-          "medida": "65 cm"
+          "medida": "65 cm",
+          "ref": "1670"
         },
         {
           "id": "n-12",
           "rotulo": "Nº 12",
-          "medida": "77 cm"
+          "medida": "77 cm",
+          "ref": "1793"
         },
         {
           "id": "n-13",
           "rotulo": "Nº 13",
-          "medida": "83 cm"
+          "medida": "83 cm",
+          "ref": "1794"
         }
       ]
     },
     "secundario": null,
     "indisponiveis": []
   },
-  "pdfPaginaInteira": false,
-  "revisar": [
-    "referencia",
-    "ficha"
-  ]
+  "revisar": []
 }

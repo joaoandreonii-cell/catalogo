@@ -38,5 +38,20 @@
     "id": "verde",
     "nome": "Verde",
     "hex": "#15803D"
+  },
+  {
+    "id": "azul-marinho",
+    "nome": "Azul-marinho",
+    "hex": "#1B2A4A"
+  },
+  {
+    "id": "cinza",
+    "nome": "Cinza",
+    "hex": "#808080"
+  },
+  {
+    "id": "marrom",
+    "nome": "Marrom",
+    "hex": "#6B4423"
   }
 ]

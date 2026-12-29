@@ -5,9 +5,9 @@
   "categoria": "coleiras",
   "ordem": 40,
   "ativo": true,
-  "ref": "1656",
-  "resumo": "Coleira clássica em couro cromo, resistente à água, à sujeira e ao desgaste.",
-  "descricao": "Coleira de Couro - Cromo\nColeira resistente, em couro Cromo de alta qualidade, oferecendo durabilidade e conforto para o seu cão.\n\n## Características\n\n- Couro em Couro Cromo, proporciona resistência e flexibilidade\n- Design clássico\n- Permite um ajuste perfeito ao pescoço do seu cão\n- Segurança e controle: Permite que você mantenha seu cão seguro e controlado durante os passeios\n- Couro cromo de alta qualidade: Proporciona resistência à água, à sujeira e ao desgaste, garantindo longa vida útil.\n\nCuidados\n\nLimpe com um pano úmido;\nEvite o contato com produtos químicos;\nGuarde em local seco e arejado.",
+  "ref": null,
+  "resumo": "Coleira em couro curtido em cromo, tom marrom avermelhado, com fivela, meia argola, passador e rebite em ferro niquelado, em 13 tamanhos.",
+  "descricao": "Confeccionada em couro legítimo curtido em cromo, material resistente e maleável, tingido em tom marrom avermelhado.\n\nPossui fivela, meia argola, passador e rebite em ferro niquelado.\n\n## Cuidados com o produto\n\n- Limpar com um pano úmido\n- Evitar o contato com produtos corrosivos\n- Evitar armazenar em locais junto a produtos que contenham sal, como a ração (evita a oxidação dos metais)\n- Guardar em local seco e arejado\n- Se molhar, secar à sombra",
   "ficha": [
     {
       "rotulo": "Couro",
@@ -18,8 +18,8 @@
       "valor": "Não"
     },
     {
-      "rotulo": "Resistência",
-      "valor": "Água, sujeira e desgaste"
+      "rotulo": "Ferragens",
+      "valor": "Fivela, meia argola, passador e rebite em ferro niquelado"
     }
   ],
   "fotos": [
@@ -35,72 +35,88 @@
       "tipo": "texto",
       "valores": [
         {
+          "id": "n-01",
+          "rotulo": "Nº 01",
+          "ref": "1656"
+        },
+        {
           "id": "n-02",
           "rotulo": "Nº 02",
-          "medida": "29 cm"
+          "medida": "29 cm",
+          "ref": "1657"
         },
         {
           "id": "n-03",
           "rotulo": "Nº 03",
-          "medida": "31 cm"
+          "medida": "31 cm",
+          "ref": "1658"
         },
         {
           "id": "n-04",
           "rotulo": "Nº 04",
-          "medida": "34 cm"
+          "medida": "34 cm",
+          "ref": "1659"
         },
         {
           "id": "n-05",
           "rotulo": "Nº 05",
-          "medida": "39 cm"
+          "medida": "39 cm",
+          "ref": "1660"
         },
         {
           "id": "n-06",
           "rotulo": "Nº 06",
-          "medida": "43 cm"
+          "medida": "43 cm",
+          "ref": "1661"
         },
         {
           "id": "n-07",
           "rotulo": "Nº 07",
-          "medida": "46 cm"
+          "medida": "46 cm",
+          "ref": "1662"
         },
         {
           "id": "n-08",
           "rotulo": "Nº 08",
-          "medida": "51 cm"
+          "medida": "51 cm",
+          "ref": "1663"
         },
         {
           "id": "n-09",
           "rotulo": "Nº 09",
-          "medida": "56 cm"
+          "medida": "56 cm",
+          "ref": "1664"
         },
         {
           "id": "n-10",
           "rotulo": "Nº 10",
-          "medida": "62 cm"
+          "medida": "62 cm",
+          "ref": "1665"
         },
         {
           "id": "n-11",
           "rotulo": "Nº 11",
-          "medida": "65 cm"
+          "medida": "65 cm",
+          "ref": "1666"
         },
         {
           "id": "n-12",
           "rotulo": "Nº 12",
-          "medida": "77 cm"
+          "medida": "77 cm",
+          "ref": "1795"
         },
         {
           "id": "n-13",
           "rotulo": "Nº 13",
-          "medida": "83 cm"
+          "medida": "83 cm",
+          "ref": "1796"
         }
       ]
     },
     "secundario": null,
     "indisponiveis": []
   },
-  "pdfPaginaInteira": false,
   "revisar": [
-    "referencia"
+    "medidas"
   ]
 }

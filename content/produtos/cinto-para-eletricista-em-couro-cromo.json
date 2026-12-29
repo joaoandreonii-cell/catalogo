@@ -1,13 +1,13 @@
 {
   "id": "cinto-para-eletricista-em-couro-cromo",
-  "nome": "Cinto para Eletricista em Couro Cromo com Cinta de Polipropileno Reforçado e Fivela",
+  "nome": "Cinto para Eletricista em Couro Cromo",
   "linha": "profissional",
   "categoria": "cintos-eletricista",
   "ordem": 30,
   "ativo": true,
-  "ref": "1691",
-  "resumo": "Cinto profissional em couro cromo, com divisórias externas e cinta de polipropileno.",
-  "descricao": "Cinto em couro cromo, para uso profissional.\n\nConta com diversas divisórias externas, projetadas para acomodar alicates, chaves de fenda e outras ferramentas de uso frequente, além de um compartimento com profundidade, ideal para acomodar ferramentas, utensílios e materiais diversos\n\nAcompanha cinta em polipropileno.\n\nA limpeza deve ser feita com pano levemente umedecido. Para reidratar o couro, recomenda-se a aplicação de ceras específicas, como pasta para calçados, óleos ou produtos similares. Armazene em local seco e arejado para maior durabilidade.",
+  "ref": null,
+  "resumo": "Cinto profissional rebitado em couro cromo, com divisórias externas e cinta de couro ou polipropileno.",
+  "descricao": "Confeccionado em couro legítimo curtido em cromo, material resistente e maleável, tingido em tom marrom avermelhado. Possui rebite em ferro niquelado que substitui a costura, aumentando a resistência durante o uso no canteiro de obras.\n\nConta com diversas divisórias externas, projetadas para acomodar alicates, chaves de fenda e outras ferramentas de uso frequente, além de um compartimento com profundidade para ferramentas, utensílios e materiais diversos.\n\nAcompanha cinta de couro ou polipropileno reforçado, com fivela e passador em ferro niquelado.\n\n## Cuidados com o produto\n\n- Limpar com um pano úmido\n- Evitar o contato com produtos corrosivos\n- Evitar armazenar em locais junto a produtos que contenham sal, para evitar a oxidação dos metais\n- Guardar em local seco e arejado\n- Se molhar, secar à sombra",
   "ficha": [
     {
       "rotulo": "Couro",
@@ -23,7 +23,7 @@
     },
     {
       "rotulo": "Cinta",
-      "valor": "Polipropileno - Fivela de Metal"
+      "valor": "Couro ou polipropileno reforçado, com fivela e passador em ferro niquelado"
     }
   ],
   "fotos": [
@@ -34,13 +34,24 @@
     }
   ],
   "grade": {
-    "principal": null,
+    "principal": {
+      "nome": "Cinta",
+      "tipo": "texto",
+      "valores": [
+        {
+          "id": "polipropileno",
+          "rotulo": "Polipropileno",
+          "ref": "1691"
+        },
+        {
+          "id": "couro",
+          "rotulo": "Couro",
+          "ref": "1781"
+        }
+      ]
+    },
     "secundario": null,
     "indisponiveis": []
   },
-  "pdfPaginaInteira": false,
-  "revisar": [
-    "referencia",
-    "grade"
-  ]
+  "revisar": []
 }
