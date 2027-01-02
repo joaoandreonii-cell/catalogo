@@ -1,5 +1,5 @@
 {
-  "fonte": "c79ef32f0c431884",
+  "fonte": "f9098a3eda008dac",
   "modelos": [
     {
       "produto": "cinto-para-carpinteiro-couro-cromo",
@@ -339,9 +339,9 @@
           }
         }
       ],
-      "glb": "/modelos/coleira-couro-cromo-698c488f.glb",
+      "glb": "/modelos/coleira-couro-cromo-55afe983.glb",
       "luz": "/modelos/estudio-58ce489b.hdr",
-      "miniatura": "/modelos/coleira-couro-cromo-575e0186.webp"
+      "miniatura": "/modelos/coleira-couro-cromo-ad1eb020.webp"
     }
   ]
 }

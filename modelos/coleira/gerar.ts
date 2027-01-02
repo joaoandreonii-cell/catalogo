@@ -11,7 +11,7 @@ const manchas = { corTextura: { imagem: 'manchas', azulejo: texturas.MANCHAS } }
 
 /** Couro cromo com ferragens niqueladas: as cores foram acertadas pela foto de capa. */
 const CROMO: Record<Material, MaterialDoModelo> = {
-  flor: { cor: [128, 72, 74], aspereza: 0.37, metal: 0, ...manchas, relevo: { imagem: 'grao', azulejo: GRAO_MIUDO, forca: 0.3 } },
+  flor: { cor: [122, 76, 78], aspereza: 0.37, metal: 0, ...manchas, relevo: { imagem: 'grao', azulejo: GRAO_MIUDO, forca: 0.3 } },
   carnal: { cor: [156, 104, 104], aspereza: 0.95, metal: 0, ...manchas, relevo: { imagem: 'felpa', azulejo: texturas.FELPA, forca: 0.3 } },
   borda: { cor: [146, 97, 97], aspereza: 0.95, metal: 0, ...manchas, relevo: { imagem: 'felpa', azulejo: texturas.FELPA, forca: 0.9 } },
   niquel: { cor: [240, 240, 239], aspereza: 0.12, metal: 0.84 },
