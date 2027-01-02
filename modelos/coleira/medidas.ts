@@ -85,11 +85,11 @@ export const COLEIRA_ATANADO_10: MedidasDaColeira = {
 };
 
 /**
- * Coleira de Couro Cromo com Destorcedor Nº 13 (Ref. 1794), o tamanho da foto de capa e o de baixo na foto de detalhe. O comprimento
+ * Coleira com Destorcedor Nº 13, usada na cromo (Ref. 1794) e na atanado (Ref. 1798): só o couro muda. Saiu das fotos da cromo, o tamanho da foto de capa e o de baixo na foto de detalhe. O comprimento
  * (83 cm) é o do cadastro. As proporções dos rebites, da fivela e do destorcedor vieram da foto de detalhe, com ela aberta; a curva do
  * couro, os furos e o giro do anel, da capa. A espessura do couro e a grossura dos arames são estimativas.
  */
-export const COLEIRA_CROMO_DESTORCEDOR_13: MedidasDaColeira = {
+export const COLEIRA_COM_DESTORCEDOR_13: MedidasDaColeira = {
   tira: { largura: 32, espessura: 2.6, chanfro: 0.55 },
   contorno: { meiaLargura: 109.9, meiaProfundidade: 99.7, contorno: 2.54 },
   barra: -52.7,

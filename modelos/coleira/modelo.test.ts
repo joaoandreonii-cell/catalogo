@@ -3,7 +3,7 @@ import { produtoEscalar, produtoVetorial, subtrair, tamanho, unitario, type V3 }
 import { caminhoDaTira } from './caminho';
 import { OLHO } from './ferragens';
 import { numeroGravado } from './gravacao';
-import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_CROMO_DESTORCEDOR_13 } from './medidas';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13 } from './medidas';
 import { pecasDaColeira } from './modelo';
 import type { PecaDaColeira } from './pecas';
 
@@ -23,7 +23,7 @@ function arestas(p: PecaDaColeira): Map<string, number> {
 const COLEIRAS = [
   { nome: 'de couro cromo Nº 04', m: COLEIRA_04, comprimento: 340, furos: 7, rebites: 3, furoDoPino: 4 },
   { nome: 'de couro atanado Nº 10', m: COLEIRA_ATANADO_10, comprimento: 620, furos: 6, rebites: 5, furoDoPino: 2 },
-  { nome: 'de couro cromo com destorcedor Nº 13', m: COLEIRA_CROMO_DESTORCEDOR_13, comprimento: 830, furos: 6, rebites: 5, furoDoPino: 2 },
+  { nome: 'com destorcedor Nº 13', m: COLEIRA_COM_DESTORCEDOR_13, comprimento: 830, furos: 6, rebites: 5, furoDoPino: 2 },
 ];
 
 describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, rebites, furoDoPino }) => {
@@ -92,7 +92,7 @@ describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, reb
 });
 
 describe('destorcedor', () => {
-  const m = COLEIRA_CROMO_DESTORCEDOR_13;
+  const m = COLEIRA_COM_DESTORCEDOR_13;
   const pontosDe = (pecas: PecaDaColeira[], nome: string) => [...pecas.find((p) => p.nome === nome)!.malhas.values()].flatMap((malha) => malha.posicoes);
 
   it('fica no lugar da meia argola, e só na coleira que tem um', () => {
@@ -160,7 +160,7 @@ describe('número gravado', () => {
   });
 
   it('no 13, o 3 tem a barriga para a direita e as pontas abertas para a esquerda', () => {
-    const m = COLEIRA_CROMO_DESTORCEDOR_13;
+    const m = COLEIRA_COM_DESTORCEDOR_13;
     const { fim } = caminhoDaTira(m);
     const numero = numeroGravado(m, fim);
     const naAltura = (v: number) => -(fim - m.numero.daPonta) + v * m.numero.altura;

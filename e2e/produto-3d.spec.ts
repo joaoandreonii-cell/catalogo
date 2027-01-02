@@ -24,6 +24,7 @@ const COLEIRAS = [
   { nome: 'cromo', couro: 'cromo', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-cromo-sem-destorcedor', cor: couroVermelho },
   { nome: 'atanado', couro: 'atanado', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-natural-sem-destorcedor', cor: couroNatural },
   { nome: 'cromo com destorcedor', couro: 'cromo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-cromo-com-destorcedor', cor: couroVermelho },
+  { nome: 'atanado com destorcedor', couro: 'atanado', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-natural-atanado-com-destorcedor', cor: couroNatural },
 ];
 
 /** Quanto do quadro tem a cor do couro: zero quer dizer que o modelo não foi desenhado. */

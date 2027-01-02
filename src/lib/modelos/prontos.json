@@ -1,5 +1,5 @@
 {
-  "fonte": "144286bfe5de1b65",
+  "fonte": "6bf511e34ab909e8",
   "modelos": [
     {
       "produto": "cinto-para-carpinteiro-couro-cromo",
@@ -684,6 +684,177 @@
       "glb": "/modelos/coleira-couro-cromo-destorcedor-06220b11.glb",
       "luz": "/modelos/estudio-58ce489b.hdr",
       "miniatura": "/modelos/coleira-couro-cromo-destorcedor-b64c8c62.webp"
+    },
+    {
+      "produto": "coleira-de-couro-natural-atanado-com-destorcedor",
+      "variante": "n-13",
+      "descricao": "Coleira de couro atanado com destorcedor em 3D, no tamanho Nº 13: a tira de couro natural fechada na fivela, com o destorcedor, o passador e o número gravado na ponta",
+      "camera": {
+        "giro": -12,
+        "altura": 63,
+        "distancia": 0.98,
+        "campo": 17,
+        "alvo": [
+          0,
+          -0.006,
+          0.012
+        ]
+      },
+      "destaques": [
+        {
+          "titulo": "Couro atanado",
+          "texto": "Curtido em tanino, na cor natural. O lado de dentro é liso, e o de fora, estampado em quadradinhos.",
+          "posicao": [
+            0.004,
+            0.001,
+            -0.0984
+          ],
+          "normal": [
+            -0.01,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": -6,
+            "altura": 58,
+            "distancia": 0.703,
+            "campo": 13,
+            "alvo": [
+              0.004,
+              -0.0201,
+              -0.0984
+            ]
+          }
+        },
+        {
+          "titulo": "Fivela",
+          "texto": "De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste.",
+          "posicao": [
+            -0.0826,
+            -0.0055,
+            0.0854
+          ],
+          "normal": [
+            -0.3,
+            0,
+            0.95
+          ],
+          "camera": {
+            "giro": -30,
+            "altura": 68,
+            "distancia": 0.703,
+            "campo": 11,
+            "alvo": [
+              -0.0703,
+              -0.0213,
+              0.0854
+            ]
+          }
+        },
+        {
+          "titulo": "Destorcedor",
+          "texto": "De ferro zincado, preso por rebites entre as duas camadas de couro. O anel gira e evita a torção da corrente ou da guia durante o uso.",
+          "posicao": [
+            0.015,
+            0.014,
+            0.1291
+          ],
+          "normal": [
+            0.19,
+            0,
+            0.98
+          ],
+          "camera": {
+            "giro": 30,
+            "altura": 64,
+            "distancia": 0.703,
+            "campo": 11,
+            "alvo": [
+              0.015,
+              -0.0071,
+              0.1291
+            ]
+          }
+        },
+        {
+          "titulo": "Passador",
+          "texto": "De ferro niquelado. Segura a ponta da coleira depois do ajuste.",
+          "posicao": [
+            -0.0134,
+            0.007,
+            0.109
+          ],
+          "normal": [
+            0.34,
+            0,
+            0.94
+          ],
+          "camera": {
+            "giro": -20,
+            "altura": 60,
+            "distancia": 0.703,
+            "campo": 10,
+            "alvo": [
+              -0.0134,
+              -0.0123,
+              0.109
+            ]
+          }
+        },
+        {
+          "titulo": "Furos de ajuste",
+          "texto": "Seis furos no Nº 13, para acertar a coleira ao pescoço.",
+          "posicao": [
+            -0.0403,
+            -0.0064,
+            0.1028
+          ],
+          "normal": [
+            -0.21,
+            0,
+            0.98
+          ],
+          "camera": {
+            "giro": -12,
+            "altura": 74,
+            "distancia": 0.703,
+            "campo": 10,
+            "alvo": [
+              -0.0403,
+              -0.0258,
+              0.1028
+            ]
+          }
+        },
+        {
+          "titulo": "Número do tamanho",
+          "texto": "Gravado na ponta da coleira. Este é o Nº 13, com 83 cm.",
+          "posicao": [
+            0.0447,
+            0,
+            0.1044
+          ],
+          "normal": [
+            0.02,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 24,
+            "altura": 74,
+            "distancia": 0.703,
+            "campo": 9,
+            "alvo": [
+              0.0553,
+              -0.0176,
+              0.1044
+            ]
+          }
+        }
+      ],
+      "glb": "/modelos/coleira-couro-atanado-destorcedor-65910d8b.glb",
+      "luz": "/modelos/estudio-58ce489b.hdr",
+      "miniatura": "/modelos/coleira-couro-atanado-destorcedor-242ccf53.webp"
     }
   ]
 }

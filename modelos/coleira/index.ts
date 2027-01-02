@@ -1,7 +1,7 @@
 import type { FonteDoModelo } from '../fontes';
 import { destaquesDaColeira } from './destaques';
 import { ATANADO, CROMO, gerarColeira } from './gerar';
-import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_CROMO_DESTORCEDOR_13 } from './medidas';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13 } from './medidas';
 
 const COURO_CROMO = { titulo: 'Couro cromo', texto: 'Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.', onde: 'dentro' } as const;
 
@@ -41,20 +41,21 @@ export const coleiraDeCouroAtanado: FonteDoModelo = {
   gerar: () => gerarColeira('coleira-couro-atanado', COLEIRA_ATANADO_10, ATANADO),
 };
 
-/** A Coleira de Couro Cromo com Destorcedor, no Nº 13 (Ref. 1794): o tamanho da foto de capa. */
-export const coleiraDeCouroCromoComDestorcedor: FonteDoModelo = {
-  nome: 'coleira-couro-cromo-destorcedor',
-  produto: 'coleira-de-couro-cromo-com-destorcedor',
+/** As coleiras com destorcedor, no Nº 13: o mesmo modelo nos dois couros. O marcador do couro fica dentro, porque o anel só deixa livre o furo perto da fivela. */
+const comDestorcedor = (couro: 'cromo' | 'atanado', produto: string, material: typeof CROMO, texto: { titulo: string; texto: string }): FonteDoModelo => ({
+  nome: `coleira-couro-${couro}-destorcedor`,
+  produto,
   variante: 'n-13',
-  descricao: 'Coleira de couro cromo com destorcedor em 3D, no tamanho Nº 13: a tira de couro fechada na fivela, com o destorcedor, o passador e o número gravado na ponta',
+  descricao: `Coleira de couro ${couro} com destorcedor em 3D, no tamanho Nº 13: a tira de couro ${couro === 'atanado' ? 'natural ' : ''}fechada na fivela, com o destorcedor, o passador e o número gravado na ponta`,
   camera: { giro: -12, altura: 63, distancia: 0.98, campo: 17, alvo: [0, -0.006, 0.012] },
-  destaques: destaquesDaColeira(COLEIRA_CROMO_DESTORCEDOR_13, {
-    numero: 'Nº 13',
-    medida: '83 cm',
-    furos: 'Seis',
-    couro: COURO_CROMO,
-    furo: 3,
-    naArgola: 14,
-  }),
-  gerar: () => gerarColeira('coleira-couro-cromo-destorcedor', COLEIRA_CROMO_DESTORCEDOR_13, CROMO),
-};
+  destaques: destaquesDaColeira(COLEIRA_COM_DESTORCEDOR_13, { numero: 'Nº 13', medida: '83 cm', furos: 'Seis', couro: { ...texto, onde: 'dentro' }, furo: 3, naArgola: 14 }),
+  gerar: () => gerarColeira(`coleira-couro-${couro}-destorcedor`, COLEIRA_COM_DESTORCEDOR_13, material),
+});
+
+/** Ref. 1794. */
+export const coleiraDeCouroCromoComDestorcedor = comDestorcedor('cromo', 'coleira-de-couro-cromo-com-destorcedor', CROMO, COURO_CROMO);
+/** Ref. 1798. */
+export const coleiraDeCouroAtanadoComDestorcedor = comDestorcedor('atanado', 'coleira-de-couro-natural-atanado-com-destorcedor', ATANADO, {
+  titulo: 'Couro atanado',
+  texto: 'Curtido em tanino, na cor natural. O lado de dentro é liso, e o de fora, estampado em quadradinhos.',
+});

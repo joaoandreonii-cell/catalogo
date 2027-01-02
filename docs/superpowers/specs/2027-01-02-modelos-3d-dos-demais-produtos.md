@@ -8,17 +8,20 @@
 
 Do mais fácil para o mais difícil. Cada construção aproveita as peças da anterior.
 
+**Regra do João (02/01/2027):** "não precisa fazer um modelo 3d para cada tamanho/cor, pode reaproveitar o modelo para cada tipo de produto". Produtos do mesmo tipo usam o mesmo modelo, e só o couro ou a cor mudam.
+
 | | Produto | O que muda |
 |---|---|---|
 | 1 | **Coleira de Couro - Cromo**, Nº 04 | a base: tira, fivela com rolete, passador, meia argola, rebites. **Feita.** |
 | 2 | **Coleira de Couro - Atanado**, Nº 10 | as mesmas peças, maiores, em outro couro. **Feita.** |
 | 3 | **Coleira de Couro Cromo com Destorcedor**, Nº 13 | o destorcedor no lugar da meia argola. **Feita.** |
-| 4 | Coleiras com destorcedor: atanado e dupla | a mesma peça; a dupla tem duas camadas |
-| 5 | Coleira Dupla de Polipropileno | a trama da cinta já existe no piloto |
-| 6 | Bainhas para facão: normal e esquerda | uma é o espelho da outra |
-| 7 | Cinto para Carpinteiro em Couro Atanado | as peças do piloto, em outro couro |
-| 8 | Cintos para Eletricista: cromo e atanado | bolsas novas |
-| 9 | Guia + Peitoral: dupla mista e regulável | as mais difíceis: fita solta e várias partes |
+| 4 | **Coleira de Couro Natural Atanado com Destorcedor**, Nº 13 | o modelo da 3, no couro da 2. **Feita.** |
+| 5 | Coleira de Couro Dupla com Destorcedor | o modelo da 3, com duas camadas de couro |
+| 6 | Coleira Dupla de Polipropileno | a trama da cinta já existe no piloto |
+| 7 | Bainhas para facão: normal e esquerda | uma é o espelho da outra |
+| 8 | Cinto para Carpinteiro em Couro Atanado | o modelo do piloto, em outro couro |
+| 9 | Cintos para Eletricista: cromo e atanado | bolsas novas; um modelo, dois couros |
+| 10 | Guia + Peitoral: dupla mista e regulável | as mais difíceis: fita solta e várias partes |
 
 O primeiro é a coleira cromo Nº 04 porque tem poucas peças e as melhores fotos: a mesma unidade aparece fechada, aberta e de perto.
 
@@ -44,14 +47,17 @@ O primeiro é a coleira cromo Nº 04 porque tem poucas peças e as melhores foto
 - **Cores:** o couro é o mesmo da coleira cromo Nº 04. O zincado é mais azulado que o niquelado das outras ferragens, como na foto.
 - **Estimado:** a espessura do couro (2,6 mm) e a grossura dos arames.
 
+**Atanado com destorcedor, Nº 13:** o modelo da cromo com destorcedor, sem medida nova, com o couro e a estampa da atanado. A foto do Nº 13 atanado mostra as mesmas ferragens e os mesmos 5 rebites. A capa dela é de um Nº 11, com o anel caído para o outro lado.
+
 ## 3. Textos dos destaques
 
-Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, E e F, e os da cromo com destorcedor, nas letras C, E e F.
+Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, E e F, e os das com destorcedor, nas letras C, E e F. A atanado com destorcedor segue a cromo com destorcedor, menos na letra A.
 
 | | Título | Texto | De onde vem |
 |---|---|---|---|
 | A | Couro cromo | Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado. | cadastro |
 | A, atanado | Couro atanado | Curtido em tanino, na cor natural, com o lado de fora estampado em quadradinhos. | cadastro e fotos |
+| A, atanado com destorcedor | Couro atanado | Curtido em tanino, na cor natural. O lado de dentro é liso, e o de fora, estampado em quadradinhos. | cadastro e fotos |
 | B | Fivela | De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste. | cadastro e fotos |
 | C | Meia argola | De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia. | cadastro e fotos |
 | C, com destorcedor | Destorcedor | De ferro zincado, preso por rebites entre as duas camadas de couro. O anel gira e evita a torção da corrente ou da guia durante o uso. | cadastro e fotos |
@@ -65,7 +71,7 @@ Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, 
 
 ## 4. Decisões do agente
 
-1. **Um tamanho por produto,** e a legenda do 3D diz qual. Na cromo é o Nº 04, e na atanado, o Nº 10, que é o da capa (o Nº 04 dela não tem foto). Na cromo com destorcedor é o Nº 13, também o da capa. De um tamanho para outro, as ferragens e a quantidade de rebites mudam.
+1. **Um tamanho por produto,** e a legenda do 3D diz qual. Na cromo é o Nº 04, e na atanado, o Nº 10, que é o da capa (o Nº 04 dela não tem foto). Na cromo com destorcedor é o Nº 13, também o da capa, e a atanado com destorcedor reaproveita o mesmo. De um tamanho para outro, as ferragens e a quantidade de rebites mudam.
 2. **O botão "Ver em 3D" também aparece na foto que não diz de que item é.** A capa da coleira não está ligada a um tamanho; pela regra do piloto, o botão não apareceria nela. Na foto de outro tamanho ele continua escondido, e a miniatura "3D" aparece sempre.
 3. **O limite do zoom acompanha o tamanho da peça.** O do piloto era fixo, na medida do cinto, e deixaria a coleira longe demais.
 4. **As peças comuns saíram do cinto** para `modelos/comum/` (contorno fechado, montagem do arquivo, destaques). O arquivo do cinto foi gerado de novo, com uma correção: uma fresta fina na emenda do arame da fivela.

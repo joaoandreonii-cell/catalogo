@@ -449,7 +449,7 @@ Os prazos são os da Resolução CD/ANPD nº 15/2024, com o prazo em dobro que a
 
 ## 13. O produto em 3D
 
-Quatro produtos têm modelo em 3D. Ele abre pelo botão **Ver em 3D**, sobre a foto.
+Cinco produtos têm modelo em 3D. Ele abre pelo botão **Ver em 3D**, sobre a foto.
 
 | Produto | Item da grade | Pasta do modelo |
 | --- | --- | --- |
@@ -457,9 +457,10 @@ Quatro produtos têm modelo em 3D. Ele abre pelo botão **Ver em 3D**, sobre a f
 | Coleira de Couro - Cromo | *Nº 04* (Ref. 1659) | `modelos/coleira/` |
 | Coleira de Couro - Atanado | *Nº 10* (Ref. 21) | a mesma da coleira cromo |
 | Coleira de Couro Cromo com Destorcedor | *Nº 13* (Ref. 1794) | a mesma da coleira cromo |
+| Coleira de Couro Natural Atanado com Destorcedor | *Nº 13* (Ref. 1798) | a mesma da coleira cromo: o modelo da cromo com destorcedor, em outro couro |
 
 - **De onde vem.** Um programa do próprio projeto monta cada produto peça por peça, com medidas em milímetros tiradas das fotos. Ele grava os arquivos prontos em `public/modelos/` e a ficha deles em `src/lib/modelos/prontos.json`. O build do site só copia esses arquivos, e nada vem de outro endereço.
-- **Cada modelo mostra um item só,** e a legenda do 3D diz qual. O da coleira cromo é o do Nº 04, o da atanado, o do Nº 10, e o da cromo com destorcedor, o do Nº 13: de um tamanho para outro, as ferragens e a quantidade de rebites mudam.
+- **Cada modelo mostra um item só,** e a legenda do 3D diz qual. O da coleira cromo é o do Nº 04, o da atanado, o do Nº 10, e o das duas com destorcedor, o do Nº 13: de um tamanho para outro, as ferragens e a quantidade de rebites mudam.
 - **Ele gira sozinho até o primeiro toque,** menos em dois casos: quando a pessoa pediu menos movimento no aparelho, e em computador sem placa de vídeo (ou com a aceleração gráfica do navegador desligada), em que o giro contínuo travaria a página.
 - **O painel não mexe no 3D.** O modelo é ligado ao produto e ao item da grade. Se a loja excluir um dos dois, o 3D some e o site publica normalmente. Trocar o nome, a REF, os textos ou as fotos do produto não desliga o 3D.
 - **Em que foto o botão aparece.** Na foto do item que tem o modelo e nas que não dizem de que item são, como a capa das coleiras. Na foto ligada a outro item da grade ele não aparece, e sobra a miniatura **3D**, embaixo do quadro. Ao trocar a foto da cinta de polipropileno, escolha de novo, em **A foto 1 mostra**, o item *Polipropileno*: é o que põe a legenda certa na foto e faz a grade de pedido levar a ela.
