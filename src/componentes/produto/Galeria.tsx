@@ -52,6 +52,8 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
   const no3D = modelo !== null && fase !== 'foto';
   const variante = no3D ? modelo.legenda : (variantes[atual] ?? null);
   const varianteNaTela = variante?.id;
+  // A foto do produto todo (a capa de uma coleira não diz o tamanho) também leva ao 3D; a de outra variante, não.
+  const fotoDeOutra = variantes[atual] != null && variantes[atual].id !== modelo?.variante;
 
   function trocarFoto(i: number) {
     setAtual(i);
@@ -61,7 +63,7 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
   }
 
   function abrir3D() {
-    const i = variantes.findIndex((v) => v?.id === modelo?.variante);
+    const i = fotoDeOutra ? variantes.findIndex((v) => v?.id === modelo?.variante) : atual;
     trocarFoto(i >= 0 ? i : atual);
     setFase('abrindo');
   }
@@ -167,7 +169,7 @@ export function Galeria({ fotos, dimensoes, variantes = SEM_VARIANTES, modelo = 
           />
         )}
         {variante && !(no3D && pontoAtivo !== null) && <LegendaDaVariante variante={variante} />}
-        {modelo && (no3D || variante?.id === modelo.variante) && (
+        {modelo && (no3D || !fotoDeOutra) && (
           <button
             type="button"
             onClick={(e) => {

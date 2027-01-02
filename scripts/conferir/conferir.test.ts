@@ -27,7 +27,7 @@ function siteCerto(): Record<string, Resposta> {
     },
     'HEAD /pdf/catalogo-completo.pdf': { cabecalhos: { 'content-type': 'application/pdf', 'content-length': '1782579', 'cache-control': 'no-cache' } },
     'GET /img/coleira-0a1b2c3d-400.webp': { cabecalhos: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable' }, corpo: 'webp' },
-    ...Object.fromEntries([MODELO.glb, MODELO.luz, MODELO.miniatura].map((arquivo) => [`HEAD ${arquivo}`, { cabecalhos: UM_ANO }])),
+    ...Object.fromEntries(PRONTOS.modelos.flatMap((m) => [m.glb, m.luz, m.miniatura]).map((arquivo) => [`HEAD ${arquivo}`, { cabecalhos: UM_ANO }])),
     'GET /robots.txt': { cabecalhos: { 'content-type': 'text/plain' }, corpo: `User-Agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n` },
     'GET /sitemap.xml': { cabecalhos: { 'content-type': 'application/xml' }, corpo: `<urlset><url><loc>${BASE}/</loc></url></urlset>` },
     'GET /api/estado': { status: 401, cabecalhos: { ...JSON_, 'cache-control': 'no-store' }, corpo: JSON.stringify({ erro: 'nao-autenticado', mensagem: 'Entre com a senha para continuar.' }) },

@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { semViolacoesGraves } from './apoio-pedido';
 
 const CINTO = '/p/cinto-para-carpinteiro-couro-cromo';
+const COLEIRA = '/p/coleira-de-couro-cromo-sem-destorcedor';
 const FOTO_COURO = 'Cinto para Carpinteiro Rebitado em Couro Vermelho';
 const DO_3D = /\/modelos\/.+\.(glb|hdr)/;
 
@@ -74,6 +75,29 @@ test.describe('produto em 3D', () => {
     await page.getByRole('button', { name: 'Voltar à foto' }).click();
     await expect(verEm3D(page)).toBeVisible();
     await expect(page.locator('model-viewer')).toHaveCount(0);
+  });
+
+  test('a coleira: abre a partir da capa, que não diz o tamanho, e cada destaque chega perto sem o cartão cobrir o marcador', async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(COLEIRA);
+    await verEm3D(page).click();
+    await expect(partes(page).getByRole('button')).toHaveText(['ACouro cromo', 'BFivela', 'CMeia argola', 'DPassador', 'EFuros de ajuste', 'FNúmero do tamanho']);
+    await expect(partes(page).getByRole('button', { name: 'Fivela' })).toBeEnabled({ timeout: 30_000 });
+    expect(await partesDeCouro(page)).toBeGreaterThan(0.02);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    for (const [i, letra] of ['A', 'B', 'C', 'D', 'E', 'F'].entries()) {
+      await partes(page).getByRole('button').nth(i).click();
+      const cartao = cartaoAberto(page);
+      await expect(cartao).toBeVisible();
+      await expect(async () => {
+        const [m, c, q] = [(await marcador(page, letra).boundingBox())!, (await cartao.boundingBox())!, (await quadro(page).boundingBox())!];
+        expect(m.y + m.height - 8, `marcador ${letra}`).toBeLessThanOrEqual(c.y);
+        expect(m.y, `marcador ${letra}`).toBeGreaterThanOrEqual(q.y);
+        expect(m.x, `marcador ${letra}`).toBeGreaterThanOrEqual(q.x);
+        expect(m.x + m.width, `marcador ${letra}`).toBeLessThanOrEqual(q.x + q.width);
+      }).toPass({ timeout: 8_000 });
+      await expect(marcador(page, letra)).toHaveCSS('opacity', '1');
+    }
   });
 
   test('a grade de pedido leva de volta à foto do couro', async ({ page }) => {

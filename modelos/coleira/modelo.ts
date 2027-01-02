@@ -1,0 +1,45 @@
+import { espelhar, Peca } from '../comum/malha';
+import type { V2 } from '../comum/vetor';
+import { caminhoDaTira } from './caminho';
+import { argola, passador, pino, quadroDaFivela, rolete } from './ferragens';
+import { numeroGravado, tintaDoTraco } from './gravacao';
+import type { MedidasDaColeira } from './medidas';
+import { cabecaDoRebite, pontaDoRebite, type Material, type PecaDaColeira } from './pecas';
+import { marcaDoFuro, tira } from './tira';
+
+/** Todas as peças da coleira fechada, prontas para gravar. */
+export function pecasDaColeira(m: MedidasDaColeira): PecaDaColeira[] {
+  const caminho = caminhoDaTira(m);
+  const ferragem = (nome: string, montar: (p: PecaDaColeira) => void) => {
+    const p = new Peca<Material>(nome);
+    montar(p);
+    return p;
+  };
+  const meia = m.tira.espessura / 2;
+  const pecas = [
+    tira(m, caminho),
+    ferragem('fivela', (p) => quadroDaFivela(p, m, caminho)),
+    ferragem('rolete', (p) => rolete(p, m, caminho)),
+    ferragem('pino', (p) => pino(p, m, caminho)),
+    ferragem('passador', (p) => passador(p, m, caminho)),
+    ferragem('argola', (p) => argola(p, m, caminho)),
+    ...m.rebites.flatMap((s, i) => [
+      ferragem(`rebite-${i + 1}`, (p) => cabecaDoRebite(p, caminho.superficie, [0, -caminho.qDe(s, 'fora')], meia, m.rebite)),
+      ferragem(`rebite-${i + 1}-dentro`, (p) => pontaDoRebite(p, caminho.superficie, [0, -caminho.qDe(s, 'dentro')], meia, m.rebite.raio)),
+    ]),
+  ];
+  return m.fivelaADireita ? pecas.map(espelhar) : pecas;
+}
+
+/** O número batido e a beira dos furos ficam mais escuros que o resto do couro. */
+export function tintaDaColeira(m: MedidasDaColeira): (peca: string, material: Material, uv: V2) => number {
+  const { furos, fim } = caminhoDaTira(m);
+  const numero = numeroGravado(m, fim);
+  return (peca, material, [x, y]) => {
+    if (peca !== 'tira' || material === 'carnal') return 1;
+    const furo = Math.min(...furos.map((q) => Math.hypot(x, y + q)));
+    // Na aresta cortada, só a parede dos furos guarda o lugar dela na peça plana.
+    if (material === 'borda') return furo < m.furos.raio + 0.1 ? 0.45 : 1;
+    return tintaDoTraco(numero.ate(x, y)) * (1 - 0.35 * marcaDoFuro(furo, m.furos.raio));
+  };
+}

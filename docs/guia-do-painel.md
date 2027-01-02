@@ -60,7 +60,7 @@ Os pontos explicam detalhes do produto sobre a foto (até 6 por foto). Abra **Po
 
 Para mudar um ponto de lugar, arraste-o, use as setas do teclado com ele selecionado, ou mude os números de posição.
 
-**O cinto em 3D.** O Cinto para Carpinteiro em Couro Cromo tem também um modelo em 3D, que o lojista abre pelo botão **Ver em 3D**, na foto do item *Polipropileno*. O 3D não se edita no painel nem aparece em **Ver como vai ficar**: para mudar um texto ou uma medida dele, fale com quem cuida do site. Se você excluir o produto ou tirar o *Polipropileno* da grade, o 3D some, e o resto da página continua igual. Quando trocar a foto dessa cinta, escolha em **A foto 1 mostra** o item *Polipropileno*. Sem isso, o botão **Ver em 3D** não aparece na foto, e o lojista só abre o 3D pela miniatura.
+**Os produtos em 3D.** O Cinto para Carpinteiro em Couro Cromo (no item *Polipropileno*) e a Coleira de Couro - Cromo (no *Nº 04*) têm também um modelo em 3D, que o lojista abre pelo botão **Ver em 3D**, sobre a foto. O 3D não se edita no painel nem aparece em **Ver como vai ficar**: para mudar um texto ou uma medida dele, fale com quem cuida do site. Se você excluir o produto ou tirar o item da grade, o 3D some, e o resto da página continua igual. O botão aparece na foto desse item e nas fotos que não dizem de que item são. Na foto ligada a outro item, o lojista abre o 3D pela miniatura. Quando trocar a foto da cinta de polipropileno, escolha em **A foto 1 mostra** o item *Polipropileno*: assim a foto leva a legenda certa, e a grade de pedido leva a ela.
 
 ## 6. Ficha técnica
 

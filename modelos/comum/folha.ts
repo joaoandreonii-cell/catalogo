@@ -163,3 +163,40 @@ export function anelDoFuro<M extends string>(
 
 /** Ponto no espaço a partir de um quadro. */
 export const doQuadro = (q: { origem: V3; ex: V3; ey: V3; ez: V3 }, x: number, y: number, z: number): V3 => noQuadro(q.origem, q.ex, q.ey, q.ez, x, y, z);
+
+/** Quanto a beira do furo afunda, em mm. */
+const BEIRA = 0.34;
+
+/**
+ * Como o `anelDoFuro`, para um furo batido no couro: a beira afunda para dentro do furo. `volta` são os pontos da grade em torno do vão,
+ * em sentido anti-horário, e cada um vira um lado do furo: quanto mais pontos, mais redondo.
+ */
+export function anelAbaulado<M extends string>(
+  peca: Peca<M>,
+  op: { centro: V2; raio: number; volta: V2[]; superficie: Superficie; espessura: number; materiais: Materiais<M> },
+): void {
+  const { centro, raio, volta, superficie, espessura, materiais } = op;
+  const noRaio = (r: number): V2[] =>
+    volta.map(([x, y]) => {
+      const d = Math.hypot(x - centro[0], y - centro[1]);
+      return [centro[0] + ((x - centro[0]) * r) / d, centro[1] + ((y - centro[1]) * r) / d];
+    });
+  const ponto = (p: V2, h: number): V3 => somar(superficie(p[0], p[1]), escalar(normalDe(superficie, p[0], p[1]), h));
+  const meia = espessura / 2;
+  const aneis = {
+    frente: [[volta, 0], [noRaio(raio * 1.32), 0], [noRaio(raio * 1.12), 0.08], [noRaio(raio), BEIRA]],
+    verso: [[volta, 0], [noRaio(raio * 1.12), 0], [noRaio(raio), 0.08]],
+  } as const;
+  const n = volta.length;
+  for (const lado of ['frente', 'verso'] as const) {
+    const m = peca.malha(materiais[lado]);
+    const filas = aneis[lado].map(([pontos, fundo]) => (pontos as V2[]).map((p) => m.vertice(ponto(p, (lado === 'frente' ? 1 : -1) * (meia - fundo)), p)));
+    for (let f = 0; f + 1 < filas.length; f++) for (let k = 0; k < n; k++) m.quadrado(filas[f][k], filas[f][(k + 1) % n], filas[f + 1][(k + 1) % n], filas[f + 1][k], lado === 'verso');
+  }
+  const b = peca.malha(materiais.borda);
+  const beira = noRaio(raio);
+  for (let k = 0; k < n; k++) {
+    const [p, q] = [beira[k], beira[(k + 1) % n]];
+    b.quadrado(b.vertice(ponto(p, meia - BEIRA), p), b.vertice(ponto(q, meia - BEIRA), q), b.vertice(ponto(q, 0.08 - meia), q), b.vertice(ponto(p, 0.08 - meia), p));
+  }
+}

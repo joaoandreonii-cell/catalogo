@@ -1,5 +1,5 @@
 {
-  "fonte": "c745d14c3dd0cd52",
+  "fonte": "c79ef32f0c431884",
   "modelos": [
     {
       "produto": "cinto-para-carpinteiro-couro-cromo",
@@ -168,9 +168,180 @@
           }
         }
       ],
-      "glb": "/modelos/cinto-carpinteiro-b8f9bcea.glb",
+      "glb": "/modelos/cinto-carpinteiro-c659b3a5.glb",
       "luz": "/modelos/estudio-58ce489b.hdr",
-      "miniatura": "/modelos/cinto-carpinteiro-9d26a1a4.webp"
+      "miniatura": "/modelos/cinto-carpinteiro-4b99e010.webp"
+    },
+    {
+      "produto": "coleira-de-couro-cromo-sem-destorcedor",
+      "variante": "n-04",
+      "descricao": "Coleira de couro cromo em 3D, no tamanho Nº 04: a tira de couro fechada na fivela, com a meia argola, o passador e o número gravado na ponta",
+      "camera": {
+        "giro": -10,
+        "altura": 63,
+        "distancia": 0.42,
+        "campo": 19,
+        "alvo": [
+          0.002,
+          -0.002,
+          0.004
+        ]
+      },
+      "destaques": [
+        {
+          "titulo": "Couro cromo",
+          "texto": "Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.",
+          "posicao": [
+            -0.004,
+            0.001,
+            -0.0301
+          ],
+          "normal": [
+            0.01,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 6,
+            "altura": 58,
+            "distancia": 0.4,
+            "campo": 13,
+            "alvo": [
+              -0.004,
+              -0.011,
+              -0.0301
+            ]
+          }
+        },
+        {
+          "titulo": "Fivela",
+          "texto": "De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste.",
+          "posicao": [
+            0.0482,
+            -0.0055,
+            0.0203
+          ],
+          "normal": [
+            0.38,
+            0,
+            0.92
+          ],
+          "camera": {
+            "giro": 30,
+            "altura": 68,
+            "distancia": 0.4,
+            "campo": 11,
+            "alvo": [
+              0.0412,
+              -0.0145,
+              0.0203
+            ]
+          }
+        },
+        {
+          "titulo": "Meia argola",
+          "texto": "De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.",
+          "posicao": [
+            -0.0068,
+            -0.004,
+            0.0452
+          ],
+          "normal": [
+            0.24,
+            0,
+            0.97
+          ],
+          "camera": {
+            "giro": -30,
+            "altura": 64,
+            "distancia": 0.4,
+            "campo": 11,
+            "alvo": [
+              -0.0068,
+              -0.016,
+              0.0452
+            ]
+          }
+        },
+        {
+          "titulo": "Passador",
+          "texto": "De ferro niquelado. Segura a ponta da coleira depois do ajuste.",
+          "posicao": [
+            0.006,
+            0.007,
+            0.0398
+          ],
+          "normal": [
+            0.06,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 20,
+            "altura": 60,
+            "distancia": 0.4,
+            "campo": 10,
+            "alvo": [
+              0.006,
+              -0.004,
+              0.0398
+            ]
+          }
+        },
+        {
+          "titulo": "Furos de ajuste",
+          "texto": "Sete furos no Nº 04, para acertar a coleira ao pescoço.",
+          "posicao": [
+            0.0215,
+            -0.0033,
+            0.0352
+          ],
+          "normal": [
+            0.24,
+            0,
+            0.97
+          ],
+          "camera": {
+            "giro": 12,
+            "altura": 74,
+            "distancia": 0.4,
+            "campo": 10,
+            "alvo": [
+              0.0215,
+              -0.0143,
+              0.0352
+            ]
+          }
+        },
+        {
+          "titulo": "Número do tamanho",
+          "texto": "Gravado na ponta da coleira. Este é o Nº 04, com 34 cm.",
+          "posicao": [
+            -0.0267,
+            0,
+            0.0344
+          ],
+          "normal": [
+            -0.14,
+            0,
+            0.99
+          ],
+          "camera": {
+            "giro": -24,
+            "altura": 74,
+            "distancia": 0.4,
+            "campo": 9,
+            "alvo": [
+              -0.0327,
+              -0.01,
+              0.0344
+            ]
+          }
+        }
+      ],
+      "glb": "/modelos/coleira-couro-cromo-698c488f.glb",
+      "luz": "/modelos/estudio-58ce489b.hdr",
+      "miniatura": "/modelos/coleira-couro-cromo-575e0186.webp"
     }
   ]
 }
