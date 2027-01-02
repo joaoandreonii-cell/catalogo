@@ -3,8 +3,8 @@ import type { Peca } from '../comum/malha';
 import { torneado } from '../comum/metal';
 import type { V2, V3 } from '../comum/vetor';
 
-/** Os materiais da coleira: o lado liso do couro, o lado de dentro, a aresta cortada, o metal e o escuro do furo dos rebites. */
-export type Material = 'flor' | 'carnal' | 'borda' | 'niquel' | 'furo';
+/** Os materiais da coleira: o lado liso do couro, o lado de dentro, a aresta cortada, o metal niquelado, o zincado do destorcedor e o escuro do furo dos rebites. */
+export type Material = 'flor' | 'carnal' | 'borda' | 'niquel' | 'zinco' | 'furo';
 export type PecaDaColeira = Peca<Material>;
 
 export const COURO = { frente: 'flor', verso: 'carnal', borda: 'borda' } as const;

@@ -14,7 +14,7 @@ type DaColeira = {
   couro: { titulo: string; texto: string; /** `dentro`, atrás, onde se vê o avesso por cima das ferragens; `frente`, entre a fivela e o passador, onde se vê a estampa. */ onde: 'dentro' | 'frente' };
   /** Em que furo fica o marcador dos furos, contando do lado da ponta. */
   furo: number;
-  /** A que altura fica o marcador da meia argola, a partir do meio dela. */
+  /** A que altura fica o marcador da meia argola ou do quadro do destorcedor, a partir do meio deles. */
   naArgola: number;
 };
 
@@ -30,7 +30,7 @@ export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos,
     const { origem, ez } = quadroNa(c.superficie, y, -q, 0);
     return noLugar(somar(origem, escalar(ez, w)));
   };
-  /** Um ponto do arame da meia argola ou do passador: `u` da barra para fora, e o marcador olhando para a frente da peça. */
+  /** Um ponto do arame da meia argola, do destorcedor ou do passador: `u` da barra para fora, e o marcador olhando para a frente da peça. */
   const noArame = ({ origem, fora }: EixoDaPeca) => ([u, y, w]: V3): V3 => noLugar([origem[0] + fora[0] * (u + w), origem[1] + y, origem[2] + fora[2] * (u + w)]);
   const noLiso = m.tira.espessura / 2;
   const ultimo = c.furos.length - 1;
@@ -56,10 +56,11 @@ export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos,
       camera: vista(30, 68, 11, [-7, -9]),
     },
     {
-      titulo: 'Meia argola',
-      texto: 'De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.',
+      ...(m.destorcedor
+        ? { titulo: 'Destorcedor', texto: 'De ferro zincado, preso por rebites entre as duas camadas de couro. O anel gira e evita a torção da corrente ou da guia durante o uso.' }
+        : { titulo: 'Meia argola', texto: 'De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.' }),
       quadro: noArame(c.argola),
-      ponto: [Math.max(...voltaDaArgola(m.argola).filter(([, y]) => Math.abs(y - naArgola) < 1.5).map(([u]) => u)), naArgola, m.argola.arame],
+      ponto: [m.destorcedor ? m.argola.fundo : Math.max(...voltaDaArgola(m.argola).filter(([, y]) => Math.abs(y - naArgola) < 1.5).map(([u]) => u)), naArgola, m.argola.arame],
       camera: vista(-30, 64, 11, [0, -12]),
     },
     {
@@ -73,7 +74,8 @@ export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos,
       titulo: 'Furos de ajuste',
       texto: `${furos} furos no ${numero}, para acertar a coleira ao pescoço.`,
       quadro: naTira,
-      ponto: [c.furos[ultimo - furo], -m.furos.raio - 1.6, noLiso],
+      // Abaixo do furo, para não cobri-lo.
+      ponto: [c.furos[ultimo - furo], (-m.furos.raio - 1.6) * escala, noLiso],
       camera: vista(12, 74, 10, [0, -11]),
     },
     {

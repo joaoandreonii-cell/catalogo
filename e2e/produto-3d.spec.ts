@@ -21,8 +21,9 @@ const couroVermelho: Cor = (r, g, b) => r > 90 && r > g * 1.6 && r > b * 1.6;
 const couroNatural: Cor = (r, g, b) => r > 110 && r >= g && g > b && r - b > 20;
 
 const COLEIRAS = [
-  { couro: 'cromo', pagina: '/p/coleira-de-couro-cromo-sem-destorcedor', cor: couroVermelho },
-  { couro: 'atanado', pagina: '/p/coleira-de-couro-natural-sem-destorcedor', cor: couroNatural },
+  { nome: 'cromo', couro: 'cromo', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-cromo-sem-destorcedor', cor: couroVermelho },
+  { nome: 'atanado', couro: 'atanado', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-natural-sem-destorcedor', cor: couroNatural },
+  { nome: 'cromo com destorcedor', couro: 'cromo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-cromo-com-destorcedor', cor: couroVermelho },
 ];
 
 /** Quanto do quadro tem a cor do couro: zero quer dizer que o modelo não foi desenhado. */
@@ -85,11 +86,11 @@ test.describe('produto em 3D', () => {
     await expect(page.locator('model-viewer')).toHaveCount(0);
   });
 
-  for (const { couro, pagina, cor } of COLEIRAS) test(`a coleira de couro ${couro}: abre a partir da capa, que não diz o tamanho, e cada destaque chega perto sem o cartão cobrir o marcador`, async ({ page, isMobile }) => {
+  for (const { nome, couro, daGuia, pagina, cor } of COLEIRAS) test(`a coleira de couro ${nome}: abre a partir da capa, que não diz o tamanho, e cada destaque chega perto sem o cartão cobrir o marcador`, async ({ page, isMobile }) => {
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(pagina);
     await verEm3D(page).click();
-    await expect(partes(page).getByRole('button')).toHaveText([`ACouro ${couro}`, 'BFivela', 'CMeia argola', 'DPassador', 'EFuros de ajuste', 'FNúmero do tamanho']);
+    await expect(partes(page).getByRole('button')).toHaveText([`ACouro ${couro}`, 'BFivela', `C${daGuia}`, 'DPassador', 'EFuros de ajuste', 'FNúmero do tamanho']);
     await expect(partes(page).getByRole('button', { name: 'Fivela' })).toBeEnabled({ timeout: 30_000 });
     expect(await partesDeCouro(page, cor)).toBeGreaterThan(0.02);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

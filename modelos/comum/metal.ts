@@ -2,8 +2,8 @@ import type { Peca } from './malha';
 import { doQuadro } from './folha';
 import { escalar, produtoEscalar, produtoVetorial, somar, subtrair, tamanho, unitario, type V2, type V3 } from './vetor';
 
-/** Um arame redondo ao longo de um caminho. Fechado, dá a volta; aberto, termina em pontas arredondadas. */
-export function arame<M extends string>(peca: Peca<M>, material: M, caminho: V3[], raio: number, { fechado = false, lados = 10 } = {}): void {
+/** Um arame redondo ao longo de um caminho. Fechado, dá a volta; aberto, termina em pontas arredondadas. `engrossa` multiplica o raio em cada ponto do caminho. */
+export function arame<M extends string>(peca: Peca<M>, material: M, caminho: V3[], raio: number, { fechado = false, lados = 10, engrossa = () => 1 }: { fechado?: boolean; lados?: number; engrossa?: (i: number) => number } = {}): void {
   const m = peca.malha(material);
   const n = caminho.length;
   const tangente = (i: number): V3 => {
@@ -35,7 +35,7 @@ export function arame<M extends string>(peca: Peca<M>, material: M, caminho: V3[
     });
   for (let i = 0; i < n; i++) {
     if (i > 0) andado += tamanho(subtrair(caminho[i], caminho[i - 1]));
-    aneis.push(anel(caminho[i], quadros[i], raio, (-torcao * i) / n));
+    aneis.push(anel(caminho[i], quadros[i], raio * engrossa(i), (-torcao * i) / n));
   }
   if (fechado) {
     // A volta fecha nos mesmos pontos em que começou: qualquer diferença abriria uma fresta no arame.

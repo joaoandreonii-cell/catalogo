@@ -1,7 +1,9 @@
 import type { FonteDoModelo } from '../fontes';
 import { destaquesDaColeira } from './destaques';
 import { ATANADO, CROMO, gerarColeira } from './gerar';
-import { COLEIRA_04, COLEIRA_ATANADO_10 } from './medidas';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_CROMO_DESTORCEDOR_13 } from './medidas';
+
+const COURO_CROMO = { titulo: 'Couro cromo', texto: 'Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.', onde: 'dentro' } as const;
 
 /** A Coleira de Couro Cromo sem destorcedor, no Nº 04 (Ref. 1659): o tamanho que aparece fechado na foto de capa. */
 export const coleiraDeCouroCromo: FonteDoModelo = {
@@ -14,7 +16,7 @@ export const coleiraDeCouroCromo: FonteDoModelo = {
     numero: 'Nº 04',
     medida: '34 cm',
     furos: 'Sete',
-    couro: { titulo: 'Couro cromo', texto: 'Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.', onde: 'dentro' },
+    couro: COURO_CROMO,
     furo: 2,
     naArgola: -4,
   }),
@@ -37,4 +39,22 @@ export const coleiraDeCouroAtanado: FonteDoModelo = {
     naArgola: -14,
   }),
   gerar: () => gerarColeira('coleira-couro-atanado', COLEIRA_ATANADO_10, ATANADO),
+};
+
+/** A Coleira de Couro Cromo com Destorcedor, no Nº 13 (Ref. 1794): o tamanho da foto de capa. */
+export const coleiraDeCouroCromoComDestorcedor: FonteDoModelo = {
+  nome: 'coleira-couro-cromo-destorcedor',
+  produto: 'coleira-de-couro-cromo-com-destorcedor',
+  variante: 'n-13',
+  descricao: 'Coleira de couro cromo com destorcedor em 3D, no tamanho Nº 13: a tira de couro fechada na fivela, com o destorcedor, o passador e o número gravado na ponta',
+  camera: { giro: -12, altura: 63, distancia: 0.98, campo: 17, alvo: [0, -0.006, 0.012] },
+  destaques: destaquesDaColeira(COLEIRA_CROMO_DESTORCEDOR_13, {
+    numero: 'Nº 13',
+    medida: '83 cm',
+    furos: 'Seis',
+    couro: COURO_CROMO,
+    furo: 3,
+    naArgola: 14,
+  }),
+  gerar: () => gerarColeira('coleira-couro-cromo-destorcedor', COLEIRA_CROMO_DESTORCEDOR_13, CROMO),
 };

@@ -27,6 +27,12 @@ export type MedidasDaColeira = {
   /** `s` é a barra que fica entre as camadas; `inclina`, os graus que a peça cai para o lado da fivela. */
   passador: { s: number; arame: number; altura: number; fundo: number; inclina: number };
   argola: { s: number; arame: number; altura: number; fundo: number; inclina: number };
+  /**
+   * Só nas coleiras com destorcedor: no lugar da meia argola entra um quadro de cantos redondos, com as medidas de `argola`, e um olhal
+   * rebitado no meio do lado de fora, que gira nele. `giro` são os graus que o anel virou em volta do pino dele (0, em pé), e `cai`, os
+   * graus que o pino pende, porque o furo tem folga.
+   */
+  destorcedor?: { canto: number; anel: { raio: number; arame: number }; giro: number; cai: number };
   /** Nas fotos dos tamanhos 01 a 07 a fivela está à direita; do 08 em diante, à esquerda. */
   fivelaADireita: boolean;
 };
@@ -75,5 +81,29 @@ export const COLEIRA_ATANADO_10: MedidasDaColeira = {
   fivela: { arame: 1.6, altura: 31.6, comprimento: 26.4, canto: 3.4, abre: 0, rolete: { lado: 5.8, comprimento: 27 }, pino: 1.3 },
   passador: { s: -22.9, arame: 0.85, altura: 30, fundo: 9.6, inclina: -8 },
   argola: { s: 4.5, arame: 2, altura: 35.4, fundo: 21.9, inclina: 1 },
+  fivelaADireita: false,
+};
+
+/**
+ * Coleira de Couro Cromo com Destorcedor Nº 13 (Ref. 1794), o tamanho da foto de capa e o de baixo na foto de detalhe. O comprimento
+ * (83 cm) é o do cadastro. As proporções dos rebites, da fivela e do destorcedor vieram da foto de detalhe, com ela aberta; a curva do
+ * couro, os furos e o giro do anel, da capa. A espessura do couro e a grossura dos arames são estimativas.
+ */
+export const COLEIRA_CROMO_DESTORCEDOR_13: MedidasDaColeira = {
+  tira: { largura: 32, espessura: 2.6, chanfro: 0.55 },
+  contorno: { meiaLargura: 109.9, meiaProfundidade: 99.7, contorno: 2.54 },
+  barra: -52.7,
+  sobra: 79.7,
+  cantoDaSobra: 3.2,
+  rebites: [[-31, 0], [-7.6, 8.2], [-7.6, -8.2], [18, 8.2], [18, -8.2]],
+  rebite: { raio: 4.1, altura: 1.8 },
+  fenda: { meia: 2.1, fora: 7.5, dentro: 5.5 },
+  furos: { quantos: 6, raio: 2.05, passo: 26.3, ateAPonta: 41.5, noPino: 2 },
+  ponta: { comprimento: 25, cheia: 1, soltaEm: -3, raio: -1031 },
+  numero: { texto: '13', altura: 10.2, largura: 12, traco: 0.48, daPonta: 16.5 },
+  fivela: { arame: 1.6, altura: 40.2, comprimento: 31.5, canto: 3.4, abre: 0, rolete: { lado: 5.6, comprimento: 30.7 }, pino: 1.3 },
+  passador: { s: -17.4, arame: 0.85, altura: 35.9, fundo: 10.7, inclina: -23 },
+  argola: { s: 9, arame: 2.1, altura: 41.1, fundo: 29, inclina: -10 },
+  destorcedor: { canto: 6, anel: { raio: 14.1, arame: 2.2 }, giro: 9, cai: 9 },
   fivelaADireita: false,
 };

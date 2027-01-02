@@ -1,10 +1,20 @@
 import { limitar, suavizar, type V2 } from '../comum/vetor';
 import type { MedidasDaColeira } from './medidas';
 
+/** Um arco de elipse em `n` traços: o centro, os raios e os ângulos de começo e fim, em graus. */
+const arco = ([cx, cy]: V2, [rx, ry]: V2, de: number, ate: number, n: number) => {
+  const ponto = (i: number): V2 => {
+    const g = ((de + ((ate - de) * i) / n) * Math.PI) / 180;
+    return [cx + rx * Math.cos(g), cy + ry * Math.sin(g)];
+  };
+  return Array.from({ length: n }, (_, i): [V2, V2] => [ponto(i), ponto(i + 1)]);
+};
+
 /** Os traços de cada algarismo, num quadro de 1 × 1 com a origem embaixo à esquerda. */
 const TRACOS: Record<string, [V2, V2][]> = {
   '0': Array.from({ length: 28 }, (_, i) => [i, i + 1].map((k): V2 => [0.5 + 0.5 * Math.sin((k * Math.PI) / 14), 0.5 + 0.5 * Math.cos((k * Math.PI) / 14)]) as [V2, V2]),
   '1': [[[0.7, 0], [0.7, 1]], [[0.7, 1], [0.2, 0.8]]],
+  '3': [...arco([0.46, 0.755], [0.4, 0.245], 150, -90, 12), ...arco([0.46, 0.255], [0.48, 0.255], 90, -150, 14)],
   '4': [[[0.64, 0], [0.64, 1]], [[0.64, 1], [0, 0.23]], [[0, 0.23], [1, 0.23]]],
 };
 /** Vão entre dois algarismos, em partes da largura de um. */

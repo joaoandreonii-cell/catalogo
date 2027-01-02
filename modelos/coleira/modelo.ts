@@ -1,7 +1,7 @@
 import { espelhar, Peca } from '../comum/malha';
 import type { V2, V3 } from '../comum/vetor';
 import { caminhoDaTira } from './caminho';
-import { argola, passador, pino, quadroDaFivela, rolete } from './ferragens';
+import { anelDoDestorcedor, argola, olhoDoDestorcedor, passador, pino, pinoDoDestorcedor, quadroDaFivela, quadroDoDestorcedor, rolete } from './ferragens';
 import { numeroGravado, tintaDoTraco } from './gravacao';
 import type { MedidasDaColeira } from './medidas';
 import { cabecaDoRebite, pontaDoRebite, type Material, type PecaDaColeira } from './pecas';
@@ -22,7 +22,14 @@ export function pecasDaColeira(m: MedidasDaColeira): PecaDaColeira[] {
     ferragem('rolete', (p) => rolete(p, m, caminho)),
     ferragem('pino', (p) => pino(p, m, caminho)),
     ferragem('passador', (p) => passador(p, m, caminho)),
-    ferragem('argola', (p) => argola(p, m, caminho)),
+    ...(m.destorcedor
+      ? [
+          ferragem('destorcedor', (p) => quadroDoDestorcedor(p, m, caminho)),
+          ferragem('destorcedor-olho', (p) => olhoDoDestorcedor(p, m, caminho)),
+          ferragem('destorcedor-pino', (p) => pinoDoDestorcedor(p, m, caminho)),
+          ferragem('destorcedor-anel', (p) => anelDoDestorcedor(p, m, caminho)),
+        ]
+      : [ferragem('argola', (p) => argola(p, m, caminho))]),
     ...m.rebites.flatMap(([s, y], i) => [
       ferragem(`rebite-${i + 1}`, (p) => cabecaDoRebite(p, caminho.superficie, [y, -caminho.qDe(s, 'fora')], meia, m.rebite)),
       ferragem(`rebite-${i + 1}-dentro`, (p) => pontaDoRebite(p, caminho.superficie, [y, -caminho.qDe(s, 'dentro')], meia, m.rebite.raio)),

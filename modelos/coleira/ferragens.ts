@@ -1,7 +1,7 @@
 import type { Peca } from '../comum/malha';
-import { arame, retanguloRedondo } from '../comum/metal';
-import { passos, type V2, type V3 } from '../comum/vetor';
-import type { Caminho } from './caminho';
+import { arame, retanguloRedondo, torneado } from '../comum/metal';
+import { escalar, passos, produtoVetorial, somar, type V2, type V3 } from '../comum/vetor';
+import type { Caminho, EixoDaPeca } from './caminho';
 import type { MedidasDaColeira } from './medidas';
 import { noEixo, type Material, type PecaDaColeira } from './pecas';
 
@@ -69,4 +69,67 @@ export function voltaDaArgola({ altura, fundo }: MedidasDaColeira['argola']): V2
 /** A meia argola da guia, com a barra presa entre as duas camadas de couro. */
 export function argola(peca: PecaDaColeira, { argola: a }: MedidasDaColeira, { argola: { origem, fora } }: Caminho): void {
   arame(peca, 'niquel', voltaDaArgola(a).map(([u, y]) => noEixo(origem, fora, u, y)), a.arame, { fechado: true, lados: 14 });
+}
+
+/**
+ * As partes do destorcedor medidas na foto de detalhe, em raios do arame do quadro. O olho é o meio do quadro, batido mais grosso, que o
+ * pino atravessa: meia largura, meia altura e meia grossura. O anel começa a `ateOAnel` do meio do olho.
+ */
+export const OLHO = { largo: 2.1, alto: 4.5, meia: 1.55 };
+const PINO = { raio: 0.68, cabeca: 1.72, ateACabeca: 1.3, ateOAnel: 3.4, bola: 1.75 };
+
+/** O pino do olhal: a origem no meio do olho do quadro, `ez` ao longo do pino, para fora, e `ey` no plano do anel. */
+export function eixoDoOlhal({ argola: a, destorcedor: d }: MedidasDaColeira, { origem, fora }: EixoDaPeca) {
+  const { giro, cai } = d!;
+  const [g, c] = [giro, cai].map((graus) => (graus * Math.PI) / 180);
+  const ez = somar(escalar(fora, Math.cos(c)), [0, -Math.sin(c), 0]);
+  const emPe = somar(escalar(fora, Math.sin(c)), [0, Math.cos(c), 0]);
+  const deLado = produtoVetorial(emPe, ez);
+  const ey = somar(escalar(emPe, Math.cos(g)), escalar(deLado, Math.sin(g)));
+  return { origem: noEixo(origem, fora, a.fundo, 0), ex: produtoVetorial(ey, ez), ey, ez };
+}
+
+/** Do olho do quadro ao meio do anel. */
+export const ateOAnel = ({ argola: a, destorcedor: d }: MedidasDaColeira) => a.arame * PINO.ateOAnel + d!.anel.raio;
+
+/** Perto do olho o arame engrossa, como na peça forjada: a que altura do meio do quadro e quanto, em raios do arame. */
+const PESCOCO: V2[] = [[0, 1.3], [3, 1.3], [4.2, 1.18], [5.2, 1.06], [6.2, 1]];
+
+/** O quadro do destorcedor, com a barra presa entre as duas camadas de couro e o olho no meio do lado de fora. */
+export function quadroDoDestorcedor(peca: PecaDaColeira, { argola: a, destorcedor: d }: MedidasDaColeira, { argola: { origem, fora } }: Caminho): void {
+  const [meio, ...volta] = retanguloRedondo(a.fundo, a.altura, d!.canto, 8);
+  const subindo = PESCOCO.slice(1).map(([y, grosso]) => ({ ponto: [meio[0], y * a.arame] as V2, grosso }));
+  const descendo = subindo.map(({ ponto: [u, y], grosso }) => ({ ponto: [u, -y] as V2, grosso })).reverse();
+  const caminho = [{ ponto: meio, grosso: PESCOCO[0][1] }, ...subindo, ...volta.map((ponto) => ({ ponto, grosso: 1 })), ...descendo];
+  arame(peca, 'zinco', caminho.map(({ ponto: [u, y] }) => noEixo(origem, fora, a.fundo / 2 + u, y)), a.arame, { fechado: true, lados: 16, engrossa: (i) => caminho[i].grosso });
+}
+
+/** O olho do quadro: um barrilete oval, em pé, que o pino atravessa. */
+export function olhoDoDestorcedor(peca: PecaDaColeira, { argola: a }: MedidasDaColeira, { argola: { origem, fora } }: Caminho): void {
+  const [r, h] = [a.arame * OLHO.largo, a.arame * OLHO.meia];
+  const cima: V3 = [0, 1, 0];
+  const quadro = { origem: noEixo(origem, fora, a.fundo, 0), ex: produtoVetorial(cima, fora), ey: escalar(cima, OLHO.alto / OLHO.largo), ez: fora };
+  const meio: V2[] = [[0, h], [r * 0.5, h], [r * 0.72, h * 0.93], [r * 0.89, h * 0.72], [r * 0.98, h * 0.38], [r, 0]];
+  torneado(peca, 'zinco', quadro, [...meio.slice(0, -1).map(([x, z]): V2 => [x, -z]), ...meio.reverse()], 32);
+}
+
+/** O pino do olhal: a cabeça dele, um disco, fica solta por dentro do quadro, e por fora ele termina na bola do anel. */
+export function pinoDoDestorcedor(peca: PecaDaColeira, m: MedidasDaColeira, { argola }: Caminho): void {
+  const r = m.argola.arame;
+  const aCabeca = -(OLHO.meia + PINO.ateACabeca);
+  const perfil: V2[] = [
+    [0, aCabeca - 1.3], [PINO.cabeca * 0.55, aCabeca - 1.25], [PINO.cabeca * 0.92, aCabeca - 0.95], [PINO.cabeca, aCabeca - 0.6], [PINO.cabeca * 0.92, aCabeca - 0.25], [PINO.cabeca * 0.7, aCabeca - 0.05],
+    [PINO.raio, aCabeca], [PINO.raio, OLHO.meia + 0.2],
+    ...passos(-65, 90, 9).map((g): V2 => [PINO.bola * Math.cos((g * Math.PI) / 180), PINO.ateOAnel + PINO.bola * 0.95 * Math.sin((g * Math.PI) / 180)]),
+  ];
+  torneado(peca, 'zinco', eixoDoOlhal(m, argola), perfil.map(([x, z]): V2 => [Math.max(0, x) * r, z * r]), 24);
+}
+
+/** O anel onde se prende a guia ou a corrente. */
+export function anelDoDestorcedor(peca: PecaDaColeira, m: MedidasDaColeira, { argola }: Caminho): void {
+  const { origem, ey, ez } = eixoDoOlhal(m, argola);
+  const { raio, arame: grosso } = m.destorcedor!.anel;
+  const centro = somar(origem, escalar(ez, ateOAnel(m)));
+  const volta = passos(0, 2 * Math.PI, 44).slice(0, -1).map((a) => somar(centro, somar(escalar(ez, -raio * Math.cos(a)), escalar(ey, raio * Math.sin(a)))));
+  arame(peca, 'zinco', volta, grosso, { fechado: true, lados: 16 });
 }

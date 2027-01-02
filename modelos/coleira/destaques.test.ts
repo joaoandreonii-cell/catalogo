@@ -1,18 +1,19 @@
 import { Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { coleiraDeCouroAtanado, coleiraDeCouroCromo } from './index';
-import { COLEIRA_04, COLEIRA_ATANADO_10 } from './medidas';
+import { coleiraDeCouroAtanado, coleiraDeCouroCromo, coleiraDeCouroCromoComDestorcedor } from './index';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_CROMO_DESTORCEDOR_13 } from './medidas';
 import { pecasDaColeira } from './modelo';
 
 /** De que peça cada destaque fala. */
-const PECAS = [/^tira$/, /^rolete$/, /^argola$/, /^passador$/, /^tira$/, /^tira$/];
+const PECAS = [/^tira$/, /^rolete$/, /^(argola|destorcedor)$/, /^passador$/, /^tira$/, /^tira$/];
 
 describe.each([
-  { nome: 'cromo', fonte: coleiraDeCouroCromo, medidas: COLEIRA_04 },
-  { nome: 'atanado', fonte: coleiraDeCouroAtanado, medidas: COLEIRA_ATANADO_10 },
-])('destaques da coleira de couro $nome', ({ nome, fonte: { camera, destaques }, medidas }) => {
+  { nome: 'cromo', couro: 'cromo', daGuia: 'Meia argola', fonte: coleiraDeCouroCromo, medidas: COLEIRA_04 },
+  { nome: 'atanado', couro: 'atanado', daGuia: 'Meia argola', fonte: coleiraDeCouroAtanado, medidas: COLEIRA_ATANADO_10 },
+  { nome: 'cromo com destorcedor', couro: 'cromo', daGuia: 'Destorcedor', fonte: coleiraDeCouroCromoComDestorcedor, medidas: COLEIRA_CROMO_DESTORCEDOR_13 },
+])('destaques da coleira de couro $nome', ({ couro, daGuia, fonte: { camera, destaques }, medidas }) => {
   it('são seis, na ordem das letras', () => {
-    expect(destaques.map((d) => d.titulo)).toEqual([`Couro ${nome}`, 'Fivela', 'Meia argola', 'Passador', 'Furos de ajuste', 'Número do tamanho']);
+    expect(destaques.map((d) => d.titulo)).toEqual([`Couro ${couro}`, 'Fivela', daGuia, 'Passador', 'Furos de ajuste', 'Número do tamanho']);
   });
 
   it('cada marcador fica encostado na peça dele', () => {
