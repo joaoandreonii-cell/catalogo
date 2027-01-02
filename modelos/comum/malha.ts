@@ -129,3 +129,14 @@ export function comNormais<M extends string>(peca: Peca<M>): Map<M, MalhaPronta>
   }
   return prontas;
 }
+
+/** A peça vista no espelho (direita vira esquerda), com as faces ainda para fora. */
+export function espelhar<M extends string>(peca: Peca<M>): Peca<M> {
+  const nova = new Peca<M>(peca.nome);
+  for (const [material, malha] of peca.malhas) {
+    const m = nova.malha(material);
+    malha.posicoes.forEach(([x, y, z], i) => m.vertice([-x, y, z], malha.uvs[i]));
+    for (const [a, b, c] of malha.triangulos) m.triangulo(a, b, c, true);
+  }
+  return nova;
+}

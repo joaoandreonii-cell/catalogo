@@ -32,6 +32,7 @@ const A11Y = JSON.stringify({
 const FOLGA_DO_TOQUE = 6;
 
 const alvoDe = (camera: Camera3D) => camera.alvo.map((v) => `${v}m`).join(' ');
+const arredondar = (x: number) => Number(x.toFixed(2));
 const querMenosMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Com o que o aparelho desenha em 3D: a placa de vídeo, o processador (uns 3 quadros por segundo) ou nada. */
@@ -159,9 +160,10 @@ export function Quadro3D({ modelo, falhas, aberto, ativo, aoAbrir, aoFalhar, aoT
           camera-orbit={`${modelo.camera.giro}deg ${modelo.camera.altura}deg ${modelo.camera.distancia}m`}
           camera-target={alvoDe(modelo.camera)}
           field-of-view={`${modelo.camera.campo}deg`}
-          min-camera-orbit="auto 12deg 0.4m"
+          // Uma coleira é bem menor que um cinto: quanto se pode chegar perto sai da vista em que o modelo abre.
+          min-camera-orbit={`auto 12deg ${arredondar(modelo.camera.distancia * 0.38)}m`}
           max-camera-orbit={`auto 108deg ${modelo.camera.distancia * 1.2}m`}
-          min-field-of-view="8deg"
+          min-field-of-view={`${arredondar(modelo.camera.campo * 0.3)}deg`}
           max-field-of-view={`${modelo.camera.campo}deg`}
         >
           {/* No lugar da barra de progresso de fábrica: a do catálogo está aqui embaixo. */}

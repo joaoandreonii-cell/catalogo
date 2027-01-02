@@ -1,22 +1,11 @@
-import type { Camera3D, Destaque3D } from '../../src/lib/modelos/modelos';
-import { subtrair, unitario, type V3 } from '../comum/vetor';
+import { destaquesProntos, type FonteDoDestaque } from '../comum/destaques';
 import { naCinta, VOLTA, type Colocar } from './contorno';
 import { QUADROS } from './modelo';
-
-type Fonte = {
-  titulo: string;
-  texto: string;
-  /** Onde o marcador fica, em mm, no quadro da peça dele: se uma medida ou o lugar da peça mudar, ele vai junto. */
-  quadro: Colocar;
-  ponto: V3;
-  /** A vista. `mira` diz quantos mm à direita e acima do marcador a câmera aponta: mirar abaixo dele deixa o cartão sem cobrir a peça. */
-  camera: Omit<Camera3D, 'alvo'> & { mira: readonly [number, number] };
-};
 
 const naVolta: Colocar = ([s, y, w]) => naCinta(VOLTA + s, y, w);
 
 /** Os seis destaques do cinto (spec da fase 9, §4), na ordem das letras. */
-const FONTES: Fonte[] = [
+const FONTES: FonteDoDestaque[] = [
   {
     titulo: 'Porta-martelo e esquadro',
     texto: 'Alça rebitada para o cabo do martelo. A régua do esquadro passa por trás, entre as duas camadas de couro.',
@@ -61,16 +50,4 @@ const FONTES: Fonte[] = [
   },
 ];
 
-const metros = (p: V3) => p.map((v) => Math.round(v * 10) / 10_000);
-
-export const DESTAQUES: Destaque3D[] = FONTES.map(({ titulo, texto, quadro, ponto, camera: { mira, ...camera } }) => {
-  const [x, y, z] = quadro(ponto);
-  const fora = quadro([ponto[0], ponto[1], ponto[2] + 1]);
-  return {
-    titulo,
-    texto,
-    posicao: metros([x, y, z]),
-    normal: unitario(subtrair(fora, [x, y, z])).map((v) => Math.round(v * 100) / 100),
-    camera: { ...camera, alvo: metros([x + mira[0], y + mira[1], z]) },
-  };
-});
+export const DESTAQUES = destaquesProntos(FONTES);

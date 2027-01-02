@@ -16,11 +16,25 @@ async function abrir3D(page: Page) {
   await expect(partes(page).getByRole('button', { name: 'Porta-pregos' })).toBeEnabled({ timeout: 30_000 });
 }
 
+type Cor = (r: number, g: number, b: number) => boolean;
+const couroVermelho: Cor = (r, g, b) => r > 90 && r > g * 1.6 && r > b * 1.6;
+const couroNatural: Cor = (r, g, b) => r > 110 && r >= g && g > b && r - b > 20;
+const fitaPreta: Cor = (r, g, b) => Math.max(r, g, b) < 75 && Math.max(r, g, b) - Math.min(r, g, b) < 25;
+
+const COLEIRAS = [
+  { nome: 'cromo', daTira: 'Couro cromo', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-cromo-sem-destorcedor', cor: couroVermelho },
+  { nome: 'atanado', daTira: 'Couro atanado', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-natural-sem-destorcedor', cor: couroNatural },
+  { nome: 'cromo com destorcedor', daTira: 'Couro cromo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-cromo-com-destorcedor', cor: couroVermelho },
+  { nome: 'atanado com destorcedor', daTira: 'Couro atanado', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-natural-atanado-com-destorcedor', cor: couroNatural },
+  { nome: 'dupla', daTira: 'Couro duplo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-dupla-com-destorcedor', cor: couroVermelho },
+  { nome: 'de polipropileno', daTira: 'Fita dupla', daGuia: 'Meia argola', fim: ['Ilhoses', 'Ponta costurada'], pagina: '/p/coleira-dupla-de-polipropileno', cor: fitaPreta },
+];
+
 /** Quanto do quadro tem a cor do couro: zero quer dizer que o modelo não foi desenhado. */
-async function partesDeCouro(page: Page): Promise<number> {
+async function partesDeCouro(page: Page, daCor: Cor = couroVermelho): Promise<number> {
   const { data, info } = await sharp(await quadro(page).screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   let couro = 0;
-  for (let i = 0; i < data.length; i += 3) if (data[i] > 90 && data[i] > data[i + 1] * 1.6 && data[i] > data[i + 2] * 1.6) couro++;
+  for (let i = 0; i < data.length; i += 3) if (daCor(data[i], data[i + 1], data[i + 2])) couro++;
   return couro / (info.width * info.height);
 }
 
@@ -74,6 +88,29 @@ test.describe('produto em 3D', () => {
     await page.getByRole('button', { name: 'Voltar à foto' }).click();
     await expect(verEm3D(page)).toBeVisible();
     await expect(page.locator('model-viewer')).toHaveCount(0);
+  });
+
+  for (const { nome, daTira, daGuia, fim = ['Furos de ajuste', 'Número do tamanho'], pagina, cor } of COLEIRAS) test(`a coleira ${nome}: abre a partir da capa, que não diz o tamanho, e cada destaque chega perto sem o cartão cobrir o marcador`, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(pagina);
+    await verEm3D(page).click();
+    await expect(partes(page).getByRole('button')).toHaveText([`A${daTira}`, 'BFivela', `C${daGuia}`, 'DPassador', `E${fim[0]}`, `F${fim[1]}`]);
+    await expect(partes(page).getByRole('button', { name: 'Fivela' })).toBeEnabled({ timeout: 30_000 });
+    expect(await partesDeCouro(page, cor)).toBeGreaterThan(0.02);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    for (const [i, letra] of ['A', 'B', 'C', 'D', 'E', 'F'].entries()) {
+      await partes(page).getByRole('button').nth(i).click();
+      const cartao = cartaoAberto(page);
+      await expect(cartao).toBeVisible();
+      await expect(async () => {
+        const [m, c, q] = [(await marcador(page, letra).boundingBox())!, (await cartao.boundingBox())!, (await quadro(page).boundingBox())!];
+        expect(m.y + m.height - 8, `marcador ${letra}`).toBeLessThanOrEqual(c.y);
+        expect(m.y, `marcador ${letra}`).toBeGreaterThanOrEqual(q.y);
+        expect(m.x, `marcador ${letra}`).toBeGreaterThanOrEqual(q.x);
+        expect(m.x + m.width, `marcador ${letra}`).toBeLessThanOrEqual(q.x + q.width);
+      }).toPass({ timeout: 8_000 });
+      await expect(marcador(page, letra)).toHaveCSS('opacity', '1');
+    }
   });
 
   test('a grade de pedido leva de volta à foto do couro', async ({ page }) => {

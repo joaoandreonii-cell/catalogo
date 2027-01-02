@@ -1,6 +1,5 @@
-import { gravarGlb, type MaterialDoModelo, type ParteDoModelo } from '../comum/glb';
-import { comNormais } from '../comum/malha';
-import { luzGravada } from '../comum/oclusao';
+import type { MaterialDoModelo } from '../comum/glb';
+import { montarGlb } from '../comum/montar';
 import * as texturas from '../comum/texturas';
 import { pecasDoCinto } from './modelo';
 import type { Material } from './pecas';
@@ -17,27 +16,8 @@ const MATERIAIS: Record<Material, MaterialDoModelo> = {
   rebite: { cor: [30, 29, 30], aspereza: 0.32, metal: 0 },
 };
 
-/** Acima de 1, as sombras ficam mais fundas, como na luz dura da foto da loja. */
-const CONTRASTE = 1.35;
-
-/** Luz que chega ao vértice já contando o rebatimento na própria cor do couro: dentro da bolsa a sombra é avermelhada, não cinza. */
-function rebater(ceu: number, cor: readonly [number, number, number]): [number, number, number] {
-  return cor.map((c) => {
-    const a = Math.min(0.85, (c / 255) ** 2.2);
-    const [p, q, r] = [2.0404 * a - 0.3324, -4.7951 * a + 0.6417, 2.7552 * a + 0.6903];
-    return Math.max(ceu, ((ceu * p + q) * ceu + r) * ceu);
-  }) as [number, number, number];
-}
-
 /** O cinto pronto, num arquivo .glb. */
 export async function gerarCinto(): Promise<Buffer> {
-  const prontas = pecasDoCinto().flatMap((p) => [...comNormais(p)].map(([material, malha]) => ({ material, malha })));
-  const ceus = luzGravada(prontas.map((p) => p.malha));
-  const partes: ParteDoModelo[] = prontas.map(({ material, malha }, i) => {
-    const luz = new Float32Array(malha.posicoes.length);
-    ceus[i].forEach((c, k) => luz.set(rebater(c ** CONTRASTE, MATERIAIS[material].cor), k * 3));
-    return { material, malha, luz };
-  });
   const [grao, manchas, felpa, trama, tramaCor] = await Promise.all([texturas.graoDoCouro(), texturas.manchasDoCouro(), texturas.felpaDoCarnal(), texturas.relevoDaTrama(), texturas.corDaTrama()]);
-  return gravarGlb({ nome: 'cinto-carpinteiro', partes, materiais: MATERIAIS, imagens: { grao, manchas, felpa, trama, tramaCor } });
+  return montarGlb({ nome: 'cinto-carpinteiro', pecas: pecasDoCinto(), materiais: MATERIAIS, imagens: { grao, manchas, felpa, trama, tramaCor } });
 }

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import PRONTOS from '../src/lib/modelos/prontos.json';
 import { conferirSite } from './conferir/conferir';
 
 /**
@@ -133,16 +134,27 @@ describe('docs/operacao.md, 13 (o produto em 3D)', () => {
   it('está no sumário, e todo arquivo que ela manda abrir existe', () => {
     const secao = ler('docs/operacao.md').split('## 13. O produto em 3D')[1] ?? '';
     const citados = [...secao.matchAll(/`((?:modelos|public|src)\/[^`]*)`/g)].map((m) => m[1]);
-    expect(citados).toHaveLength(6);
+    expect(citados).toHaveLength(5);
     expect(citados.filter((arquivo) => !fs.existsSync(path.resolve(arquivo)))).toEqual([]);
     expect(ler('docs/operacao.md')).toContain('13. [O produto em 3D](#13-o-produto-em-3d)');
   });
 
-  it('avisa que a foto nova do cinto tem de ser ligada ao Polipropileno, senão o botão "Ver em 3D" some (também no guia do painel)', () => {
-    const guia = ler('docs/guia-do-painel.md').split('**O cinto em 3D.**')[1]?.split('## 6.')[0] ?? '';
+  it('diz em que foto o botão "Ver em 3D" aparece, e que a foto nova do cinto tem de ser ligada ao Polipropileno (também no guia do painel)', () => {
+    const guia = ler('docs/guia-do-painel.md').split('**Os produtos em 3D.**')[1]?.split('## 6.')[0] ?? '';
     const operacao = ler('docs/operacao.md').split('## 13. O produto em 3D')[1] ?? '';
-    for (const texto of [guia, operacao]) expect(texto).toMatch(/troc[^.]*foto[^.]*\*\*A foto \d mostra\*\*[^.]*\*Polipropileno\*/i);
-    expect(operacao).not.toMatch(/as fotos ou os textos do produto não desliga/);
+    for (const texto of [guia, operacao]) {
+      expect(texto).toMatch(/troc[^.]*foto[^.]*\*\*A foto \d mostra\*\*[^.]*\*Polipropileno\*/i);
+      expect(texto).toMatch(/na foto ligada a outro item/i);
+    }
+  });
+
+  it('cita todos os produtos que têm modelo, com o item da grade e a REF dele', () => {
+    const secao = ler('docs/operacao.md').split('## 13. O produto em 3D')[1] ?? '';
+    for (const { produto, variante } of PRONTOS.modelos) {
+      const { nome, grade } = JSON.parse(ler(`content/produtos/${produto}.json`));
+      const valor = grade.principal.valores.find((v: { id: string }) => v.id === variante);
+      expect(secao).toContain(`| ${nome.replace(/\s+/g, ' ')} | *${valor.rotulo}* (Ref. ${valor.ref}) |`);
+    }
   });
 });
 

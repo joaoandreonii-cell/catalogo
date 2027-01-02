@@ -1,47 +1,13 @@
-import { escalar, limitar, misturar, misturarV3, produtoVetorial, somar, subtrair, suavizar, tamanho, unitario, type V3 } from '../comum/vetor';
+import { contornoFechado } from '../comum/contorno';
+import { escalar, limitar, misturar, misturarV3, somar, suavizar, type V3 } from '../comum/vetor';
 import { CINTA } from './medidas';
 
-const Y: V3 = [0, 1, 0];
+const { volta, trilho: doTrilho, naFaixa } = contornoFechado(CINTA);
 
 /** O cinto fechado visto de cima: uma cintura de frente reta. `s` anda pela cinta, em mm, a partir do centro da frente. */
-function medirContorno() {
-  const { meiaLargura: a, meiaProfundidade: b, contorno: n } = CINTA;
-  const pontos: V3[] = Array.from({ length: 4001 }, (_, i) => {
-    const f = (2 * Math.PI * i) / 4000;
-    const [x, z] = [Math.sin(f), Math.cos(f)];
-    const r = (Math.abs(x / a) ** n + Math.abs(z / b) ** n) ** (-1 / n);
-    return [x * r, 0, z * r];
-  });
-  const ate = [0];
-  for (let i = 1; i < pontos.length; i++) ate.push(ate[i - 1] + tamanho(subtrair(pontos[i], pontos[i - 1])));
-  return { pontos, ate };
-}
-const { pontos, ate } = medirContorno();
-export const VOLTA = ate[ate.length - 1];
-
-function noContorno(s: number): V3 {
-  const alvo = ((s % VOLTA) + VOLTA) % VOLTA;
-  let i = 0;
-  let j = ate.length - 1;
-  while (j - i > 1) {
-    const m = (i + j) >> 1;
-    if (ate[m] <= alvo) i = m;
-    else j = m;
-  }
-  return misturarV3(pontos[i], pontos[j], (alvo - ate[i]) / (ate[j] - ate[i]));
-}
-
-/** Ponto do contorno com a direção da cinta (para a direita de quem olha de fora) e a normal para fora. */
-export function trilho(s: number): { p: V3; t: V3; n: V3 } {
-  const t = unitario(subtrair(noContorno(s + 2), noContorno(s - 2)));
-  return { p: noContorno(s), t, n: produtoVetorial(t, Y) };
-}
-
-/** Ponto a `y` mm acima do centro da cinta e `w` mm para fora dela. */
-export function naCinta(s: number, y: number, w: number): V3 {
-  const { p, n } = trilho(s);
-  return somar(somar(p, escalar(n, w)), [0, y, 0]);
-}
+export const VOLTA = volta;
+export const trilho = doTrilho;
+export const naCinta = naFaixa;
 
 export type Posicao = { s: number; giro: number; balanco: number; rolagem: number };
 /** Leva um ponto do quadro da peça (x para a direita, y para cima desde o centro da cinta, z para fora) ao lugar dele no cinto. */

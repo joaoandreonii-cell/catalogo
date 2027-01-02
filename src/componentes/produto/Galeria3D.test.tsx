@@ -112,6 +112,33 @@ describe('Galeria com modelo 3D (spec da fase 9, §3)', () => {
     expect(screen.getByRole('button', { name: 'Modelo em 3D: Polipropileno' })).toBeInTheDocument();
   });
 
+  it('na foto do produto todo, que não diz de que variante é, o botão aparece, e a foto continua a mesma até o 3D abrir', async () => {
+    const capa: Foto = { arquivo: 'cinto-55555555.jpg', alt: 'Os dois cintos', pontos: [] };
+    mostrar({ fotos: [capa, couro, polipropileno], dimensoes: [QUADRADA, QUADRADA, QUADRADA], variantes: [null, VARIANTES[1], VARIANTES[0]] });
+    await tocarEm3D();
+    expect(screen.getByAltText('Os dois cintos')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à foto' }));
+    expect(screen.getByAltText('Os dois cintos')).toBeInTheDocument();
+  });
+
+  it('o 3D aberto pela miniatura, na foto de outra variante, passa para a foto da variante dele', async () => {
+    mostrar();
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 2 de 2: Couro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Modelo em 3D: Polipropileno' }));
+    await waitFor(() => expect(mv()).not.toBeNull());
+    expect(screen.getByAltText('Cinta de polipropileno')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['o cinto', 1.05, 27, 'auto 12deg 0.4m', '8.1deg'],
+    ['a coleira, bem menor', 0.42, 19, 'auto 12deg 0.16m', '5.7deg'],
+  ])('o zoom acompanha o tamanho da peça: %s', async (_peca, distancia, campo, maisPerto, menorCampo) => {
+    mostrar({ modelo: { ...MODELO, camera: { ...MODELO.camera, distancia, campo } } });
+    await tocarEm3D();
+    expect(mv()).toHaveAttribute('min-camera-orbit', maisPerto);
+    expect(mv()).toHaveAttribute('min-field-of-view', menorCampo);
+  });
+
   it('no toque, a foto fica com a barra de progresso até o modelo estar desenhado', async () => {
     mostrar();
     await tocarEm3D();
