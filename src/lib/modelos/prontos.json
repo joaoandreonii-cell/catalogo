@@ -1,5 +1,5 @@
 {
-  "fonte": "4d0f09fb7e74bca8",
+  "fonte": "dd889bdcc7ebc02c",
   "modelos": [
     {
       "produto": "cinto-para-carpinteiro-couro-cromo",
@@ -1026,6 +1026,177 @@
       "glb": "/modelos/coleira-couro-dupla-00cf2258.glb",
       "luz": "/modelos/estudio-58ce489b.hdr",
       "miniatura": "/modelos/coleira-couro-dupla-7b571b78.webp"
+    },
+    {
+      "produto": "coleira-dupla-de-polipropileno",
+      "variante": "n-13",
+      "descricao": "Coleira dupla de polipropileno preta em 3D, no tamanho Nº 13: duas fitas costuradas, fechadas na fivela, com a meia argola, o passador e os ilhoses",
+      "camera": {
+        "giro": 8,
+        "altura": 63,
+        "distancia": 0.98,
+        "campo": 17,
+        "alvo": [
+          0,
+          -0.004,
+          0.006
+        ]
+      },
+      "destaques": [
+        {
+          "titulo": "Fita dupla",
+          "texto": "Duas fitas de polipropileno costuradas uma sobre a outra. Macia, resistente e lavável em máquina.",
+          "posicao": [
+            -0.004,
+            0.001,
+            -0.0951
+          ],
+          "normal": [
+            0.01,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 6,
+            "altura": 58,
+            "distancia": 0.879,
+            "campo": 13,
+            "alvo": [
+              -0.004,
+              -0.0254,
+              -0.0951
+            ]
+          }
+        },
+        {
+          "titulo": "Fivela",
+          "texto": "De ferro niquelado, com rolete. O pino entra num dos ilhoses e trava o ajuste.",
+          "posicao": [
+            0.0589,
+            -0.0055,
+            0.0977
+          ],
+          "normal": [
+            0.01,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 30,
+            "altura": 68,
+            "distancia": 0.879,
+            "campo": 11,
+            "alvo": [
+              0.0436,
+              -0.0253,
+              0.0977
+            ]
+          }
+        },
+        {
+          "titulo": "Meia argola",
+          "texto": "De ferro niquelado, presa por costura entre as camadas de fita. É onde se prende a guia.",
+          "posicao": [
+            -0.0392,
+            0.015,
+            0.1062
+          ],
+          "normal": [
+            -0.94,
+            0,
+            0.33
+          ],
+          "camera": {
+            "giro": -30,
+            "altura": 64,
+            "distancia": 0.879,
+            "campo": 11,
+            "alvo": [
+              -0.0392,
+              -0.0114,
+              0.1062
+            ]
+          }
+        },
+        {
+          "titulo": "Passador",
+          "texto": "De ferro niquelado. Segura a ponta da coleira depois do ajuste.",
+          "posicao": [
+            0,
+            0.007,
+            0.1102
+          ],
+          "normal": [
+            -0.02,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 20,
+            "altura": 60,
+            "distancia": 0.879,
+            "campo": 10,
+            "alvo": [
+              0,
+              -0.0172,
+              0.1102
+            ]
+          }
+        },
+        {
+          "titulo": "Ilhoses",
+          "texto": "Reforçam com metal os furos que acertam a coleira ao pescoço.",
+          "posicao": [
+            0.0981,
+            -0.009,
+            0.0544
+          ],
+          "normal": [
+            0.86,
+            0,
+            0.5
+          ],
+          "camera": {
+            "giro": 12,
+            "altura": 74,
+            "distancia": 0.879,
+            "campo": 10,
+            "alvo": [
+              0.0981,
+              -0.0332,
+              0.0544
+            ]
+          }
+        },
+        {
+          "titulo": "Ponta costurada",
+          "texto": "As duas fitas também são costuradas uma na outra na ponta.",
+          "posicao": [
+            -0.0464,
+            -0.013,
+            0.1006
+          ],
+          "normal": [
+            -0.22,
+            0,
+            0.98
+          ],
+          "camera": {
+            "giro": -24,
+            "altura": 74,
+            "distancia": 0.879,
+            "campo": 9,
+            "alvo": [
+              -0.0596,
+              -0.035,
+              0.1006
+            ]
+          }
+        }
+      ],
+      "glb": "/modelos/coleira-polipropileno-ad11267a.glb",
+      "luz": "/modelos/estudio-58ce489b.hdr",
+      "miniatura": "/modelos/coleira-polipropileno-e4e1acc2.webp"
     }
   ]
 }

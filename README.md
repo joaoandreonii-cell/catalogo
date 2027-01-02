@@ -7,7 +7,7 @@ Catálogo virtual de atacado da Pacce Coleiras: o lojista navega pelos produtos,
 - **Painel:** telas estáticas que falam com uma API nas Pages Functions (`functions/api/`), que grava no GitHub com um token que nunca sai do servidor.
 - **PDFs:** gerados no build (`@react-pdf/renderer`), nunca no navegador.
 - **Área do cliente (fase 8):** clientes aprovados entram com um código enviado por e-mail e veem os preços (Lojista ou Atacado) e o histórico dos próprios pedidos. Os clientes e os pedidos ficam num banco D1 da Cloudflare, nunca no Git, e o site estático e os PDFs continuam sem preço. Ela só aparece no site quando a chave pública do Turnstile está cadastrada (seção 11 de [Operação](docs/operacao.md)).
-- **Produto em 3D (fase 9):** um cinto e cinco coleiras têm um modelo que o lojista gira na página do produto. Os modelos são montados por um programa em `modelos/` e servidos pelo próprio site (seção 13 de [Operação](docs/operacao.md)).
+- **Produto em 3D (fase 9):** um cinto e seis coleiras têm um modelo que o lojista gira na página do produto. Os modelos são montados por um programa em `modelos/` e servidos pelo próprio site (seção 13 de [Operação](docs/operacao.md)).
 
 O desenho completo está no [spec](docs/superpowers/specs/2026-10-01-catalogo-real-acessorios-design.md). A área do cliente e os preços têm o [spec da fase 8](docs/superpowers/specs/2026-10-22-fase-8-area-do-cliente-design.md), e o 3D, o [spec da fase 9](docs/superpowers/specs/2026-12-26-produto-em-3d-design.md). Os planos de cada fase ficam em [docs/superpowers/plans](docs/superpowers/plans).
 

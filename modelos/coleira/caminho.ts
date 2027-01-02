@@ -23,6 +23,12 @@ const grau = (g: number) => (g * Math.PI) / 180;
 /** O quadro do passador ou da meia argola: a origem no meio da barra que fica entre as camadas e a direção em que a peça sai. */
 export type EixoDaPeca = { origem: V3; fora: V3 };
 
+/** A primeira e a última das posições em que a dobra está presa, por rebites ou por costuras. */
+export function pontasDaEmenda({ rebites, costuras = [] }: MedidasDaColeira) {
+  const presas = [...rebites.map(([s]) => s), ...costuras];
+  return { primeiro: Math.min(...presas), ultimo: Math.max(...presas) };
+}
+
 export type Caminho = ReturnType<typeof caminhoDaTira>;
 
 /**
@@ -54,14 +60,13 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   const naFivela = (u: number, y: number, w: number): V3 => somar(somar(origemDaBarra, escalar(aoLongo, u)), somar(escalar(paraFora, w), [0, y, 0]));
 
   // Por cima: passa por dentro do rolete, sobe sobre a dobra, corre por cima das cabeças dos rebites e encosta na volta de baixo.
-  const primeiro = Math.min(...m.rebites.map(([s]) => s));
-  const ultimo = Math.max(...m.rebites.map(([s]) => s));
-  const sobreOsRebites = E + F + m.rebite.altura + 0.15 + (F && 0.5);
+  const { primeiro, ultimo } = pontasDaEmenda(m);
+  const sobreOsRebites = m.rebites.length > 0 ? E + F + m.rebite.altura + 0.15 + (F && 0.5) : E + F + (m.folga ?? 0);
   const porCimaCom = (aperto: number) => entre([
     [barra - fivela.comprimento - 22, 0], [barra - fivela.comprimento - 3, aperto],
     [barra + 1, Math.max(centroDaBarra + dobra + E + F + FOLGA, sobreOsRebites)],
     [primeiro, sobreOsRebites + 0.35], [passador.s, sobreOsRebites + 0.3], [ultimo + m.rebite.raio - 1, sobreOsRebites],
-    [ultimo + 12, E + F + 0.3],
+    [ultimo + 12, E + F + (m.folga ?? 0.3)],
   ]);
   // Onde a volta do pescoço é mais aberta que o quadro da fivela, o rolete empurra o couro para dentro.
   const meioRolete = fivela.rolete.lado / 2;
@@ -70,7 +75,9 @@ export function caminhoDaTira(m: MedidasDaColeira) {
     const { p, n } = trilho(s);
     return produtoEscalar(subtrair(naFivela(-(s - barra), 0, -meioRolete), p), n) - E / 2 - 0.1 - porCimaCom(0)(s);
   });
-  const porCima = porCimaCom(Math.min(0, ...livre) * 1.2);
+  const reto = porCimaCom(Math.min(0, ...livre) * 1.2);
+  // Sem rebites entre elas, a ponta sobe e desce com a camada de baixo.
+  const porCima = m.rebites.length > 0 ? reto : (s: number) => reto(s) + calombo(s, 'fora');
   /** Daqui em diante a ponta não acompanha mais a curva: segue quase reta. */
   const solta = volta + ultimo + m.ponta.soltaEm;
 

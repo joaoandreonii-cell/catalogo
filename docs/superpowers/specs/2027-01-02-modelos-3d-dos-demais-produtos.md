@@ -17,7 +17,7 @@ Do mais fácil para o mais difícil. Cada construção aproveita as peças da an
 | 3 | **Coleira de Couro Cromo com Destorcedor**, Nº 13 | o destorcedor no lugar da meia argola. **Feita.** |
 | 4 | **Coleira de Couro Natural Atanado com Destorcedor**, Nº 13 | o modelo da 3, no couro da 2. **Feita.** |
 | 5 | **Coleira de Couro Dupla com Destorcedor**, Nº 13 | o modelo da 3, com duas camadas de couro costuradas. **Feita.** |
-| 6 | Coleira Dupla de Polipropileno | a trama da cinta já existe no piloto |
+| 6 | **Coleira Dupla de Polipropileno**, Nº 13 | o programa das coleiras, com fita, ilhoses e costuras. **Feita.** |
 | 7 | Bainhas para facão: normal e esquerda | uma é o espelho da outra |
 | 8 | Cinto para Carpinteiro em Couro Atanado | o modelo do piloto, em outro couro |
 | 9 | Cintos para Eletricista: cromo e atanado | bolsas novas; um modelo, dois couros |
@@ -56,9 +56,17 @@ O primeiro é a coleira cromo Nº 04 porque tem poucas peças e as melhores foto
 - **Não há foto do Nº 13.** O tamanho, os 6 furos e os 5 rebites são os do modelo reaproveitado. Na foto de detalhe, de outro tamanho, os rebites são 3, em linha.
 - **Estimado:** a espessura das camadas (2,2 mm a de fora e 2 mm a de dentro), o tamanho dos pontos e a folga a mais no passador.
 
+**Dupla de polipropileno, Nº 13, preta:**
+
+- **Tamanho:** nenhuma foto diz o tamanho. Os do cadastro foram testados contra a capa, e os que melhor encaixaram foram os dois maiores, Nº 13 e Nº 14, quase empatados. Ficou o Nº 13 (4 × 77 cm).
+- **Medidas:** a curva da fita, a fivela, o passador, a meia argola e a distância entre os ilhoses saíram da capa. A largura e o comprimento são os do cadastro.
+- **Fita:** costelas atravessadas por fora e lisa por dentro, desenhadas por conta, sem nada da foto.
+- **Costuras:** as três linhas que prendem a fivela, o passador e a meia argola estão na foto das coleiras abertas, e a da ponta, na foto da azul.
+- **Estimado:** a espessura de cada fita (1,9 mm), a quantidade de ilhoses (5; na capa se veem 4, e o resto da volta está escondido) e o lugar exato das costuras.
+
 ## 3. Textos dos destaques
 
-Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, E e F, e os das com destorcedor, nas letras C, E e F. A atanado com destorcedor segue a cromo com destorcedor, menos na letra A. A dupla muda nas letras A e C.
+Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, E e F, e os das com destorcedor, nas letras C, E e F. A atanado com destorcedor segue a cromo com destorcedor, menos na letra A. A dupla muda nas letras A e C. A de polipropileno muda nas letras A, B, C, E e F.
 
 | | Título | Texto | De onde vem |
 |---|---|---|---|
@@ -66,17 +74,22 @@ Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, 
 | A, atanado | Couro atanado | Curtido em tanino, na cor natural, com o lado de fora estampado em quadradinhos. | cadastro e fotos |
 | A, atanado com destorcedor | Couro atanado | Curtido em tanino, na cor natural. O lado de dentro é liso, e o de fora, estampado em quadradinhos. | cadastro e fotos |
 | A, dupla | Couro duplo | Duas camadas de couro cromo, coladas e costuradas uma sobre a outra, para animais com muita força de tração. | cadastro |
+| A, polipropileno | Fita dupla | Duas fitas de polipropileno costuradas uma sobre a outra. Macia, resistente e lavável em máquina. | cadastro |
 | B | Fivela | De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste. | cadastro e fotos |
+| B, polipropileno | Fivela | De ferro niquelado, com rolete. O pino entra num dos ilhoses e trava o ajuste. | cadastro e fotos |
 | C | Meia argola | De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia. | cadastro e fotos |
 | C, com destorcedor | Destorcedor | De ferro zincado, preso por rebites entre as duas camadas de couro. O anel gira e evita a torção da corrente ou da guia durante o uso. | cadastro e fotos |
 | C, dupla | Destorcedor | De ferro zincado, preso por rebites na dobra do couro. O anel gira e evita a torção da corrente ou da guia durante o uso. | cadastro e fotos |
+| C, polipropileno | Meia argola | De ferro niquelado, presa por costura entre as camadas de fita. É onde se prende a guia. | cadastro e fotos |
 | D | Passador | De ferro niquelado. Segura a ponta da coleira depois do ajuste. | cadastro e fotos |
 | E | Furos de ajuste | Sete furos no Nº 04, para acertar a coleira ao pescoço. | fotos |
 | E, atanado | Furos de ajuste | Seis furos no Nº 10, para acertar a coleira ao pescoço. | fotos |
 | E, com destorcedor | Furos de ajuste | Seis furos no Nº 13, para acertar a coleira ao pescoço. | fotos |
+| E, polipropileno | Ilhoses | Reforçam com metal os furos que acertam a coleira ao pescoço. | fotos |
 | F | Número do tamanho | Gravado na ponta da coleira. Este é o Nº 04, com 34 cm. | cadastro e fotos |
 | F, atanado | Número do tamanho | Gravado na ponta da coleira. Este é o Nº 10, com 62 cm. | cadastro e fotos |
 | F, com destorcedor | Número do tamanho | Gravado na ponta da coleira. Este é o Nº 13, com 83 cm. | cadastro e fotos |
+| F, polipropileno | Ponta costurada | As duas fitas também são costuradas uma na outra na ponta. | fotos |
 
 ## 4. Decisões do agente
 
@@ -88,3 +101,4 @@ Só dizem o que o cadastro ou as fotos dizem. Os da atanado mudam nas letras A, 
 6. **O metal na sombra tem um mínimo de luz:** antes, o pé da meia argola ficava preto.
 7. **O destorcedor fica parado no modelo,** com o anel caído para o lado, como na capa. O texto do destaque diz que ele gira.
 8. **O marcador dos furos se afasta do furo na proporção da coleira:** nas grandes, ele cobria o furo que mostra.
+9. **Uma cor por produto:** a de polipropileno vem em nove cores, e o modelo é o da capa, preto. As outras continuam nas fotos.

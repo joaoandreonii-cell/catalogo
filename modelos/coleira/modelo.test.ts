@@ -1,3 +1,4 @@
+import { quadroNa } from '../comum/folha';
 import { Peca } from '../comum/malha';
 import { describe, expect, it } from 'vitest';
 import { produtoEscalar, produtoVetorial, subtrair, tamanho, unitario, type V3 } from '../comum/vetor';
@@ -5,7 +6,7 @@ import { caminhoDaTira } from './caminho';
 import { linhaDaCostura } from './costura';
 import { anelDoDestorcedor, OLHO } from './ferragens';
 import { numeroGravado } from './gravacao';
-import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13, COLEIRA_DUPLA_13 } from './medidas';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13, COLEIRA_DE_FITA_13, COLEIRA_DUPLA_13 } from './medidas';
 import { pecasDaColeira } from './modelo';
 import type { PecaDaColeira } from './pecas';
 
@@ -27,6 +28,7 @@ const COLEIRAS = [
   { nome: 'de couro atanado Nº 10', m: COLEIRA_ATANADO_10, comprimento: 620, furos: 6, rebites: 5, furoDoPino: 2 },
   { nome: 'com destorcedor Nº 13', m: COLEIRA_COM_DESTORCEDOR_13, comprimento: 830, furos: 6, rebites: 5, furoDoPino: 2 },
   { nome: 'dupla Nº 13', m: COLEIRA_DUPLA_13, comprimento: 830, furos: 6, rebites: 5, furoDoPino: 2 },
+  { nome: 'de polipropileno Nº 13', m: COLEIRA_DE_FITA_13, comprimento: 770, furos: 5, rebites: 0, furoDoPino: 4 },
 ];
 
 describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, rebites, furoDoPino }) => {
@@ -161,7 +163,7 @@ describe('coleira dupla', () => {
 
   it('a costura corre perto da beira, dá a volta na ponta e não passa em cima do número nem dos furos', () => {
     const linha = linhaDaCostura(m, caminho.inicioDoForro, caminho.fim);
-    const numero = numeroGravado(m, caminho.fim);
+    const numero = numeroGravado(m.numero!, m.fivelaADireita, caminho.fim);
     for (const [x, q] of linha) {
       expect(Math.abs(x)).toBeLessThan(m.tira.largura / 2 - 2.9);
       expect(numero.ate(x, -q)).toBeGreaterThan(1.5);
@@ -176,14 +178,59 @@ describe('coleira dupla', () => {
   });
 });
 
+describe('coleira de polipropileno', () => {
+  const m = COLEIRA_DE_FITA_13;
+  const pecas = pecasDaColeira(m);
+  const caminho = caminhoDaTira(m);
+  const pontosDe = (nome: string) => [...pecas.find((p) => p.nome === nome)!.malhas.values()].flatMap((malha) => malha.posicoes);
+
+  it('tem ilhoses e costura no lugar dos rebites, e só ela tem ilhoses', () => {
+    const nomes = pecas.map((p) => p.nome);
+    expect(nomes).toEqual(expect.arrayContaining(['tira', 'forro', 'costura', 'ilhoses', 'argola', 'passador']));
+    expect(nomes.filter((n) => /rebite|destorcedor/.test(n))).toEqual([]);
+    expect(pecasDaColeira(COLEIRA_DUPLA_13).some((p) => p.nome === 'ilhoses')).toBe(false);
+  });
+
+  it('cada furo tem o seu ilhós, que aparece dos dois lados da fita', () => {
+    const ilhoses = pontosDe('ilhoses');
+    for (const q of caminho.furos) {
+      const { origem, ez } = quadroNa(caminho.superficie, 0, -q, 0);
+      const alturas = ilhoses
+        .map((p): V3 => subtrair([m.fivelaADireita ? -p[0] : p[0], p[1], p[2]], origem))
+        .filter((d) => tamanho(d) < 10)
+        .map((d) => produtoEscalar(d, ez));
+      expect(Math.max(...alturas)).toBeGreaterThan(m.tira.espessura / 2);
+      expect(Math.min(...alturas)).toBeLessThan(-m.tira.espessura / 2 - m.forro!);
+    }
+  });
+
+  it('as costuras atravessam a fita sem passar da beira, e uma delas fecha a ponta', () => {
+    const linha = pontosDe('costura');
+    expect(Math.max(...linha.map(([, y]) => Math.abs(y)))).toBeLessThan(m.tira.largura / 2);
+    expect(Math.max(...linha.map(([, y]) => Math.abs(y)))).toBeGreaterThan(m.tira.largura * 0.4);
+    const ponta = caminho.linha(caminho.fim);
+    const daPonta = linha.map(([x, , z]) => Math.hypot((m.fivelaADireita ? -x : x) - ponta[0], z - ponta[2]));
+    expect(Math.min(...daPonta)).toBeLessThan(5);
+  });
+
+  it('a ponta passa por cima da camada de baixo sem atravessá-la', () => {
+    const duas = m.tira.espessura + m.forro!;
+    for (let s = m.barra + 9; s < Math.max(...m.costuras!); s += 1) {
+      const [dentro, fora, cima] = (['dentro', 'fora', 'cima'] as const).map((c) => caminho.linha(caminho.qDe(s, c)));
+      expect(tamanho(subtrair(fora, dentro)), `sobra em ${s}`).toBeGreaterThan(duas);
+      expect(tamanho(subtrair(cima, fora)), `ponta em ${s}`).toBeGreaterThan(duas);
+    }
+  });
+});
+
 describe('número gravado', () => {
   it.each([true, false])('o número se lê direito, e não no espelho (fivela à direita: %s)', (fivelaADireita) => {
     const m = { ...COLEIRA_04, fivelaADireita };
     const caminho = caminhoDaTira(m);
-    const numero = numeroGravado(m, caminho.fim);
-    const pe = -(caminho.fim - m.numero.daPonta) + 0.05 * m.numero.altura;
+    const numero = numeroGravado(m.numero!, m.fivelaADireita, caminho.fim);
+    const pe = -(caminho.fim - m.numero!.daPonta) + 0.05 * m.numero!.altura;
     // No pé do 4 só há a haste, que fica à direita do meio de quem lê.
-    const lado = m.numero.largura * 0.14;
+    const lado = m.numero!.largura * 0.14;
     const daHaste = numero.ate(lado, pe) < numero.ate(-lado, pe) ? 1 : -1;
     const noLugar = ([x, y, z]: V3): V3 => [fivelaADireita ? -x : x, y, z];
     const paraOAlto = subtrair(noLugar(caminho.superficie(0, pe + 1)), noLugar(caminho.superficie(0, pe)));
@@ -194,10 +241,10 @@ describe('número gravado', () => {
   it('no 10, o 1 vem antes do 0', () => {
     const m = COLEIRA_ATANADO_10;
     const { fim } = caminhoDaTira(m);
-    const numero = numeroGravado(m, fim);
-    const naAltura = (v: number) => -(fim - m.numero.daPonta) + v * m.numero.altura;
-    const noTraco = (x: number, v: number) => numero.ate(x, naAltura(v)) < m.numero.traco;
-    const colunas = Array.from({ length: 111 }, (_, i) => (i / 110 - 0.5) * m.numero.largura);
+    const numero = numeroGravado(m.numero!, m.fivelaADireita, fim);
+    const naAltura = (v: number) => -(fim - m.numero!.daPonta) + v * m.numero!.altura;
+    const noTraco = (x: number, v: number) => numero.ate(x, naAltura(v)) < m.numero!.traco;
+    const colunas = Array.from({ length: 111 }, (_, i) => (i / 110 - 0.5) * m.numero!.largura);
     /** Quantos traços uma linha atravessada no número corta, na ordem de leitura: com a fivela à esquerda, `x` cresce de quem lê para a frente. */
     const cortes = colunas.filter((x, i) => noTraco(x, 0.5) && !(i > 0 && noTraco(colunas[i - 1], 0.5)));
     expect(cortes).toHaveLength(3);
@@ -208,14 +255,14 @@ describe('número gravado', () => {
   it('no 13, o 3 tem a barriga para a direita e as pontas abertas para a esquerda', () => {
     const m = COLEIRA_COM_DESTORCEDOR_13;
     const { fim } = caminhoDaTira(m);
-    const numero = numeroGravado(m, fim);
-    const naAltura = (v: number) => -(fim - m.numero.daPonta) + v * m.numero.altura;
-    const colunas = Array.from({ length: 241 }, (_, i) => (i / 240 - 0.5) * m.numero.largura);
+    const numero = numeroGravado(m.numero!, m.fivelaADireita, fim);
+    const naAltura = (v: number) => -(fim - m.numero!.daPonta) + v * m.numero!.altura;
+    const colunas = Array.from({ length: 241 }, (_, i) => (i / 240 - 0.5) * m.numero!.largura);
     // Com a fivela à esquerda, `x` cresce de quem lê para a frente. À meia altura de cada barriga, só o 1 e a borda direita do 3.
     for (const v of [0.26, 0.755]) {
-      const cheias = colunas.filter((x) => numero.ate(x, naAltura(v)) < m.numero.traco);
-      expect(cheias.some((x) => x > m.numero.largura * 0.4), `direita em ${v}`).toBe(true);
-      expect(cheias.some((x) => x > m.numero.largura * 0.02 && x < m.numero.largura * 0.2), `meio em ${v}`).toBe(false);
+      const cheias = colunas.filter((x) => numero.ate(x, naAltura(v)) < m.numero!.traco);
+      expect(cheias.some((x) => x > m.numero!.largura * 0.4), `direita em ${v}`).toBe(true);
+      expect(cheias.some((x) => x > m.numero!.largura * 0.02 && x < m.numero!.largura * 0.2), `meio em ${v}`).toBe(false);
     }
   });
 });

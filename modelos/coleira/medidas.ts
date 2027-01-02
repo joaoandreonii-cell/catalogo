@@ -6,7 +6,7 @@ import type { V2 } from '../comum/vetor';
  */
 export type MedidasDaColeira = {
   tira: { largura: number; espessura: number; chanfro: number };
-  /** Só na coleira dupla: a grossura da segunda camada de couro, costurada por dentro da tira, da fivela à ponta. */
+  /** Só nas coleiras duplas: a grossura da segunda camada, costurada por dentro da tira, da fivela à ponta. */
   forro?: number;
   /** O couro fechado, visto de cima. */
   contorno: { meiaLargura: number; meiaProfundidade: number; contorno: number };
@@ -18,13 +18,19 @@ export type MedidasDaColeira = {
   /** Os rebites que prendem as duas camadas: a posição a partir do centro da frente e a altura a partir do meio da tira. */
   rebites: V2[];
   rebite: { raio: number; altura: number };
+  /** Na coleira de fita não há rebites: costuras atravessadas prendem a dobra, nestas posições, e uma última fecha a ponta. */
+  costuras?: number[];
+  /** Na coleira de fita, quanto a ponta passa afastada da camada de baixo. */
+  folga?: number;
+  /** Meia largura da aba dos ilhoses de metal, na coleira que tem um em cada furo. */
+  ilhos?: number;
   /** O vão aberto na dobra, por onde o pino passa: meia largura e quanto avança além da barra, por fora e por dentro. */
   fenda: { meia: number; fora: number; dentro: number };
   furos: { quantos: number; raio: number; passo: number; /** Do último furo ao fim da ponta. */ ateAPonta: number; /** Em que furo o pino está, contando do lado da fivela. */ noPino: number };
   /** A parte arredondada da ponta (`cheia`: 1 é uma parábola, com um ombro leve onde ela começa; acima disso o ombro some), e onde o fim da tira deixa de acompanhar a volta: quantos mm depois do último rebite, e com que raio segue dali. */
   ponta: { comprimento: number; cheia: number; soltaEm: number; raio: number };
   /** O tamanho, gravado na ponta. */
-  numero: { texto: string; altura: number; /** Do número inteiro, com todos os algarismos. */ largura: number; /** Meia largura do traço. */ traco: number; /** Do fim da ponta ao pé do número. */ daPonta: number };
+  numero?: { texto: string; altura: number; /** Do número inteiro, com todos os algarismos. */ largura: number; /** Meia largura do traço. */ traco: number; /** Do fim da ponta ao pé do número. */ daPonta: number };
   fivela: { arame: number; altura: number; comprimento: number; canto: number; /** Graus que o quadro abre para fora. */ abre: number; rolete: { lado: number; comprimento: number }; pino: number };
   /** `s` é a barra que fica entre as camadas; `inclina`, os graus que a peça cai para o lado da fivela. */
   passador: { s: number; arame: number; altura: number; fundo: number; inclina: number };
@@ -119,4 +125,30 @@ export const COLEIRA_DUPLA_13: MedidasDaColeira = {
   tira: { ...COLEIRA_COM_DESTORCEDOR_13.tira, espessura: 2.2 },
   forro: 2,
   passador: { ...COLEIRA_COM_DESTORCEDOR_13.passador, fundo: 14 },
+};
+
+/**
+ * Coleira Dupla de Polipropileno Nº 13 (Ref. 1784). A foto de capa não diz o tamanho: testados contra ela, os de 4 cm de largura e
+ * comprimento perto de 80 cm são os que melhor encaixam. A largura e o comprimento (4 × 77 cm) são os do cadastro; a curva, os
+ * ilhoses e as ferragens vieram da capa. A espessura das fitas, o lugar das costuras e a quantidade de ilhoses são estimativas.
+ */
+export const COLEIRA_DE_FITA_13: MedidasDaColeira = {
+  tira: { largura: 40, espessura: 1.9, chanfro: 0.45 },
+  forro: 1.9,
+  contorno: { meiaLargura: 109.5, meiaProfundidade: 98.0, contorno: 2.36 },
+  barra: -33.0,
+  sobra: 55.3,
+  cantoDaSobra: 1,
+  rebites: [],
+  rebite: { raio: 0, altura: 0 },
+  costuras: [-21.0, -7.4, 4.0, 16.3],
+  folga: 4.1,
+  ilhos: 5.6,
+  fenda: { meia: 2, fora: 7, dentro: 5 },
+  furos: { quantos: 5, raio: 2.9, passo: 35.0, ateAPonta: 67.3, noPino: 4 },
+  ponta: { comprimento: 1, cheia: 4, soltaEm: -0.7, raio: 534 },
+  fivela: { arame: 1.6, altura: 45.6, comprimento: 26.2, canto: 5, abre: 9.4, rolete: { lado: 7, comprimento: 39 }, pino: 1.4 },
+  passador: { s: -0.4, arame: 1, altura: 43.8, fundo: 13.9, inclina: -1.4 },
+  argola: { s: 8.3, arame: 1.9, altura: 50.6, fundo: 34.2, inclina: -69.0 },
+  fivelaADireita: true,
 };

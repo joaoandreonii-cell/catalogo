@@ -31,7 +31,7 @@ function distancia([x, y]: V2, [ax, ay]: V2, [bx, by]: V2): number {
  * O número do tamanho, batido no couro com o pé virado para a ponta. `ate` dá a distância do ponto da peça plana ao meio do traço mais
  * próximo, em mm; `de` e `a` são o começo e o fim dele ao longo da tira.
  */
-export function numeroGravado({ numero: n, fivelaADireita }: MedidasDaColeira, fim: number): { ate: (x: number, y: number) => number; de: number; a: number } {
+export function numeroGravado(n: NonNullable<MedidasDaColeira['numero']>, fivelaADireita: boolean, fim: number): { ate: (x: number, y: number) => number; de: number; a: number } {
   const pe = -(fim - n.daPonta);
   // O alto do número aponta para a fivela. A peça é montada com a fivela à esquerda e vista no espelho quando ela fica à direita: ali o número nasce ao contrário.
   const lado = fivelaADireita ? 1 : -1;

@@ -40,8 +40,35 @@ function pontoDeLinha(malha: Malha, a: V3, b: V3, fora: V3): void {
   }
 }
 
+/** Da ponta da fita à costura que a fecha, e da beira da fita ao primeiro ponto. */
+const DA_PONTA = 2.5;
+const DO_LADO = 1.5;
+
+/** As costuras da coleira de fita: atravessam a largura toda, de um lado e do outro da fita. */
+function atravessadas(peca: PecaDaColeira, m: MedidasDaColeira, caminho: Caminho): void {
+  const malha = peca.malha('linha');
+  const [deFora, deDentro] = [caminho.superficie, superficieDoForro(m, caminho)];
+  const meia = m.tira.espessura / 2;
+  const linhas: [Superficie, number, 1 | -1, number][] = [
+    ...m.costuras!.flatMap((s): [Superficie, number, 1 | -1, number][] => (['fora', 'dentro'] as const).map((c) => [deFora, meia, 1, caminho.qDe(s, c)])),
+    [deFora, meia, 1, caminho.fim - DA_PONTA],
+    [deDentro, m.forro! / 2, -1, caminho.fim - DA_PONTA],
+  ];
+  const passo = 2.6;
+  const quantos = Math.floor((m.tira.largura - 2 * DO_LADO) / passo);
+  for (const [superficie, daFace, lado, q] of linhas) {
+    for (let k = 0; k < quantos; k++) {
+      const x = (k - quantos / 2) * passo + 0.3;
+      const fora = escalar(normalDe(superficie, x + 1, -q), lado);
+      const em = (x: number) => somar(superficie(x, -q), escalar(fora, daFace));
+      pontoDeLinha(malha, em(x), em(x + 2), fora);
+    }
+  }
+}
+
 /** A costura que prende o forro à tira, vista dos dois lados do couro. */
 export function costura(peca: PecaDaColeira, m: MedidasDaColeira, caminho: Caminho): void {
+  if (m.costuras) return atravessadas(peca, m, caminho);
   const malha = peca.malha('linha');
   const linha = linhaDaCostura(m, caminho.inicioDoForro + 3, caminho.fim);
   const ate = [0];

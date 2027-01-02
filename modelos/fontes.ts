@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Modelo3D } from '../src/lib/modelos/modelos';
 import { cintoDeCarpinteiro } from './cinto-carpinteiro';
-import { coleiraDeCouroAtanado, coleiraDeCouroAtanadoComDestorcedor, coleiraDeCouroCromo, coleiraDeCouroCromoComDestorcedor, coleiraDeCouroDupla } from './coleira';
+import { coleiraDeCouroAtanado, coleiraDeCouroAtanadoComDestorcedor, coleiraDeCouroCromo, coleiraDeCouroCromoComDestorcedor, coleiraDeCouroDupla, coleiraDePolipropileno } from './coleira';
 
 /** O que cada modelo declara. `npm run modelos` monta o arquivo e grava a ficha em `src/lib/modelos/prontos.json`. */
 export type FonteDoModelo = Omit<Modelo3D, 'glb' | 'luz' | 'miniatura'> & { /** Nome dos arquivos prontos. */ nome: string; gerar: () => Promise<Buffer> };
 
-export const FONTES: FonteDoModelo[] = [cintoDeCarpinteiro, coleiraDeCouroCromo, coleiraDeCouroAtanado, coleiraDeCouroCromoComDestorcedor, coleiraDeCouroAtanadoComDestorcedor, coleiraDeCouroDupla];
+export const FONTES: FonteDoModelo[] = [cintoDeCarpinteiro, coleiraDeCouroCromo, coleiraDeCouroAtanado, coleiraDeCouroCromoComDestorcedor, coleiraDeCouroAtanadoComDestorcedor, coleiraDeCouroDupla, coleiraDePolipropileno];
 
 export const PASTA_DOS_PRONTOS = path.resolve('public/modelos');
 

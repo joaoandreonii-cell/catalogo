@@ -38,6 +38,22 @@ export const ATANADO: Couro = {
   marcas: { numero: [0.55, 0.43, 0.24], furo: 0.8 },
 };
 
+const trama = { aspereza: 0.5, metal: 0, corTextura: { imagem: 'tramaCor', azulejo: texturas.COSTELAS }, relevo: { imagem: 'trama', azulejo: texturas.COSTELAS, forca: 1 } } as const;
+
+/** Fita de polipropileno preta, a cor da foto de capa. */
+export const FITA_PRETA: Couro = {
+  materiais: {
+    flor: { cor: [68, 69, 64], ...trama },
+    // Por dentro a fita é bem mais lisa.
+    carnal: { cor: [44, 45, 41], aspereza: 0.6, metal: 0, relevo: { ...trama.relevo, forca: 0.3 } },
+    borda: { cor: [62, 63, 58], ...trama },
+    ...FERRAGENS,
+    linha: { cor: [24, 24, 22], aspereza: 0.8, metal: 0 },
+  },
+  imagens: { trama: texturas.relevoDasCostelas, tramaCor: texturas.corDasCostelas },
+  marcas: { numero: [1, 1, 1], furo: 1 },
+};
+
 /** A coleira pronta, num arquivo .glb. */
 export async function gerarColeira(nome: string, medidas: MedidasDaColeira, couro: Couro): Promise<Buffer> {
   const imagens = Object.fromEntries(await Promise.all(Object.entries(couro.imagens).map(async ([k, desenhar]) => [k, await desenhar()] as const)));

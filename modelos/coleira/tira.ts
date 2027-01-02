@@ -1,7 +1,7 @@
 import { anelAbaulado, folha, normalDe, type Bloco, type Superficie } from '../comum/folha';
 import { Peca } from '../comum/malha';
 import { escalar, limitar, passos, somar, subtrair, unitario, type V2 } from '../comum/vetor';
-import type { Caminho } from './caminho';
+import { pontasDaEmenda, type Caminho } from './caminho';
 import { fundoDoTraco, numeroGravado } from './gravacao';
 import type { MedidasDaColeira } from './medidas';
 import { COURO, COURO_DO_FORRO, type Material, type PecaDaColeira } from './pecas';
@@ -29,34 +29,35 @@ export const forro = (m: MedidasDaColeira, caminho: Caminho): PecaDaColeira => c
 function camada(m: MedidasDaColeira, caminho: Caminho, noForro: boolean): PecaDaColeira {
   const { largura, chanfro: ch } = m.tira;
   const E = noForro ? m.forro! : m.tira.espessura;
-  const materiais = noForro ? COURO_DO_FORRO : COURO;
+  // A fita das coleiras de polipropileno é lisa por dentro, e o couro do forro fica com o lado bonito para o pescoço.
+  const materiais = noForro ? (m.costuras ? { ...COURO_DO_FORRO, verso: 'carnal' as const } : COURO_DO_FORRO) : COURO;
   const inicio = noForro ? caminho.inicioDoForro : 0;
   const H = largura / 2;
   const S = m.fenda.meia;
   const VAO = m.furos.raio + FOLGA_DO_VAO;
   const canto = m.cantoDaSobra;
   /** Espaço entre as linhas e entre as colunas onde o número é gravado: fino, para o traço aparecer. O forro não tem número. */
-  const miudo = m.numero.traco * (noForro ? 2.2 : 0.83);
+  const numero = m.numero && !noForro ? { ...m.numero, ...numeroGravado(m.numero, m.fivelaADireita, caminho.fim) } : null;
+  const miudo = numero ? numero.traco * 0.83 : 1.056;
   const peca = new Peca<Material>(noForro ? 'forro' : 'tira');
   const { furos, fim } = caminho;
   const superficie = noForro ? superficieDoForro(m, caminho) : caminho.superficie;
-  const numero = numeroGravado(m, fim);
   const fenda = noForro ? [] : [caminho.dobra[0] - m.fenda.dentro, caminho.dobra[1] + m.fenda.fora];
 
   // Linhas: ao longo da tira, mais juntas na dobra, entre os rebites, nos furos, no número e na ponta.
   const aCada = (mm: number, a: number, b: number) => passos(a, b, Math.ceil((b - a) / mm));
-  const fimDosRebites = caminho.qDe(Math.max(...m.rebites.map(([s]) => s)), 'fora') + 8;
+  const fimDosRebites = caminho.qDe(pontasDaEmenda(m).ultimo, 'fora') + 8;
   const livres = [
     ...aCada(2.5, canto, caminho.dobra[0] - 8), ...passos(caminho.dobra[0] - 8, caminho.dobra[0], 4), ...passos(caminho.dobra[0], caminho.dobra[1], 12),
     ...aCada(1.8, caminho.dobra[1], fimDosRebites), ...aCada(4.2, fimDosRebites, furos[furos.length - 1] + 6),
-    ...passos(furos[furos.length - 1] + 6, fim - m.ponta.comprimento, 5), ...passos(1, 0, 16).map((t) => fim - m.ponta.comprimento * t ** 2 - 0.03 * (1 - t)),
+    ...passos(furos[furos.length - 1] + 6, fim - m.ponta.comprimento, Math.max(5, Math.ceil((m.furos.ateAPonta - 6 - m.ponta.comprimento) / 4.5))), ...passos(1, 0, 16).map((t) => fim - m.ponta.comprimento * t ** 2 - 0.03 * (1 - t)),
   ];
   const fixas = [
     ...[0, ch * 0.3, ch, ...passos(20, 90, 7).map((g) => canto * (1 - Math.cos((g * Math.PI) / 180))).filter((q) => q > ch * 1.2)].map((q) => inicio + q), ...fenda, ...fenda.flatMap((q, i) => [q + (i ? ch : -ch), q + (i ? ch : -ch) * 0.3]),
     ...furos.flatMap((q) => passos(q - VAO, q + VAO, LINHAS_DO_VAO)),
-    ...(noForro ? [] : passos(numero.de - 0.8, numero.a + 0.8, Math.round((m.numero.altura + 1.6) / miudo))),
+    ...(numero ? passos(numero.de - 0.8, numero.a + 0.8, Math.round((numero.altura + 1.6) / miudo)) : []),
   ];
-  const proibidas = [...furos.map((q) => [q - VAO - 0.5, q + VAO + 0.5]), ...(noForro ? [[-Infinity, inicio + canto]] : [[numero.de - 1.1, numero.a + 1.1]])];
+  const proibidas = [...furos.map((q) => [q - VAO - 0.5, q + VAO + 0.5]), ...(noForro ? [[-Infinity, inicio + canto]] : []), ...(numero ? [[numero.de - 1.1, numero.a + 1.1]] : [])];
   const qs = [...fixas, ...livres.filter((q) => proibidas.every(([a, b]) => q < a || q > b) && fixas.every((f) => Math.abs(f - q) > (fim - q < 2 ? 0 : 0.5)))].sort((a, b) => a - b).filter((q, i, t) => i === 0 || q - t[i - 1] > 1e-6);
 
   // Colunas: a altura na largura da tira. Na ponta e nos cantos da sobra elas se fecham, mas o chanfro da beira guarda a largura dele.
@@ -69,7 +70,7 @@ function camada(m: MedidasDaColeira, caminho: Caminho, noForro: boolean): PecaDa
     });
   };
   const doMeio = passos(-S, S, Math.round((2 * S) / miudo));
-  const meioNumero = m.numero.largura / 2 + 0.6;
+  const meioNumero = m.numero ? m.numero.largura / 2 + 0.6 : VAO + 1;
   const naColuna = (a: number, b: number) => passos(a, b, Math.max(1, Math.round((b - a) / miudo)));
   const doLado = [...naColuna(S, VAO), ...naColuna(VAO, meioNumero).slice(1), ...passos(meioNumero, H - ch, 3).slice(1), H - ch * 0.3, H];
   const doOutro = doLado.map((x) => -x).reverse();
@@ -83,10 +84,10 @@ function camada(m: MedidasDaColeira, caminho: Caminho, noForro: boolean): PecaDa
   // No número, o couro batido afunda inteiro, o verso junto.
   const comNumero: Superficie = (x, y) => {
     const p = superficie(x, y);
-    if (noForro || -y < numero.de - 1 || -y > numero.a + 1) return p;
+    if (!numero || -y < numero.de - 1 || -y > numero.a + 1) return p;
     const d = subtrair(superficie(x, y - 0.5), superficie(x, y + 0.5));
     const fora = unitario([-d[2], 0, d[0]]);
-    return somar(p, escalar(fora, -fundoDoTraco(numero.ate(x, y), m.numero.traco)));
+    return somar(p, escalar(fora, -fundoDoTraco(numero.ate(x, y), numero.traco)));
   };
   const naFenda = (linhas: number[]) => (j: number) => !noForro && linhas[j] >= fenda[0] - 1e-6 && linhas[j + 1] <= fenda[1] + 1e-6;
   const nunca = () => false;

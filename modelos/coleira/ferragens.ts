@@ -1,3 +1,4 @@
+import { quadroNa } from '../comum/folha';
 import type { Peca } from '../comum/malha';
 import { arame, retanguloRedondo, torneado } from '../comum/metal';
 import { escalar, passos, produtoVetorial, somar, type V2, type V3 } from '../comum/vetor';
@@ -50,6 +51,15 @@ export function pino(peca: PecaDaColeira, { fivela: f }: MedidasDaColeira, camin
 export function passador(peca: PecaDaColeira, { passador: p }: MedidasDaColeira, { passador: { origem, fora } }: Caminho): void {
   const volta = retanguloRedondo(p.fundo, p.altura, 1.6, 5).map(([u, y]) => noEixo(origem, fora, p.fundo / 2 + u, y));
   arame(peca, 'niquel', volta, p.arame, { fechado: true, lados: 12 });
+}
+
+/** O ilhós de um furo: a aba redonda dos dois lados da fita e o tubo que a atravessa. */
+export function ilhos(peca: PecaDaColeira, m: MedidasDaColeira, { superficie }: Caminho, q: number): void {
+  const [r, aba] = [m.furos.raio, m.ilhos!];
+  const meia = m.tira.espessura / 2;
+  const atras = m.tira.espessura + (m.forro ?? 0);
+  const volta: V2[] = [[aba, -0.4], [aba, 0.2], [aba - 0.35, 0.45], [(aba + r) / 2, 0.52], [r + 0.35, 0.36], [r, -0.2]];
+  torneado(peca, 'niquel', quadroNa(superficie, 0, -q, meia), [...volta, ...volta.map(([x, h]): V2 => [x, -atras - h]).reverse(), volta[0]], 24);
 }
 
 /** A volta da meia argola no plano dela: a barra reta em u = 0, dois braços curtos e uma curva um pouco mais cheia que a meia elipse. */

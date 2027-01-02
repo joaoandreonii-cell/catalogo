@@ -19,13 +19,15 @@ async function abrir3D(page: Page) {
 type Cor = (r: number, g: number, b: number) => boolean;
 const couroVermelho: Cor = (r, g, b) => r > 90 && r > g * 1.6 && r > b * 1.6;
 const couroNatural: Cor = (r, g, b) => r > 110 && r >= g && g > b && r - b > 20;
+const fitaPreta: Cor = (r, g, b) => Math.max(r, g, b) < 75 && Math.max(r, g, b) - Math.min(r, g, b) < 25;
 
 const COLEIRAS = [
-  { nome: 'cromo', couro: 'cromo', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-cromo-sem-destorcedor', cor: couroVermelho },
-  { nome: 'atanado', couro: 'atanado', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-natural-sem-destorcedor', cor: couroNatural },
-  { nome: 'cromo com destorcedor', couro: 'cromo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-cromo-com-destorcedor', cor: couroVermelho },
-  { nome: 'atanado com destorcedor', couro: 'atanado', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-natural-atanado-com-destorcedor', cor: couroNatural },
-  { nome: 'dupla', couro: 'duplo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-dupla-com-destorcedor', cor: couroVermelho },
+  { nome: 'cromo', daTira: 'Couro cromo', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-cromo-sem-destorcedor', cor: couroVermelho },
+  { nome: 'atanado', daTira: 'Couro atanado', daGuia: 'Meia argola', pagina: '/p/coleira-de-couro-natural-sem-destorcedor', cor: couroNatural },
+  { nome: 'cromo com destorcedor', daTira: 'Couro cromo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-cromo-com-destorcedor', cor: couroVermelho },
+  { nome: 'atanado com destorcedor', daTira: 'Couro atanado', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-natural-atanado-com-destorcedor', cor: couroNatural },
+  { nome: 'dupla', daTira: 'Couro duplo', daGuia: 'Destorcedor', pagina: '/p/coleira-de-couro-dupla-com-destorcedor', cor: couroVermelho },
+  { nome: 'de polipropileno', daTira: 'Fita dupla', daGuia: 'Meia argola', fim: ['Ilhoses', 'Ponta costurada'], pagina: '/p/coleira-dupla-de-polipropileno', cor: fitaPreta },
 ];
 
 /** Quanto do quadro tem a cor do couro: zero quer dizer que o modelo não foi desenhado. */
@@ -88,11 +90,11 @@ test.describe('produto em 3D', () => {
     await expect(page.locator('model-viewer')).toHaveCount(0);
   });
 
-  for (const { nome, couro, daGuia, pagina, cor } of COLEIRAS) test(`a coleira de couro ${nome}: abre a partir da capa, que não diz o tamanho, e cada destaque chega perto sem o cartão cobrir o marcador`, async ({ page, isMobile }) => {
+  for (const { nome, daTira, daGuia, fim = ['Furos de ajuste', 'Número do tamanho'], pagina, cor } of COLEIRAS) test(`a coleira ${nome}: abre a partir da capa, que não diz o tamanho, e cada destaque chega perto sem o cartão cobrir o marcador`, async ({ page, isMobile }) => {
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(pagina);
     await verEm3D(page).click();
-    await expect(partes(page).getByRole('button')).toHaveText([`ACouro ${couro}`, 'BFivela', `C${daGuia}`, 'DPassador', 'EFuros de ajuste', 'FNúmero do tamanho']);
+    await expect(partes(page).getByRole('button')).toHaveText([`A${daTira}`, 'BFivela', `C${daGuia}`, 'DPassador', `E${fim[0]}`, `F${fim[1]}`]);
     await expect(partes(page).getByRole('button', { name: 'Fivela' })).toBeEnabled({ timeout: 30_000 });
     expect(await partesDeCouro(page, cor)).toBeGreaterThan(0.02);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

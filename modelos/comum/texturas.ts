@@ -107,6 +107,32 @@ const gomos = (u: number, v: number) => {
 };
 export const relevoDaTrama = () =>
   mapaDeNormais((u, v) => { const { alto, fio } = gomos(u, v); return 0.42 * alto + 0.02 * Math.cos(fio * 16); }, 256, TRAMA, 86);
+/**
+ * Fita de costelas, das coleiras: fileiras altas e baixas atravessadas, cortadas em gomos de 2,1 mm que se encaixam de meio em meio.
+ * Azulejo de 4,2 mm na largura da fita × 11 mm no comprimento, para peças em que a fita corre na vertical da peça plana.
+ */
+export const COSTELAS = [4.2, 11] as const;
+const costelas = (u: number, v: number) => {
+  const [x, y] = [u * COSTELAS[0], v * COSTELAS[1]];
+  let alto = 0;
+  let fio = 0;
+  for (let i = 0; i <= 4; i++) for (let j = -1; j <= 2; j++) {
+    const alta = i % 2 === 0;
+    const q = (y - i * 2.75) / (alta ? 2.05 : 1.5);
+    const p = (x - (j + (alta ? 0 : 0.5)) * 2.1 - 0.12 * q) / 1.07;
+    const h = (alta ? 1 : 0.55) * Math.sqrt(Math.max(0, 1 - Math.abs(p) ** 3 - Math.abs(q) ** 3));
+    if (h > alto) [alto, fio] = [h, p];
+  }
+  return { alto, fio };
+};
+export const relevoDasCostelas = () =>
+  mapaDeNormais((u, v) => { const { alto, fio } = costelas(u, v); return 0.5 * alto + 0.025 * Math.cos(fio * 14); }, 256, COSTELAS, 86);
+export const corDasCostelas = () =>
+  mapaDeCor((u, v) => {
+    const { alto, fio } = costelas(u, v);
+    const t = 0.3 + 0.55 * alto + 0.06 * Math.cos(fio * 14) + 0.05 * (sorteio(Math.floor(u * 256), Math.floor(v * 256)) - 0.5);
+    return [t, t, t];
+  }, 256, 80);
 export const corDaTrama = () =>
   mapaDeCor((u, v) => {
     const { alto, fio } = gomos(u, v);
