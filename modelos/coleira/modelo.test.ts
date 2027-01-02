@@ -1,9 +1,11 @@
+import { Peca } from '../comum/malha';
 import { describe, expect, it } from 'vitest';
 import { produtoEscalar, produtoVetorial, subtrair, tamanho, unitario, type V3 } from '../comum/vetor';
 import { caminhoDaTira } from './caminho';
-import { OLHO } from './ferragens';
+import { linhaDaCostura } from './costura';
+import { anelDoDestorcedor, OLHO } from './ferragens';
 import { numeroGravado } from './gravacao';
-import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13 } from './medidas';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13, COLEIRA_DUPLA_13 } from './medidas';
 import { pecasDaColeira } from './modelo';
 import type { PecaDaColeira } from './pecas';
 
@@ -24,6 +26,7 @@ const COLEIRAS = [
   { nome: 'de couro cromo Nº 04', m: COLEIRA_04, comprimento: 340, furos: 7, rebites: 3, furoDoPino: 4 },
   { nome: 'de couro atanado Nº 10', m: COLEIRA_ATANADO_10, comprimento: 620, furos: 6, rebites: 5, furoDoPino: 2 },
   { nome: 'com destorcedor Nº 13', m: COLEIRA_COM_DESTORCEDOR_13, comprimento: 830, furos: 6, rebites: 5, furoDoPino: 2 },
+  { nome: 'dupla Nº 13', m: COLEIRA_DUPLA_13, comprimento: 830, furos: 6, rebites: 5, furoDoPino: 2 },
 ];
 
 describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, rebites, furoDoPino }) => {
@@ -33,8 +36,8 @@ describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, reb
   /** Do lugar da peça pronta de volta ao quadro do caminho: com a fivela à direita, ela está no espelho. */
   const noCaminho = ([x, y, z]: V3): V3 => [m.fivelaADireita ? -x : x, y, z];
 
-  it('a tira e as ferragens são fechadas: nenhuma aresta fica solta (a base dos rebites fica dentro do couro)', () => {
-    for (const p of pecas.filter((p) => !p.nome.startsWith('rebite'))) {
+  it('a tira e as ferragens são fechadas: nenhuma aresta fica solta (a base dos rebites e a dos pontos de linha ficam dentro do couro)', () => {
+    for (const p of pecas.filter((p) => !/^(rebite|costura)/.test(p.nome))) {
       const contagem = arestas(p);
       const soltas = [...contagem].filter(([k, n]) => contagem.get(k.split('>').reverse().join('>')) !== n);
       expect(soltas, p.nome).toEqual([]);
@@ -82,7 +85,7 @@ describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, reb
     const { passador, argola, fivela, tira, rebite } = m;
     for (const { altura, arame } of [passador, argola, fivela]) expect(altura / 2 - arame).toBeGreaterThan(tira.largura / 2);
     // No passador cabem a camada de fora, as cabeças dos rebites e a ponta que passa por cima.
-    expect(passador.fundo - 2 * passador.arame).toBeGreaterThan(2 * tira.espessura + rebite.altura);
+    expect(passador.fundo - 2 * passador.arame).toBeGreaterThan(2 * (tira.espessura + (m.forro ?? 0)) + rebite.altura);
   });
 
   it('sai igual toda vez', () => {
@@ -91,8 +94,7 @@ describe.each(COLEIRAS)('modelo da coleira $nome', ({ m, comprimento, furos, reb
   });
 });
 
-describe('destorcedor', () => {
-  const m = COLEIRA_COM_DESTORCEDOR_13;
+describe.each([{ nome: 'simples', m: COLEIRA_COM_DESTORCEDOR_13 }, { nome: 'dupla', m: COLEIRA_DUPLA_13 }])('destorcedor da coleira $nome', ({ m }) => {
   const pontosDe = (pecas: PecaDaColeira[], nome: string) => [...pecas.find((p) => p.nome === nome)!.malhas.values()].flatMap((malha) => malha.posicoes);
 
   it('fica no lugar da meia argola, e só na coleira que tem um', () => {
@@ -105,8 +107,11 @@ describe('destorcedor', () => {
     const a = m.argola.arame;
     for (let giro = 0; giro < 360; giro += 15) {
       const girado = { ...m, destorcedor: { ...m.destorcedor!, giro } };
-      const { origem, fora } = caminhoDaTira(girado).argola;
-      const folgas = pontosDe(pecasDaColeira(girado), 'destorcedor-anel').map((p) => {
+      const caminho = caminhoDaTira(girado);
+      const { origem, fora } = caminho.argola;
+      const anel: PecaDaColeira = new Peca('destorcedor-anel');
+      anelDoDestorcedor(anel, girado, caminho);
+      const folgas = pontosDe([anel], 'destorcedor-anel').map((p) => {
         // No quadro: `u` para fora do lado de fora dele, `t` de lado e `y` para cima.
         const d = subtrair(p, origem);
         const [u, t] = [d[0] * fora[0] + d[2] * fora[2] - m.argola.fundo, d[0] * fora[2] - d[2] * fora[0]];
@@ -127,6 +132,47 @@ describe('destorcedor', () => {
     expect(Math.min(...pino)).toBeGreaterThan(couro + 3);
     expect(Math.min(...pino)).toBeLessThan(m.argola.fundo - m.argola.arame);
     expect(Math.max(...pino)).toBeGreaterThan(m.argola.fundo + m.argola.arame);
+  });
+});
+
+describe('coleira dupla', () => {
+  const m = COLEIRA_DUPLA_13;
+  const pecas = pecasDaColeira(m);
+  const caminho = caminhoDaTira(m);
+  const peca = (nome: string) => pecas.find((p) => p.nome === nome)!;
+
+  it('só ela tem forro e costura, e o forro tem os mesmos furos da tira e nenhuma fenda', () => {
+    expect(pecasDaColeira(COLEIRA_COM_DESTORCEDOR_13).some((p) => /forro|costura/.test(p.nome))).toBe(false);
+    const f = faces(peca('forro'));
+    expect((2 - (new Set(f.flat()).size - arestas(peca('forro')).size / 2 + f.length)) / 2).toBe(m.furos.quantos);
+  });
+
+  it('as camadas ficam empilhadas sem uma atravessar a outra', () => {
+    const E = m.tira.espessura;
+    const F = m.forro!;
+    const ultimo = Math.max(...m.rebites.map(([s]) => s));
+    for (let s = m.barra + 9; s < ultimo; s += 1) {
+      const [dentro, fora, cima] = (['dentro', 'fora', 'cima'] as const).map((c) => caminho.linha(caminho.qDe(s, c)));
+      // O forro cabe entre a sobra e a tira, e de novo entre a tira e a ponta que passa por cima dela.
+      expect(tamanho(subtrair(fora, dentro)), `sobra em ${s}`).toBeGreaterThan(E + F);
+      expect(tamanho(subtrair(cima, fora)), `ponta em ${s}`).toBeGreaterThan(E + F);
+    }
+  });
+
+  it('a costura corre perto da beira, dá a volta na ponta e não passa em cima do número nem dos furos', () => {
+    const linha = linhaDaCostura(m, caminho.inicioDoForro, caminho.fim);
+    const numero = numeroGravado(m, caminho.fim);
+    for (const [x, q] of linha) {
+      expect(Math.abs(x)).toBeLessThan(m.tira.largura / 2 - 2.9);
+      expect(numero.ate(x, -q)).toBeGreaterThan(1.5);
+      for (const f of caminho.furos) expect(Math.hypot(x, q - f)).toBeGreaterThan(m.furos.raio + 3);
+    }
+    // Por um lado ela só avança até a ponta: se voltasse, cruzaria consigo mesma no ombro.
+    const ida = linha.slice(0, linha.length / 2);
+    ida.slice(1).forEach(([, q], i) => expect(q).toBeGreaterThan(ida[i][1]));
+    const daPonta = caminho.fim - Math.max(...linha.map(([, q]) => q));
+    expect(daPonta).toBeGreaterThan(2);
+    expect(daPonta).toBeLessThan(6);
   });
 });
 

@@ -3,11 +3,13 @@ import type { Peca } from '../comum/malha';
 import { torneado } from '../comum/metal';
 import type { V2, V3 } from '../comum/vetor';
 
-/** Os materiais da coleira: o lado liso do couro, o lado de dentro, a aresta cortada, o metal niquelado, o zincado do destorcedor e o escuro do furo dos rebites. */
-export type Material = 'flor' | 'carnal' | 'borda' | 'niquel' | 'zinco' | 'furo';
+/** Os materiais da coleira: o lado liso do couro, o lado de dentro, a aresta cortada, o metal niquelado, o zincado do destorcedor, a linha da costura e o escuro do furo dos rebites. */
+export type Material = 'flor' | 'carnal' | 'borda' | 'niquel' | 'zinco' | 'linha' | 'furo';
 export type PecaDaColeira = Peca<Material>;
 
 export const COURO = { frente: 'flor', verso: 'carnal', borda: 'borda' } as const;
+/** O forro tem o lado liso virado para o pescoço. */
+export const COURO_DO_FORRO = { frente: 'carnal', verso: 'flor', borda: 'borda' } as const;
 
 /** A cabeça redonda do rebite, assentada na camada de fora. */
 export function cabecaDoRebite(peca: PecaDaColeira, superficie: Superficie, [x, y]: V2, meia: number, { raio: r, altura: h }: { raio: number; altura: number }): void {

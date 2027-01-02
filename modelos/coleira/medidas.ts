@@ -6,6 +6,8 @@ import type { V2 } from '../comum/vetor';
  */
 export type MedidasDaColeira = {
   tira: { largura: number; espessura: number; chanfro: number };
+  /** Só na coleira dupla: a grossura da segunda camada de couro, costurada por dentro da tira, da fivela à ponta. */
+  forro?: number;
   /** O couro fechado, visto de cima. */
   contorno: { meiaLargura: number; meiaProfundidade: number; contorno: number };
   /** Onde a tira dobra na fivela, e quanto dela volta por dentro depois da dobra. */
@@ -106,4 +108,15 @@ export const COLEIRA_COM_DESTORCEDOR_13: MedidasDaColeira = {
   argola: { s: 9, arame: 2.1, altura: 41.1, fundo: 29, inclina: -10 },
   destorcedor: { canto: 6, anel: { raio: 14.1, arame: 2.2 }, giro: 9, cai: 9 },
   fivelaADireita: false,
+};
+
+/**
+ * Coleira Dupla com Destorcedor Nº 13 (Ref. 1689): a mesma coleira com destorcedor, com um forro de couro costurado por dentro. Nas
+ * fotos só a camada de fora dobra na fivela. O passador é mais fundo, para caberem as camadas a mais. As grossuras são estimativas.
+ */
+export const COLEIRA_DUPLA_13: MedidasDaColeira = {
+  ...COLEIRA_COM_DESTORCEDOR_13,
+  tira: { ...COLEIRA_COM_DESTORCEDOR_13.tira, espessura: 2.2 },
+  forro: 2,
+  passador: { ...COLEIRA_COM_DESTORCEDOR_13.passador, fundo: 14 },
 };

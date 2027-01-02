@@ -32,6 +32,7 @@ export type Caminho = ReturnType<typeof caminhoDaTira>;
 export function caminhoDaTira(m: MedidasDaColeira) {
   const { volta, trilho, naFaixa } = contornoFechado(m.contorno);
   const E = m.tira.espessura;
+  const F = m.forro ?? 0;
   const { barra, sobra, passador, argola, fivela } = m;
 
   // As barras do passador e da meia argola ficam entre as duas camadas e estufam uma para cada lado.
@@ -41,7 +42,7 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   const centroDaBarra = -E / 2;
   const dobra = fivela.arame + 0.3 + E / 2;
   const deFora = (s: number) => (centroDaBarra + dobra) * (1 - suavizar(barra, barra + 9, s)) + calombo(s, 'fora');
-  const deDentro = (s: number) => (centroDaBarra - dobra) * (1 - suavizar(barra, barra + 9, s)) - (E + FOLGA) * suavizar(barra, barra + 9, s) - calombo(s, 'dentro');
+  const deDentro = (s: number) => (centroDaBarra - dobra) * (1 - suavizar(barra, barra + 9, s)) - (E + F + FOLGA) * suavizar(barra, barra + 9, s) - calombo(s, 'dentro');
 
   const { p: pb, t: tb, n: nb } = trilho(barra);
   const origemDaBarra = somar(pb, escalar(nb, centroDaBarra));
@@ -55,12 +56,12 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   // Por cima: passa por dentro do rolete, sobe sobre a dobra, corre por cima das cabeças dos rebites e encosta na volta de baixo.
   const primeiro = Math.min(...m.rebites.map(([s]) => s));
   const ultimo = Math.max(...m.rebites.map(([s]) => s));
-  const sobreOsRebites = E + m.rebite.altura + 0.15;
+  const sobreOsRebites = E + F + m.rebite.altura + 0.15 + (F && 0.5);
   const porCimaCom = (aperto: number) => entre([
     [barra - fivela.comprimento - 22, 0], [barra - fivela.comprimento - 3, aperto],
-    [barra + 1, Math.max(centroDaBarra + dobra + E + FOLGA, sobreOsRebites)],
+    [barra + 1, Math.max(centroDaBarra + dobra + E + F + FOLGA, sobreOsRebites)],
     [primeiro, sobreOsRebites + 0.35], [passador.s, sobreOsRebites + 0.3], [ultimo + m.rebite.raio - 1, sobreOsRebites],
-    [ultimo + 12, E + 0.3],
+    [ultimo + 12, E + F + 0.3],
   ]);
   // Onde a volta do pescoço é mais aberta que o quadro da fivela, o rolete empurra o couro para dentro.
   const meioRolete = fivela.rolete.lado / 2;
@@ -139,7 +140,7 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   const ferragem = (s: number, inclina: number, arame: number): EixoDaPeca => {
     const { t, n } = trilho(s);
     const g = grau(inclina);
-    return { origem: naFaixa(s, 0, calombo(s, 'fora') - E / 2 - arame), fora: somar(escalar(n, Math.cos(g)), escalar(t, -Math.sin(g))) };
+    return { origem: naFaixa(s, 0, calombo(s, 'fora') - E / 2 - F - arame), fora: somar(escalar(n, Math.cos(g)), escalar(t, -Math.sin(g))) };
   };
 
   return {
@@ -150,6 +151,8 @@ export function caminhoDaTira(m: MedidasDaColeira) {
     furos,
     fim: fimDaTira,
     /** Começo e fim da dobra em volta da barra. */
+    /** Onde começa o forro: logo depois da dobra, que é da camada de fora. */
+    inicioDoForro: qDe(barra + 6, 'fora'),
     dobra: [ate[marcas.barraDentro], ate[marcas.barraFora]] as const,
     qDe,
     naFivela,

@@ -45,7 +45,7 @@ export function quadroNa(superficie: Superficie, x: number, y: number, altura: n
   return { origem: somar(superficie(x, y), escalar(ez, altura)), ex, ey, ez };
 }
 
-function distanciaAoSegmento(p: V2, a: V2, b: V2): number {
+export function distanciaAoSegmento(p: V2, a: V2, b: V2): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const c = dx * dx + dy * dy;

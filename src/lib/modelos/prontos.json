@@ -1,5 +1,5 @@
 {
-  "fonte": "6bf511e34ab909e8",
+  "fonte": "4d0f09fb7e74bca8",
   "modelos": [
     {
       "produto": "cinto-para-carpinteiro-couro-cromo",
@@ -855,6 +855,177 @@
       "glb": "/modelos/coleira-couro-atanado-destorcedor-65910d8b.glb",
       "luz": "/modelos/estudio-58ce489b.hdr",
       "miniatura": "/modelos/coleira-couro-atanado-destorcedor-242ccf53.webp"
+    },
+    {
+      "produto": "coleira-de-couro-dupla-com-destorcedor",
+      "variante": "n-13",
+      "descricao": "Coleira de couro dupla com destorcedor em 3D, no tamanho Nº 13: duas camadas de couro cromo costuradas, fechadas na fivela, com o destorcedor, o passador e o número gravado na ponta",
+      "camera": {
+        "giro": -12,
+        "altura": 63,
+        "distancia": 0.98,
+        "campo": 17,
+        "alvo": [
+          0,
+          -0.006,
+          0.012
+        ]
+      },
+      "destaques": [
+        {
+          "titulo": "Couro duplo",
+          "texto": "Duas camadas de couro cromo, coladas e costuradas uma sobre a outra, para animais com muita força de tração.",
+          "posicao": [
+            0.004,
+            0.001,
+            -0.0966
+          ],
+          "normal": [
+            -0.01,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": -6,
+            "altura": 58,
+            "distancia": 0.703,
+            "campo": 13,
+            "alvo": [
+              0.004,
+              -0.0201,
+              -0.0966
+            ]
+          }
+        },
+        {
+          "titulo": "Fivela",
+          "texto": "De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste.",
+          "posicao": [
+            -0.0827,
+            -0.0055,
+            0.0856
+          ],
+          "normal": [
+            -0.3,
+            0,
+            0.95
+          ],
+          "camera": {
+            "giro": -30,
+            "altura": 68,
+            "distancia": 0.703,
+            "campo": 11,
+            "alvo": [
+              -0.0703,
+              -0.0213,
+              0.0856
+            ]
+          }
+        },
+        {
+          "titulo": "Destorcedor",
+          "texto": "De ferro zincado, preso por rebites na dobra do couro. O anel gira e evita a torção da corrente ou da guia durante o uso.",
+          "posicao": [
+            0.0149,
+            0.014,
+            0.1273
+          ],
+          "normal": [
+            0.19,
+            0,
+            0.98
+          ],
+          "camera": {
+            "giro": 30,
+            "altura": 64,
+            "distancia": 0.703,
+            "campo": 11,
+            "alvo": [
+              0.0149,
+              -0.0071,
+              0.1273
+            ]
+          }
+        },
+        {
+          "titulo": "Passador",
+          "texto": "De ferro niquelado. Segura a ponta da coleira depois do ajuste.",
+          "posicao": [
+            -0.0122,
+            0.007,
+            0.1103
+          ],
+          "normal": [
+            0.34,
+            0,
+            0.94
+          ],
+          "camera": {
+            "giro": -20,
+            "altura": 60,
+            "distancia": 0.703,
+            "campo": 10,
+            "alvo": [
+              -0.0122,
+              -0.0123,
+              0.1103
+            ]
+          }
+        },
+        {
+          "titulo": "Furos de ajuste",
+          "texto": "Seis furos no Nº 13, para acertar a coleira ao pescoço.",
+          "posicao": [
+            -0.0441,
+            -0.0064,
+            0.1038
+          ],
+          "normal": [
+            -0.24,
+            0,
+            0.97
+          ],
+          "camera": {
+            "giro": -12,
+            "altura": 74,
+            "distancia": 0.703,
+            "campo": 10,
+            "alvo": [
+              -0.0441,
+              -0.0258,
+              0.1038
+            ]
+          }
+        },
+        {
+          "titulo": "Número do tamanho",
+          "texto": "Gravado na ponta da coleira. Este é o Nº 13, com 83 cm.",
+          "posicao": [
+            0.0408,
+            0,
+            0.1063
+          ],
+          "normal": [
+            0.02,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 24,
+            "altura": 74,
+            "distancia": 0.703,
+            "campo": 9,
+            "alvo": [
+              0.0513,
+              -0.0176,
+              0.1063
+            ]
+          }
+        }
+      ],
+      "glb": "/modelos/coleira-couro-dupla-00cf2258.glb",
+      "luz": "/modelos/estudio-58ce489b.hdr",
+      "miniatura": "/modelos/coleira-couro-dupla-7b571b78.webp"
     }
   ]
 }

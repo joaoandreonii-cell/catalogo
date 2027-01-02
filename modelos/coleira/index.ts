@@ -1,7 +1,7 @@
 import type { FonteDoModelo } from '../fontes';
 import { destaquesDaColeira } from './destaques';
 import { ATANADO, CROMO, gerarColeira } from './gerar';
-import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13 } from './medidas';
+import { COLEIRA_04, COLEIRA_ATANADO_10, COLEIRA_COM_DESTORCEDOR_13, COLEIRA_DUPLA_13 } from './medidas';
 
 const COURO_CROMO = { titulo: 'Couro cromo', texto: 'Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.', onde: 'dentro' } as const;
 
@@ -59,3 +59,21 @@ export const coleiraDeCouroAtanadoComDestorcedor = comDestorcedor('atanado', 'co
   titulo: 'Couro atanado',
   texto: 'Curtido em tanino, na cor natural. O lado de dentro é liso, e o de fora, estampado em quadradinhos.',
 });
+
+/** A Coleira de Couro Dupla com Destorcedor, no Nº 13 (Ref. 1689): o modelo das outras com destorcedor, com o forro costurado. */
+export const coleiraDeCouroDupla: FonteDoModelo = {
+  nome: 'coleira-couro-dupla',
+  produto: 'coleira-de-couro-dupla-com-destorcedor',
+  variante: 'n-13',
+  descricao: 'Coleira de couro dupla com destorcedor em 3D, no tamanho Nº 13: duas camadas de couro cromo costuradas, fechadas na fivela, com o destorcedor, o passador e o número gravado na ponta',
+  camera: { giro: -12, altura: 63, distancia: 0.98, campo: 17, alvo: [0, -0.006, 0.012] },
+  destaques: destaquesDaColeira(COLEIRA_DUPLA_13, {
+    numero: 'Nº 13',
+    medida: '83 cm',
+    furos: 'Seis',
+    couro: { titulo: 'Couro duplo', texto: 'Duas camadas de couro cromo, coladas e costuradas uma sobre a outra, para animais com muita força de tração.', onde: 'dentro' },
+    furo: 3,
+    naArgola: 14,
+  }),
+  gerar: () => gerarColeira('coleira-couro-dupla', COLEIRA_DUPLA_13, CROMO),
+};

@@ -12,7 +12,7 @@ type Couro = { materiais: Record<Material, MaterialDoModelo>; imagens: Record<st
 const GRAO_MIUDO = texturas.GRAO.map((mm) => mm * 0.6) as [number, number];
 const manchas = { corTextura: { imagem: 'manchas', azulejo: texturas.MANCHAS } };
 const felpa = (forca: number) => ({ relevo: { imagem: 'felpa', azulejo: texturas.FELPA, forca } });
-const FERRAGENS = { niquel: { cor: [240, 240, 239], aspereza: 0.12, metal: 0.84 }, zinco: { cor: [226, 238, 245], aspereza: 0.11, metal: 0.8 }, furo: { cor: [20, 17, 16], aspereza: 1, metal: 0 } } as const;
+const FERRAGENS = { niquel: { cor: [240, 240, 239], aspereza: 0.12, metal: 0.84 }, zinco: { cor: [226, 238, 245], aspereza: 0.11, metal: 0.8 }, linha: { cor: [30, 16, 16], aspereza: 0.8, metal: 0 }, furo: { cor: [20, 17, 16], aspereza: 1, metal: 0 } } as const;
 
 /** Couro cromo marrom avermelhado, liso. As cores foram acertadas pela foto de capa. */
 export const CROMO: Couro = {

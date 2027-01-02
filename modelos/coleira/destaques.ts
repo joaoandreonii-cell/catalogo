@@ -43,7 +43,7 @@ export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos,
 
   const noCouro: Pick<FonteDoDestaque, 'quadro' | 'ponto' | 'camera'> =
     couro.onde === 'dentro'
-      ? { quadro: ([s, y, w]) => naTira([c.qDe(c.volta / 2 + s, 'fora'), y, -w]), ponto: [-4, 1, noLiso], camera: vista(6, 58, 13, [0, -12]) }
+      ? { quadro: ([s, y, w]) => naTira([c.qDe(c.volta / 2 + s, 'fora'), y, -w]), ponto: [-4, 1, noLiso + (m.forro ?? 0)], camera: vista(6, 58, 13, [0, -12]) }
       : { quadro: naTira, ponto: [c.furos[m.furos.noPino] + 2, -m.tira.largura * 0.26, noLiso], camera: vista(12, 72, 9, [2, -8]) };
 
   return destaquesProntos([
@@ -57,7 +57,7 @@ export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos,
     },
     {
       ...(m.destorcedor
-        ? { titulo: 'Destorcedor', texto: 'De ferro zincado, preso por rebites entre as duas camadas de couro. O anel gira e evita a torção da corrente ou da guia durante o uso.' }
+        ? { titulo: 'Destorcedor', texto: `De ferro zincado, preso por rebites ${m.forro ? 'na dobra do couro' : 'entre as duas camadas de couro'}. O anel gira e evita a torção da corrente ou da guia durante o uso.` }
         : { titulo: 'Meia argola', texto: 'De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.' }),
       quadro: noArame(c.argola),
       ponto: [m.destorcedor ? m.argola.fundo : Math.max(...voltaDaArgola(m.argola).filter(([, y]) => Math.abs(y - naArgola) < 1.5).map(([u]) => u)), naArgola, m.argola.arame],

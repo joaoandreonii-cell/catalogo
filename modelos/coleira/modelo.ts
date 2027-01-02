@@ -1,11 +1,12 @@
 import { espelhar, Peca } from '../comum/malha';
 import type { V2, V3 } from '../comum/vetor';
 import { caminhoDaTira } from './caminho';
+import { costura } from './costura';
 import { anelDoDestorcedor, argola, olhoDoDestorcedor, passador, pino, pinoDoDestorcedor, quadroDaFivela, quadroDoDestorcedor, rolete } from './ferragens';
 import { numeroGravado, tintaDoTraco } from './gravacao';
 import type { MedidasDaColeira } from './medidas';
 import { cabecaDoRebite, pontaDoRebite, type Material, type PecaDaColeira } from './pecas';
-import { marcaDoFuro, tira } from './tira';
+import { forro, marcaDoFuro, tira } from './tira';
 
 /** Todas as peças da coleira fechada, prontas para gravar. */
 export function pecasDaColeira(m: MedidasDaColeira): PecaDaColeira[] {
@@ -18,6 +19,7 @@ export function pecasDaColeira(m: MedidasDaColeira): PecaDaColeira[] {
   const meia = m.tira.espessura / 2;
   const pecas = [
     tira(m, caminho),
+    ...(m.forro ? [forro(m, caminho), ferragem('costura', (p) => costura(p, m, caminho))] : []),
     ferragem('fivela', (p) => quadroDaFivela(p, m, caminho)),
     ferragem('rolete', (p) => rolete(p, m, caminho)),
     ferragem('pino', (p) => pino(p, m, caminho)),
@@ -47,12 +49,13 @@ export function tintaDaColeira(m: MedidasDaColeira, marcas: MarcasNoCouro): (pec
   const numero = numeroGravado(m, fim);
   return (peca, material, [x, y]) => {
     const igual = (v: number): V3 => [v, v, v];
-    if (peca !== 'tira' || material === 'carnal') return igual(1);
+    if ((peca !== 'tira' && peca !== 'forro') || material === 'carnal') return igual(1);
     const furo = Math.min(...furos.map((q) => Math.hypot(x, y + q)));
     // Na aresta cortada, só a parede dos furos guarda o lugar dela na peça plana.
     if (material === 'borda') return igual(furo < m.furos.raio + 0.1 ? 0.45 : 1);
-    const d = numero.ate(x, y);
     const naBeira = 1 - (1 - marcas.furo) * marcaDoFuro(furo, m.furos.raio);
+    if (peca === 'forro') return igual(naBeira);
+    const d = numero.ate(x, y);
     const [r, g, b] = marcas.numero.map((c) => tintaDoTraco(d, m.numero.traco, c) * naBeira);
     return [r, g, b];
   };
