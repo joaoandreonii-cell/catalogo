@@ -1,15 +1,28 @@
 import type { Destaque3D } from '../../src/lib/modelos/modelos';
-import { destaquesProntos } from '../comum/destaques';
+import { destaquesProntos, type FonteDoDestaque } from '../comum/destaques';
 import { quadroNa } from '../comum/folha';
-import { escalar, somar, type V3 } from '../comum/vetor';
+import { escalar, somar, type V2, type V3 } from '../comum/vetor';
 import { caminhoDaTira, type EixoDaPeca } from './caminho';
+import { voltaDaArgola } from './ferragens';
 import type { MedidasDaColeira } from './medidas';
 
-/** O que muda de um tamanho para outro nos textos. Vem do cadastro do produto. */
-type Tamanho = { numero: string; medida: string; furos: string };
+/** O que muda de uma coleira para outra nos destaques. Os textos vêm do cadastro do produto. */
+type DaColeira = {
+  numero: string;
+  medida: string;
+  furos: string;
+  couro: { titulo: string; texto: string; /** `dentro`, atrás, onde se vê o avesso por cima das ferragens; `frente`, entre a fivela e o passador, onde se vê a estampa. */ onde: 'dentro' | 'frente' };
+  /** Em que furo fica o marcador dos furos, contando do lado da ponta. */
+  furo: number;
+  /** A que altura fica o marcador da meia argola, a partir do meio dela. */
+  naArgola: number;
+};
+
+/** A tira para a qual as vistas foram medidas: numa coleira maior, a câmera se afasta na mesma proporção. */
+const TIRA_DAS_VISTAS = 18.2;
 
 /** Os seis destaques de uma coleira de fivela, na ordem das letras. Só dizem o que o cadastro e as fotos dizem. */
-export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos }: Tamanho): Destaque3D[] {
+export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos, couro, furo, naArgola }: DaColeira): Destaque3D[] {
   const c = caminhoDaTira(m);
   const noLugar = ([x, y, z]: V3): V3 => [m.fivelaADireita ? -x : x, y, z];
   /** Um ponto da tira: `q` ao longo dela, `y` acima do centro e `w` para fora do lado liso. */
@@ -21,51 +34,55 @@ export function destaquesDaColeira(m: MedidasDaColeira, { numero, medida, furos 
   const noArame = ({ origem, fora }: EixoDaPeca) => ([u, y, w]: V3): V3 => noLugar([origem[0] + fora[0] * (u + w), origem[1] + y, origem[2] + fora[2] * (u + w)]);
   const noLiso = m.tira.espessura / 2;
   const ultimo = c.furos.length - 1;
+  const escala = m.tira.largura / TIRA_DAS_VISTAS;
+  /** As vistas foram escritas para a fivela à direita. Com ela à esquerda, valem no espelho. */
+  const vista = (giro: number, altura: number, campo: number, [x, y]: V2) => {
+    const lado = m.fivelaADireita ? 1 : -1;
+    return { giro: giro * lado, altura, distancia: Math.round(400 * escala) / 1000, campo, mira: [x * escala * lado, y * escala] as const };
+  };
+
+  const noCouro: Pick<FonteDoDestaque, 'quadro' | 'ponto' | 'camera'> =
+    couro.onde === 'dentro'
+      ? { quadro: ([s, y, w]) => naTira([c.qDe(c.volta / 2 + s, 'fora'), y, -w]), ponto: [-4, 1, noLiso], camera: vista(6, 58, 13, [0, -12]) }
+      : { quadro: naTira, ponto: [c.furos[m.furos.noPino] + 2, -m.tira.largura * 0.26, noLiso], camera: vista(12, 72, 9, [2, -8]) };
 
   return destaquesProntos([
-    {
-      titulo: 'Couro cromo',
-      texto: 'Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.',
-      // Na parte de trás, pelo lado de dentro: é o couro que se vê por cima das ferragens.
-      quadro: ([s, y, w]) => naTira([c.qDe(c.volta / 2 + s, 'fora'), y, -w]),
-      ponto: [-4, 1, noLiso],
-      camera: { giro: 6, altura: 58, distancia: 0.4, campo: 13, mira: [0, -12] },
-    },
+    { titulo: couro.titulo, texto: couro.texto, ...noCouro },
     {
       titulo: 'Fivela',
       texto: 'De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste.',
       quadro: (p) => noLugar(c.naFivela(...p)),
       ponto: [m.fivela.comprimento, -5.5, m.fivela.rolete.lado / 2],
-      camera: { giro: 30, altura: 68, distancia: 0.4, campo: 11, mira: [-7, -9] },
+      camera: vista(30, 68, 11, [-7, -9]),
     },
     {
       titulo: 'Meia argola',
       texto: 'De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.',
       quadro: noArame(c.argola),
-      ponto: [m.argola.fundo, -4, m.argola.arame],
-      camera: { giro: -30, altura: 64, distancia: 0.4, campo: 11, mira: [0, -12] },
+      ponto: [Math.max(...voltaDaArgola(m.argola).filter(([, y]) => Math.abs(y - naArgola) < 1.5).map(([u]) => u)), naArgola, m.argola.arame],
+      camera: vista(-30, 64, 11, [0, -12]),
     },
     {
       titulo: 'Passador',
       texto: 'De ferro niquelado. Segura a ponta da coleira depois do ajuste.',
       quadro: noArame(c.passador),
       ponto: [m.passador.fundo, 7, m.passador.arame],
-      camera: { giro: 20, altura: 60, distancia: 0.4, campo: 10, mira: [0, -11] },
+      camera: vista(20, 60, 10, [0, -11]),
     },
     {
       titulo: 'Furos de ajuste',
       texto: `${furos} furos no ${numero}, para acertar a coleira ao pescoço.`,
       quadro: naTira,
-      ponto: [c.furos[ultimo - 2], -m.furos.raio - 1.6, noLiso],
-      camera: { giro: 12, altura: 74, distancia: 0.4, campo: 10, mira: [0, -11] },
+      ponto: [c.furos[ultimo - furo], -m.furos.raio - 1.6, noLiso],
+      camera: vista(12, 74, 10, [0, -11]),
     },
     {
       titulo: 'Número do tamanho',
       texto: `Gravado na ponta da coleira. Este é o ${numero}, com ${medida}.`,
       quadro: naTira,
       // Ao lado do número, para não cobri-lo.
-      ponto: [c.fim - m.numero.daPonta - m.numero.altura - 5, 0, noLiso],
-      camera: { giro: -24, altura: 74, distancia: 0.4, campo: 9, mira: [-6, -10] },
+      ponto: [c.fim - m.numero.daPonta - m.numero.altura - 5 * escala, 0, noLiso],
+      camera: vista(-24, 74, 9, [-6, -10]),
     },
   ]);
 }

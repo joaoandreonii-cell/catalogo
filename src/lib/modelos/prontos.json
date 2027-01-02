@@ -1,5 +1,5 @@
 {
-  "fonte": "f9098a3eda008dac",
+  "fonte": "89c6837c73208165",
   "modelos": [
     {
       "produto": "cinto-para-carpinteiro-couro-cromo",
@@ -242,9 +242,9 @@
           "titulo": "Meia argola",
           "texto": "De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.",
           "posicao": [
-            -0.0068,
+            -0.0069,
             -0.004,
-            0.0452
+            0.0449
           ],
           "normal": [
             0.24,
@@ -257,9 +257,9 @@
             "distancia": 0.4,
             "campo": 11,
             "alvo": [
-              -0.0068,
+              -0.0069,
               -0.016,
-              0.0452
+              0.0449
             ]
           }
         },
@@ -339,9 +339,180 @@
           }
         }
       ],
-      "glb": "/modelos/coleira-couro-cromo-55afe983.glb",
+      "glb": "/modelos/coleira-couro-cromo-8299af4f.glb",
       "luz": "/modelos/estudio-58ce489b.hdr",
-      "miniatura": "/modelos/coleira-couro-cromo-ad1eb020.webp"
+      "miniatura": "/modelos/coleira-couro-cromo-aa1b4da6.webp"
+    },
+    {
+      "produto": "coleira-de-couro-natural-sem-destorcedor",
+      "variante": "n-10",
+      "descricao": "Coleira de couro atanado em 3D, no tamanho Nº 10: a tira de couro natural fechada na fivela, com a meia argola, o passador e o número gravado na ponta",
+      "camera": {
+        "giro": -12,
+        "altura": 63,
+        "distancia": 0.72,
+        "campo": 17,
+        "alvo": [
+          0,
+          -0.002,
+          0.004
+        ]
+      },
+      "destaques": [
+        {
+          "titulo": "Couro atanado",
+          "texto": "Curtido em tanino, na cor natural, com o lado de fora estampado em quadradinhos.",
+          "posicao": [
+            -0.0397,
+            -0.0072,
+            0.0756
+          ],
+          "normal": [
+            -0.49,
+            0,
+            0.87
+          ],
+          "camera": {
+            "giro": -12,
+            "altura": 72,
+            "distancia": 0.607,
+            "campo": 9,
+            "alvo": [
+              -0.0427,
+              -0.0193,
+              0.0756
+            ]
+          }
+        },
+        {
+          "titulo": "Fivela",
+          "texto": "De ferro niquelado, com rolete. O pino entra num dos furos e trava o ajuste.",
+          "posicao": [
+            -0.0695,
+            -0.0055,
+            0.0466
+          ],
+          "normal": [
+            -0.64,
+            0,
+            0.77
+          ],
+          "camera": {
+            "giro": -30,
+            "altura": 68,
+            "distancia": 0.607,
+            "campo": 11,
+            "alvo": [
+              -0.0589,
+              -0.0191,
+              0.0466
+            ]
+          }
+        },
+        {
+          "titulo": "Meia argola",
+          "texto": "De ferro niquelado, presa por rebites entre as duas camadas de couro. É onde se prende a guia.",
+          "posicao": [
+            0.0054,
+            -0.014,
+            0.0988
+          ],
+          "normal": [
+            0.05,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": 30,
+            "altura": 64,
+            "distancia": 0.607,
+            "campo": 11,
+            "alvo": [
+              0.0054,
+              -0.0322,
+              0.0988
+            ]
+          }
+        },
+        {
+          "titulo": "Passador",
+          "texto": "De ferro niquelado. Segura a ponta da coleira depois do ajuste.",
+          "posicao": [
+            -0.024,
+            0.007,
+            0.0856
+          ],
+          "normal": [
+            -0.18,
+            0,
+            0.98
+          ],
+          "camera": {
+            "giro": -20,
+            "altura": 60,
+            "distancia": 0.607,
+            "campo": 10,
+            "alvo": [
+              -0.024,
+              -0.0097,
+              0.0856
+            ]
+          }
+        },
+        {
+          "titulo": "Furos de ajuste",
+          "texto": "Seis furos no Nº 10, para acertar a coleira ao pescoço.",
+          "posicao": [
+            0.0024,
+            -0.0036,
+            0.0861
+          ],
+          "normal": [
+            0.04,
+            0,
+            1
+          ],
+          "camera": {
+            "giro": -12,
+            "altura": 74,
+            "distancia": 0.607,
+            "campo": 10,
+            "alvo": [
+              0.0024,
+              -0.0203,
+              0.0861
+            ]
+          }
+        },
+        {
+          "titulo": "Número do tamanho",
+          "texto": "Gravado na ponta da coleira. Este é o Nº 10, com 62 cm.",
+          "posicao": [
+            0.0383,
+            0,
+            0.0795
+          ],
+          "normal": [
+            0.24,
+            0,
+            0.97
+          ],
+          "camera": {
+            "giro": 24,
+            "altura": 74,
+            "distancia": 0.607,
+            "campo": 9,
+            "alvo": [
+              0.0474,
+              -0.0152,
+              0.0795
+            ]
+          }
+        }
+      ],
+      "glb": "/modelos/coleira-couro-atanado-3e4813f6.glb",
+      "luz": "/modelos/estudio-58ce489b.hdr",
+      "miniatura": "/modelos/coleira-couro-atanado-e4bacbf8.webp"
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { contornoFechado } from '../comum/contorno';
 import type { Superficie } from '../comum/folha';
-import { escalar, produtoEscalar, produtoVetorial, somar, subtrair, suavizar, tamanho, unitario, type V2, type V3 } from '../comum/vetor';
+import { escalar, passos, produtoEscalar, produtoVetorial, somar, subtrair, suavizar, tamanho, unitario, type V2, type V3 } from '../comum/vetor';
 import type { MedidasDaColeira } from './medidas';
 
 const Y: V3 = [0, 1, 0];
@@ -43,16 +43,33 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   const deFora = (s: number) => (centroDaBarra + dobra) * (1 - suavizar(barra, barra + 9, s)) + calombo(s, 'fora');
   const deDentro = (s: number) => (centroDaBarra - dobra) * (1 - suavizar(barra, barra + 9, s)) - (E + FOLGA) * suavizar(barra, barra + 9, s) - calombo(s, 'dentro');
 
+  const { p: pb, t: tb, n: nb } = trilho(barra);
+  const origemDaBarra = somar(pb, escalar(nb, centroDaBarra));
+  // O quadro da fivela sai reto da barra, para longe da tira.
+  const abre = grau(fivela.abre);
+  const aoLongo = somar(escalar(tb, -Math.cos(abre)), escalar(nb, Math.sin(abre)));
+  const paraFora = somar(escalar(tb, Math.sin(abre)), escalar(nb, Math.cos(abre)));
+  /** Ponto do quadro da fivela: `u` mm da barra para o rolete, `y` para cima e `w` para fora. */
+  const naFivela = (u: number, y: number, w: number): V3 => somar(somar(origemDaBarra, escalar(aoLongo, u)), somar(escalar(paraFora, w), [0, y, 0]));
+
   // Por cima: passa por dentro do rolete, sobe sobre a dobra, corre por cima das cabeças dos rebites e encosta na volta de baixo.
-  const primeiro = Math.min(...m.rebites);
-  const ultimo = Math.max(...m.rebites);
+  const primeiro = Math.min(...m.rebites.map(([s]) => s));
+  const ultimo = Math.max(...m.rebites.map(([s]) => s));
   const sobreOsRebites = E + m.rebite.altura + 0.15;
-  const porCima = entre([
-    [barra - 24, 0],
+  const porCimaCom = (aperto: number) => entre([
+    [barra - fivela.comprimento - 22, 0], [barra - fivela.comprimento - 3, aperto],
     [barra + 1, Math.max(centroDaBarra + dobra + E + FOLGA, sobreOsRebites)],
     [primeiro, sobreOsRebites + 0.35], [passador.s, sobreOsRebites + 0.3], [ultimo + m.rebite.raio - 1, sobreOsRebites],
     [ultimo + 12, E + 0.3],
   ]);
+  // Onde a volta do pescoço é mais aberta que o quadro da fivela, o rolete empurra o couro para dentro.
+  const meioRolete = fivela.rolete.lado / 2;
+  const livre = passos(-meioRolete, meioRolete, 8).map((d) => {
+    const s = barra - fivela.comprimento + d;
+    const { p, n } = trilho(s);
+    return produtoEscalar(subtrair(naFivela(-(s - barra), 0, -meioRolete), p), n) - E / 2 - 0.1 - porCimaCom(0)(s);
+  });
+  const porCima = porCimaCom(Math.min(0, ...livre) * 1.2);
   /** Daqui em diante a ponta não acompanha mais a curva: segue quase reta. */
   const solta = volta + ultimo + m.ponta.soltaEm;
 
@@ -60,8 +77,6 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   const marcas = { barraDentro: 0, barraFora: 0 };
   for (let d = sobra; d > 0; d -= PASSO) pontos.push(naFaixa(barra + d, 0, deDentro(barra + d)));
   marcas.barraDentro = pontos.length;
-  const { p: pb, t: tb, n: nb } = trilho(barra);
-  const origemDaBarra = somar(pb, escalar(nb, centroDaBarra));
   const naDobra = Math.ceil((Math.PI * dobra) / PASSO);
   for (let i = 0; i < naDobra; i++) {
     const a = (Math.PI * i) / naDobra;
@@ -74,7 +89,7 @@ export function caminhoDaTira(m: MedidasDaColeira) {
   const inicioDaPonta = pontos[fim];
   let direcao = unitario(subtrair(pontos[fim], pontos[fim - 8]));
   let atual = inicioDaPonta;
-  for (let d = 0; d < 90; d += PASSO) {
+  for (let d = 0; d < 150; d += PASSO) {
     direcao = unitario(subtrair(direcao, escalar(produtoVetorial(direcao, Y), PASSO / m.ponta.raio)));
     atual = somar(atual, escalar(direcao, PASSO));
     pontos.push(atual);
@@ -100,12 +115,6 @@ export function caminhoDaTira(m: MedidasDaColeira) {
     return ate[a] + (ate[a + 1] - ate[a]) * (i - a);
   };
 
-  // O quadro da fivela sai reto da barra, para longe da tira.
-  const abre = grau(fivela.abre);
-  const aoLongo = somar(escalar(tb, -Math.cos(abre)), escalar(nb, Math.sin(abre)));
-  const paraFora = somar(escalar(tb, Math.sin(abre)), escalar(nb, Math.cos(abre)));
-  /** Ponto do quadro da fivela: `u` mm da barra para o rolete, `y` para cima e `w` para fora. */
-  const naFivela = (u: number, y: number, w: number): V3 => somar(somar(origemDaBarra, escalar(aoLongo, u)), somar(escalar(paraFora, w), [0, y, 0]));
   const alturaDoPino = fivela.rolete.lado / 2 + fivela.pino;
   const subidaDoPino = fivela.arame + fivela.pino;
   /** O eixo do pino, de cima da barra até passar do rolete. */

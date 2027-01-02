@@ -449,20 +449,21 @@ Os prazos são os da Resolução CD/ANPD nº 15/2024, com o prazo em dobro que a
 
 ## 13. O produto em 3D
 
-Dois produtos têm modelo em 3D. Ele abre pelo botão **Ver em 3D**, sobre a foto.
+Três produtos têm modelo em 3D. Ele abre pelo botão **Ver em 3D**, sobre a foto.
 
 | Produto | Item da grade | Pasta do modelo |
 | --- | --- | --- |
 | Cinto para Carpinteiro em Couro Cromo | *Polipropileno* (Ref. 1727) | `modelos/cinto-carpinteiro/` |
 | Coleira de Couro - Cromo | *Nº 04* (Ref. 1659) | `modelos/coleira/` |
+| Coleira de Couro - Atanado | *Nº 10* (Ref. 21) | a mesma da coleira cromo |
 
 - **De onde vem.** Um programa do próprio projeto monta cada produto peça por peça, com medidas em milímetros tiradas das fotos. Ele grava os arquivos prontos em `public/modelos/` e a ficha deles em `src/lib/modelos/prontos.json`. O build do site só copia esses arquivos, e nada vem de outro endereço.
-- **Cada modelo mostra um item só,** e a legenda do 3D diz qual. O da coleira é o do Nº 04: nos tamanhos maiores, as ferragens e a quantidade de rebites mudam.
+- **Cada modelo mostra um item só,** e a legenda do 3D diz qual. O da coleira cromo é o do Nº 04, e o da atanado, o do Nº 10: de um tamanho para outro, as ferragens e a quantidade de rebites mudam.
 - **Ele gira sozinho até o primeiro toque,** menos em dois casos: quando a pessoa pediu menos movimento no aparelho, e em computador sem placa de vídeo (ou com a aceleração gráfica do navegador desligada), em que o giro contínuo travaria a página.
 - **O painel não mexe no 3D.** O modelo é ligado ao produto e ao item da grade. Se a loja excluir um dos dois, o 3D some e o site publica normalmente. Trocar o nome, a REF, os textos ou as fotos do produto não desliga o 3D.
-- **Em que foto o botão aparece.** Na foto do item que tem o modelo e nas que não dizem de que item são, como a capa da coleira. Na foto ligada a outro item da grade ele não aparece, e sobra a miniatura **3D**, embaixo do quadro. Ao trocar a foto da cinta de polipropileno, escolha de novo, em **A foto 1 mostra**, o item *Polipropileno*: é o que põe a legenda certa na foto e faz a grade de pedido levar a ela.
+- **Em que foto o botão aparece.** Na foto do item que tem o modelo e nas que não dizem de que item são, como a capa das coleiras. Na foto ligada a outro item da grade ele não aparece, e sobra a miniatura **3D**, embaixo do quadro. Ao trocar a foto da cinta de polipropileno, escolha de novo, em **A foto 1 mostra**, o item *Polipropileno*: é o que põe a legenda certa na foto e faz a grade de pedido levar a ela.
 - **Cadastrar um produto não cria o 3D dele.** Cada produto precisa do seu modelo, feito por quem programa.
 - **Corrigir um modelo** é trabalho de quem programa:
   1. Na pasta do modelo, mude as medidas em `medidas.ts`, as cores em `gerar.ts` ou os textos dos destaques em `destaques.ts`. Um modelo novo entra na lista de `modelos/fontes.ts`.
-  2. Rode `npm run modelos`. Leva perto de um minuto e troca os arquivos prontos.
+  2. Rode `npm run modelos`. Leva perto de um minuto e troca os arquivos prontos. Use o Node 22, o do projeto: em outra versão as contas mudam nas últimas casas, e até os modelos em que ninguém mexeu trocam de arquivo.
   3. Confira a página e faça um commit só, com as fontes e os arquivos prontos. Se alguém esquecer o passo 2, o `npm test` acusa.

@@ -1,5 +1,5 @@
 import { espelhar, Peca } from '../comum/malha';
-import type { V2 } from '../comum/vetor';
+import type { V2, V3 } from '../comum/vetor';
 import { caminhoDaTira } from './caminho';
 import { argola, passador, pino, quadroDaFivela, rolete } from './ferragens';
 import { numeroGravado, tintaDoTraco } from './gravacao';
@@ -23,23 +23,30 @@ export function pecasDaColeira(m: MedidasDaColeira): PecaDaColeira[] {
     ferragem('pino', (p) => pino(p, m, caminho)),
     ferragem('passador', (p) => passador(p, m, caminho)),
     ferragem('argola', (p) => argola(p, m, caminho)),
-    ...m.rebites.flatMap((s, i) => [
-      ferragem(`rebite-${i + 1}`, (p) => cabecaDoRebite(p, caminho.superficie, [0, -caminho.qDe(s, 'fora')], meia, m.rebite)),
-      ferragem(`rebite-${i + 1}-dentro`, (p) => pontaDoRebite(p, caminho.superficie, [0, -caminho.qDe(s, 'dentro')], meia, m.rebite.raio)),
+    ...m.rebites.flatMap(([s, y], i) => [
+      ferragem(`rebite-${i + 1}`, (p) => cabecaDoRebite(p, caminho.superficie, [y, -caminho.qDe(s, 'fora')], meia, m.rebite)),
+      ferragem(`rebite-${i + 1}-dentro`, (p) => pontaDoRebite(p, caminho.superficie, [y, -caminho.qDe(s, 'dentro')], meia, m.rebite.raio)),
     ]),
   ];
   return m.fivelaADireita ? pecas.map(espelhar) : pecas;
 }
 
+/** Quanto da cor do couro sobra no fundo do número batido (em vermelho, verde e azul) e na beira dos furos. */
+export type MarcasNoCouro = { numero: Readonly<V3>; furo: number };
+
 /** O número batido e a beira dos furos ficam mais escuros que o resto do couro. */
-export function tintaDaColeira(m: MedidasDaColeira): (peca: string, material: Material, uv: V2) => number {
+export function tintaDaColeira(m: MedidasDaColeira, marcas: MarcasNoCouro): (peca: string, material: Material, uv: V2) => V3 {
   const { furos, fim } = caminhoDaTira(m);
   const numero = numeroGravado(m, fim);
   return (peca, material, [x, y]) => {
-    if (peca !== 'tira' || material === 'carnal') return 1;
+    const igual = (v: number): V3 => [v, v, v];
+    if (peca !== 'tira' || material === 'carnal') return igual(1);
     const furo = Math.min(...furos.map((q) => Math.hypot(x, y + q)));
     // Na aresta cortada, só a parede dos furos guarda o lugar dela na peça plana.
-    if (material === 'borda') return furo < m.furos.raio + 0.1 ? 0.45 : 1;
-    return tintaDoTraco(numero.ate(x, y)) * (1 - 0.35 * marcaDoFuro(furo, m.furos.raio));
+    if (material === 'borda') return igual(furo < m.furos.raio + 0.1 ? 0.45 : 1);
+    const d = numero.ate(x, y);
+    const naBeira = 1 - (1 - marcas.furo) * marcaDoFuro(furo, m.furos.raio);
+    const [r, g, b] = marcas.numero.map((c) => tintaDoTraco(d, m.numero.traco, c) * naBeira);
+    return [r, g, b];
   };
 }

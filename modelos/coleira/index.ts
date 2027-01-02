@@ -1,7 +1,7 @@
 import type { FonteDoModelo } from '../fontes';
 import { destaquesDaColeira } from './destaques';
-import { gerarColeira } from './gerar';
-import { COLEIRA_04 } from './medidas';
+import { ATANADO, CROMO, gerarColeira } from './gerar';
+import { COLEIRA_04, COLEIRA_ATANADO_10 } from './medidas';
 
 /** A Coleira de Couro Cromo sem destorcedor, no Nº 04 (Ref. 1659): o tamanho que aparece fechado na foto de capa. */
 export const coleiraDeCouroCromo: FonteDoModelo = {
@@ -10,6 +10,31 @@ export const coleiraDeCouroCromo: FonteDoModelo = {
   variante: 'n-04',
   descricao: 'Coleira de couro cromo em 3D, no tamanho Nº 04: a tira de couro fechada na fivela, com a meia argola, o passador e o número gravado na ponta',
   camera: { giro: -10, altura: 63, distancia: 0.42, campo: 19, alvo: [0.002, -0.002, 0.004] },
-  destaques: destaquesDaColeira(COLEIRA_04, { numero: 'Nº 04', medida: '34 cm', furos: 'Sete' }),
-  gerar: () => gerarColeira('coleira-couro-cromo', COLEIRA_04),
+  destaques: destaquesDaColeira(COLEIRA_04, {
+    numero: 'Nº 04',
+    medida: '34 cm',
+    furos: 'Sete',
+    couro: { titulo: 'Couro cromo', texto: 'Couro legítimo curtido em cromo, resistente e maleável, tingido em tom marrom avermelhado.', onde: 'dentro' },
+    furo: 2,
+    naArgola: -4,
+  }),
+  gerar: () => gerarColeira('coleira-couro-cromo', COLEIRA_04, CROMO),
+};
+
+/** A Coleira de Couro Atanado sem destorcedor, no Nº 10 (Ref. 21): o tamanho da foto de capa. */
+export const coleiraDeCouroAtanado: FonteDoModelo = {
+  nome: 'coleira-couro-atanado',
+  produto: 'coleira-de-couro-natural-sem-destorcedor',
+  variante: 'n-10',
+  descricao: 'Coleira de couro atanado em 3D, no tamanho Nº 10: a tira de couro natural fechada na fivela, com a meia argola, o passador e o número gravado na ponta',
+  camera: { giro: -12, altura: 63, distancia: 0.72, campo: 17, alvo: [0, -0.002, 0.004] },
+  destaques: destaquesDaColeira(COLEIRA_ATANADO_10, {
+    numero: 'Nº 10',
+    medida: '62 cm',
+    furos: 'Seis',
+    couro: { titulo: 'Couro atanado', texto: 'Curtido em tanino, na cor natural, com o lado de fora estampado em quadradinhos.', onde: 'frente' },
+    furo: 1,
+    naArgola: -14,
+  }),
+  gerar: () => gerarColeira('coleira-couro-atanado', COLEIRA_ATANADO_10, ATANADO),
 };

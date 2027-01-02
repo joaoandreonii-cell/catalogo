@@ -1,22 +1,28 @@
+import { Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { subtrair, tamanho, type V3 } from '../comum/vetor';
-import { coleiraDeCouroCromo } from './index';
-import { COLEIRA_04 } from './medidas';
+import { coleiraDeCouroAtanado, coleiraDeCouroCromo } from './index';
+import { COLEIRA_04, COLEIRA_ATANADO_10 } from './medidas';
 import { pecasDaColeira } from './modelo';
 
-const { camera, destaques } = coleiraDeCouroCromo;
 /** De que peça cada destaque fala. */
 const PECAS = [/^tira$/, /^rolete$/, /^argola$/, /^passador$/, /^tira$/, /^tira$/];
 
-describe('destaques da coleira', () => {
+describe.each([
+  { nome: 'cromo', fonte: coleiraDeCouroCromo, medidas: COLEIRA_04 },
+  { nome: 'atanado', fonte: coleiraDeCouroAtanado, medidas: COLEIRA_ATANADO_10 },
+])('destaques da coleira de couro $nome', ({ nome, fonte: { camera, destaques }, medidas }) => {
   it('são seis, na ordem das letras', () => {
-    expect(destaques.map((d) => d.titulo)).toEqual(['Couro cromo', 'Fivela', 'Meia argola', 'Passador', 'Furos de ajuste', 'Número do tamanho']);
+    expect(destaques.map((d) => d.titulo)).toEqual([`Couro ${nome}`, 'Fivela', 'Meia argola', 'Passador', 'Furos de ajuste', 'Número do tamanho']);
   });
 
-  it.each(destaques.map((d, i) => [d.titulo, i] as const))('%s: o marcador fica encostado na peça dele', (_titulo, i) => {
-    const marcador = destaques[i].posicao.map((v) => v * 1000) as unknown as V3;
-    const pontos = pecasDaColeira(COLEIRA_04).filter((p) => PECAS[i].test(p.nome)).flatMap((p) => [...p.malhas.values()].flatMap((m) => m.posicoes));
-    expect(Math.min(...pontos.map((p) => tamanho(subtrair(p, marcador))))).toBeLessThan(3);
+  it('cada marcador fica encostado na peça dele', () => {
+    const pecas = pecasDaColeira(medidas);
+    destaques.forEach((d, i) => {
+      const marcador = new Vector3(...d.posicao).multiplyScalar(1000);
+      const faces = pecas.filter((p) => PECAS[i].test(p.nome)).flatMap((p) => [...p.malhas.values()].flatMap((m) => m.triangulos.map((t) => t.map((v) => new Vector3(...m.posicoes[v])))));
+      const distancia = Math.min(...faces.map(([a, b, c]) => new Triangle(a, b, c).closestPointToPoint(marcador, new Vector3()).distanceTo(marcador)));
+      expect(distancia, d.titulo).toBeLessThan(1);
+    });
   });
 
   it('cada vista cabe nos limites de zoom da página (Quadro3D): o visualizador não corta a câmera do destaque', () => {

@@ -1,11 +1,14 @@
 import { limitar, suavizar, type V2 } from '../comum/vetor';
 import type { MedidasDaColeira } from './medidas';
 
-/** Os traços de cada número, num quadro de 1 × 1 com a origem embaixo à esquerda. */
-const TRACOS: Record<MedidasDaColeira['numero']['texto'], [V2, V2][]> = {
+/** Os traços de cada algarismo, num quadro de 1 × 1 com a origem embaixo à esquerda. */
+const TRACOS: Record<string, [V2, V2][]> = {
+  '0': Array.from({ length: 28 }, (_, i) => [i, i + 1].map((k): V2 => [0.5 + 0.5 * Math.sin((k * Math.PI) / 14), 0.5 + 0.5 * Math.cos((k * Math.PI) / 14)]) as [V2, V2]),
+  '1': [[[0.7, 0], [0.7, 1]], [[0.7, 1], [0.2, 0.8]]],
   '4': [[[0.64, 0], [0.64, 1]], [[0.64, 1], [0, 0.23]], [[0, 0.23], [1, 0.23]]],
 };
-const MEIO_TRACO = 0.36;
+/** Vão entre dois algarismos, em partes da largura de um. */
+const VAO_ENTRE = 0.3;
 const FUNDO = 0.3;
 
 function distancia([x, y]: V2, [ax, ay]: V2, [bx, by]: V2): number {
@@ -23,11 +26,14 @@ export function numeroGravado({ numero: n, fivelaADireita }: MedidasDaColeira, f
   // O alto do número aponta para a fivela. A peça é montada com a fivela à esquerda e vista no espelho quando ela fica à direita: ali o número nasce ao contrário.
   const lado = fivelaADireita ? 1 : -1;
   const ponto = ([u, v]: V2): V2 => [(0.5 - u) * n.largura * lado, pe + v * n.altura];
-  const tracos = TRACOS[n.texto].map(([a, b]) => [ponto(a), ponto(b)] as const);
+  const algarismos = [...n.texto];
+  const passo = (1 + VAO_ENTRE) / (algarismos.length + (algarismos.length - 1) * VAO_ENTRE);
+  const noNumero = ([u, v]: V2, i: number): V2 => ponto([i * passo + (u * passo) / (1 + VAO_ENTRE), v]);
+  const tracos = algarismos.flatMap((letra, i) => TRACOS[letra].map(([a, b]) => [noNumero(a, i), noNumero(b, i)] as const));
   return { ate: (x, y) => Math.min(...tracos.map(([a, b]) => distancia([x, y], a, b))), de: fim - n.daPonta - n.altura, a: fim - n.daPonta };
 }
 
-/** Quanto o couro afunda a `d` mm do meio do traço. */
-export const fundoDoTraco = (d: number) => FUNDO * (1 - suavizar(MEIO_TRACO * 0.4, MEIO_TRACO * 2.4, d));
-/** O couro batido escurece. */
-export const tintaDoTraco = (d: number) => 0.2 + 0.8 * suavizar(MEIO_TRACO, MEIO_TRACO * 2.3, d);
+/** Quanto o couro afunda a `d` mm do meio de um traço de meia largura `traco`. */
+export const fundoDoTraco = (d: number, traco: number) => FUNDO * (1 - suavizar(traco * 0.4, traco * 2.4, d));
+/** O couro batido escurece: no meio do traço sobra só `noFundo` da cor dele. */
+export const tintaDoTraco = (d: number, traco: number, noFundo: number) => noFundo + (1 - noFundo) * suavizar(traco, traco * 2.3, d);

@@ -3,8 +3,8 @@ import type { Peca } from '../comum/malha';
 import { torneado } from '../comum/metal';
 import type { V2, V3 } from '../comum/vetor';
 
-/** Os materiais da coleira: o lado liso do couro, o lado de dentro, a aresta cortada e o metal. */
-export type Material = 'flor' | 'carnal' | 'borda' | 'niquel';
+/** Os materiais da coleira: o lado liso do couro, o lado de dentro, a aresta cortada, o metal e o escuro do furo dos rebites. */
+export type Material = 'flor' | 'carnal' | 'borda' | 'niquel' | 'furo';
 export type PecaDaColeira = Peca<Material>;
 
 export const COURO = { frente: 'flor', verso: 'carnal', borda: 'borda' } as const;
@@ -15,11 +15,12 @@ export function cabecaDoRebite(peca: PecaDaColeira, superficie: Superficie, [x, 
   torneado(peca, 'niquel', quadroNa(superficie, x, y, meia), perfil, 28);
 }
 
-/** O outro lado do rebite, virado para o pescoço: um anel baixo com o miolo fundo. */
+/** O outro lado do rebite, virado para o pescoço: uma argolinha rebatida em volta do furo, como na foto de trás da coleira atanado. */
 export function pontaDoRebite(peca: PecaDaColeira, superficie: Superficie, [x, y]: V2, meia: number, raio: number): void {
-  const r = raio * 0.86;
-  const perfil: V2[] = [[r, -0.4], [r, 0.3], [r * 0.9, 0.55], [r * 0.62, 0.6], [r * 0.44, 0.35], [r * 0.36, -0.1], [0, -0.15]];
-  torneado(peca, 'niquel', quadroNa(superficie, x, y, meia), perfil, 24);
+  const r = raio * 0.82;
+  const quadro = quadroNa(superficie, x, y, meia);
+  torneado(peca, 'niquel', quadro, [[r, -0.4], [r, 0.15], [r * 0.93, 0.34], [r * 0.78, 0.42], [r * 0.62, 0.34], [r * 0.54, 0.05]], 24);
+  torneado(peca, 'furo', quadro, [[r * 0.56, 0.1], [0, 0.06]], 24);
 }
 
 export const noEixo = (origem: V3, fora: V3, u: number, y: number): V3 => [origem[0] + fora[0] * u, origem[1] + y, origem[2] + fora[2] * u];

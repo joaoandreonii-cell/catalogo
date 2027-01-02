@@ -1,3 +1,5 @@
+import type { V2 } from '../comum/vetor';
+
 /**
  * Medidas de uma coleira de couro de fivela, em milímetros. A faixa anda da fivela para a direita, dá a volta no pescoço e passa de
  * novo pela frente, por cima: as posições (`s`) são medidas no contorno, a partir do centro da frente.
@@ -9,16 +11,18 @@ export type MedidasDaColeira = {
   /** Onde a tira dobra na fivela, e quanto dela volta por dentro depois da dobra. */
   barra: number;
   sobra: number;
-  /** Os rebites que prendem as duas camadas, a partir do centro da frente. */
-  rebites: number[];
+  /** Raio dos dois cantos do fim da sobra, por dentro. */
+  cantoDaSobra: number;
+  /** Os rebites que prendem as duas camadas: a posição a partir do centro da frente e a altura a partir do meio da tira. */
+  rebites: V2[];
   rebite: { raio: number; altura: number };
   /** O vão aberto na dobra, por onde o pino passa: meia largura e quanto avança além da barra, por fora e por dentro. */
   fenda: { meia: number; fora: number; dentro: number };
   furos: { quantos: number; raio: number; passo: number; /** Do último furo ao fim da ponta. */ ateAPonta: number; /** Em que furo o pino está, contando do lado da fivela. */ noPino: number };
-  /** A parte arredondada da ponta, e onde o fim da tira deixa de acompanhar a volta: quantos mm depois do último rebite, e com que raio segue dali. */
-  ponta: { comprimento: number; soltaEm: number; raio: number };
+  /** A parte arredondada da ponta (`cheia`: 1 é uma parábola, com um ombro leve onde ela começa; acima disso o ombro some), e onde o fim da tira deixa de acompanhar a volta: quantos mm depois do último rebite, e com que raio segue dali. */
+  ponta: { comprimento: number; cheia: number; soltaEm: number; raio: number };
   /** O tamanho, gravado na ponta. */
-  numero: { texto: '4'; altura: number; largura: number; /** Do fim da ponta ao pé do número. */ daPonta: number };
+  numero: { texto: string; altura: number; /** Do número inteiro, com todos os algarismos. */ largura: number; /** Meia largura do traço. */ traco: number; /** Do fim da ponta ao pé do número. */ daPonta: number };
   fivela: { arame: number; altura: number; comprimento: number; canto: number; /** Graus que o quadro abre para fora. */ abre: number; rolete: { lado: number; comprimento: number }; pino: number };
   /** `s` é a barra que fica entre as camadas; `inclina`, os graus que a peça cai para o lado da fivela. */
   passador: { s: number; arame: number; altura: number; fundo: number; inclina: number };
@@ -30,22 +34,46 @@ export type MedidasDaColeira = {
 /**
  * Coleira de Couro Cromo Nº 04 (Ref. 1659). O comprimento (34 cm, da dobra da fivela ao fim da ponta) é o do cadastro, e dá a escala
  * da foto da coleira aberta: dela saem a largura, os furos, os rebites, a ponta e o número. O contorno fechado, o furo em que o pino
- * está e as ferragens vêm da foto de capa: as medidas foram ajustadas até o modelo cair em cima dela. Nenhuma foto mostra o lado de
- * dentro dos rebites nem a espessura de frente: as duas são estimativas.
+ * está e as ferragens vêm da foto de capa: as medidas foram ajustadas até o modelo cair em cima dela. A espessura é uma estimativa:
+ * nenhuma foto a mostra de frente. O lado de dentro (os rebites e o fim da sobra) segue a foto de trás da coleira atanado.
  */
 export const COLEIRA_04: MedidasDaColeira = {
   tira: { largura: 18.2, espessura: 2.4, chanfro: 0.55 },
   contorno: { meiaLargura: 45, meiaProfundidade: 31.3, contorno: 2.6 },
   barra: -28.8,
   sobra: 58,
-  rebites: [-17.8, 0, 17.3],
+  cantoDaSobra: 2,
+  rebites: [[-17.8, 0], [0, 0], [17.3, 0]],
   rebite: { raio: 4, altura: 1.55 },
   fenda: { meia: 1.8, fora: 5.5, dentro: 3.5 },
   furos: { quantos: 7, raio: 1.7, passo: 18.7, ateAPonta: 32, noPino: 4 },
-  ponta: { comprimento: 12, soltaEm: -2, raio: 1500 },
-  numero: { texto: '4', altura: 10.2, largura: 6.1, daPonta: 6.2 },
+  ponta: { comprimento: 12, cheia: 1, soltaEm: -2, raio: 1500 },
+  numero: { texto: '4', altura: 10.2, largura: 6.1, traco: 0.36, daPonta: 6.2 },
   fivela: { arame: 1.35, altura: 21.1, comprimento: 21, canto: 2.6, abre: 0, rolete: { lado: 4.6, comprimento: 17.4 }, pino: 1.05 },
   passador: { s: -5.5, arame: 0.85, altura: 20.4, fundo: 8.8, inclina: 2 },
   argola: { s: 10.7, arame: 1.3, altura: 22, fundo: 14.4, inclina: 18 },
   fivelaADireita: true,
+};
+
+/**
+ * Coleira de Couro Atanado Nº 10 (Ref. 21), o tamanho da foto de capa. O comprimento (62 cm) é o do cadastro. As medidas saíram de três
+ * fotos ajustadas ao mesmo tempo (a capa, a de trás e a do Nº 10): os furos, os cinco rebites, a sobra e as ferragens são os mesmos nas
+ * três, e só a curva do couro muda de uma para outra. Aqui a curva é a da capa. A espessura é uma estimativa.
+ */
+export const COLEIRA_ATANADO_10: MedidasDaColeira = {
+  tira: { largura: 27.6, espessura: 2.6, chanfro: 0.55 },
+  contorno: { meiaLargura: 78, meiaProfundidade: 80.2, contorno: 1.95 },
+  barra: -52.4,
+  sobra: 76,
+  cantoDaSobra: 3.2,
+  rebites: [[-39.1, 0], [-15.8, 7.7], [-15.8, -7.7], [14.6, 7.7], [14.6, -7.7]],
+  rebite: { raio: 4.3, altura: 1.8 },
+  fenda: { meia: 2.1, fora: 7.5, dentro: 5.5 },
+  furos: { quantos: 6, raio: 2.05, passo: 22.6, ateAPonta: 37.3, noPino: 2 },
+  ponta: { comprimento: 30, cheia: 1.2, soltaEm: -2, raio: 410 },
+  numero: { texto: '10', altura: 9.6, largura: 11, traco: 0.48, daPonta: 6.4 },
+  fivela: { arame: 1.6, altura: 31.6, comprimento: 26.4, canto: 3.4, abre: 0, rolete: { lado: 5.8, comprimento: 27 }, pino: 1.3 },
+  passador: { s: -22.9, arame: 0.85, altura: 30, fundo: 9.6, inclina: -8 },
+  argola: { s: 4.5, arame: 2, altura: 35.4, fundo: 21.9, inclina: 1 },
+  fivelaADireita: false,
 };
